@@ -73,6 +73,42 @@ module.exports = nourish({
     t.ok('and every one of them is a complete entry',
       extOff.bad.length === 0, extOff.bad.slice(0, 6).join(' | '));
 
+    const leversCheck = await t.fresh();
+    await leversCheck.evaluate(() => {
+      localStorage.setItem('bsc.macroProfile', JSON.stringify({ sex: 'm', age: 43, ft: 5,
+        inch: 11, lb: 190, act: 1.375, goal: 'cut1', goalLb: 175, goalBy: '',
+        workouts: 4, steps: 8000, extFill: true }));
+    });
+    await leversCheck.reload();
+    await leversCheck.waitForTimeout(350);
+    await leversCheck.click('.tab[data-view="macros"]');
+    await leversCheck.waitForTimeout(250);
+    await addOn(leversCheck);
+    await leversCheck.waitForTimeout(400);
+    const hasInSearch = async (q, id) => {
+      await leversCheck.fill('#mpFind', q);
+      await leversCheck.waitForTimeout(300);
+      return leversCheck.locator(`#mpList [data-mpick="${id}"]`).count().then((n) => n > 0);
+    };
+    const foundGy80 = await hasInSearch('greek yogurt', 'f:greek_yogurt_80');
+    const foundMct = await hasInSearch('mct oil', 'f:mct_oil');
+    const foundCream = await hasInSearch('heavy cream', 'f:heavy_cream');
+    const foundHalf = await hasInSearch('half', 'f:half_and_half');
+    const newLevers = await leversCheck.evaluate(() => {
+      const F = window.Nutrition.FOODS;
+      return {
+        mct: !!(F.mct_oil && F.mct_oil.ext && F.mct_oil.lever),
+        gy80: !!(F.greek_yogurt_80 && F.greek_yogurt_80.ext && F.greek_yogurt_80.lever && F.greek_yogurt_80.eat),
+        cream: !!(F.heavy_cream && F.heavy_cream.ext && F.heavy_cream.lever),
+        half: !!(F.half_and_half && F.half_and_half.ext && F.half_and_half.lever),
+      };
+    });
+    t.ok('MCT oil, 80-cal Greek yogurt, heavy cream, and half-and-half are wired as external levers',
+      newLevers.mct && newLevers.gy80 && newLevers.cream && newLevers.half
+      && foundGy80 && foundMct && foundCream && foundHalf,
+      JSON.stringify({ ...newLevers, foundGy80, foundMct, foundCream, foundHalf }));
+    await leversCheck.context().close();
+
     /* Nothing, chips, bars — one language in three doses.
      *
        Silence when a meal is fine, a chip for the macro that is not, and the

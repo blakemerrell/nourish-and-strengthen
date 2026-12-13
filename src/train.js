@@ -2064,7 +2064,14 @@
     }
     if (!src) src = lastPerf(ex.id);
     if (!src) return { tw: null, tr: null, prev: [] };
-    var prev = src.s.filter(function (s) { return s.ty !== 'm'; }).map(function (s) { return { w: conv(s.w, src.u), r: s.r, wu: s.wu ? 1 : 0 }; });
+    /* Each set keeps the reps it had to spare when you said (q), and what
+       its plan asked (pq), so each of this time's sets can be aimed from its
+       own last time (setAims). A set to failure on purpose, or as many as you
+       can, says nothing about spare, so it carries none. */
+    var prev = src.s.filter(function (s) { return s.ty !== 'm'; }).map(function (s) {
+      return { w: conv(s.w, src.u), r: s.r, wu: s.wu ? 1 : 0,
+        q: fin(s.q) && !s.am && s.ty !== 'f' ? Math.min(5, s.q) : null, pq: fin(src.pq) ? src.pq : null };
+    });
     // next time's weight is worked from the working sets, never the warm-ups
     var work = src.s.filter(counts);
     if (!work.length && !prev.length) return { tw: null, tr: null, prev: [] };
@@ -2492,7 +2499,7 @@
         var ex = lib(e);
         var rq = exRir(ex, rir, (steady(ms) || ms.goal === 'str') && ms.prog !== 'youth');
         var t = target(ex, ms, w, d, dl, rq);
-        return { e: e, sets: sf.sets[d][i], rr: ex.rr, rest: restFor(ex), rir: rq,
+        return { e: e, sets: sf.sets[d][i], rr: ex.rr, rest: restFor(ex), rir: rq, dl: dl ? 1 : 0,
           tw: t.tw, tr: t.tr, prev: t.prev, why: sf.why[d][i], p: s.p || 0,
           up: e !== s.e ? s.e : '', ef: t.ef || null };
       })
@@ -4882,12 +4889,14 @@
        Previous down a row. */
     var prevW = prev.filter(function (v) { return v.wu; }), prevN = prev.filter(function (v) { return !v.wu; });
     var iw = 0, iN = 0;
+    var aims = per ? null : setAims(s, prevN);
     for (var i = 0; i < (per ? per.length : Math.max(1, n)); i++) {
       var q = per ? per[i] : s;
       var pv = per && q.wu ? prevW[iw++] || null : prevN[iN++] || prevN[prevN.length - 1] || null;
       var set = { w: '', r: '', t: 0,
         tw: fin(q.tw) ? q.tw : null, tr: fin(q.tr) ? q.tr : null,
         pw: pv ? pv.w : null, pr: pv ? pv.r : null };
+      if (aims && i < aims.length && aims[i] !== null) { set.tr = aims[i]; set.ps = 1; }
       if (per && q.am) set.am = 1;
       if (per && q.wu) set.wu = 1;
       sets.push(set);
@@ -4906,6 +4915,34 @@
         a0: wk.map(function (z, k) { var v = s.ef.alt ? s.ef.alt[k] || s.ef.alt[s.ef.alt.length - 1] : [s.ef.w0, s.ef.r0]; return [v[0], v[1]]; }) };
     }
     return out;
+  }
+
+  /* Each working set's reps, from that same set last time and this week's
+     reps to spare. Blake, 2026-12-13, on pull-ups supersetted with rows:
+     last time BW x 13, 7, 6, and every set said 14. "The suggested workout
+     reps doesn't seem to match its set" — then "the target depends on that
+     week's target RIR". The 14 was one more than the best set, asked of all
+     three, so sets two and three asked double what they did.
+   *
+     So a set below last time's best is aimed at what it did then, one more
+     rep for each rep of spare this week asks less of than it had (what you
+     logged on it; else what its plan asked; else two, the app's usual), one
+     fewer for each it asks more. Never more than the best set's target, never
+     under one. The best set keeps the target the lift was given, which has
+     already been through double progression and the week's spare (target,
+     aimAt). Only at last time's weight: a new weight's reps are the target's
+     to say. Not on a deload, a main lift (written set by set already), or
+     with no spare for this week to read. null leaves a set's target as is. */
+  function setAims(s, prevN) {
+    if (!s || s.dl || !fin(s.tr) || !fin(s.tw) || !fin(s.rir) || !prevN.length) return null;
+    var best = 0;
+    prevN.forEach(function (v) { if (fin(v.r) && Math.abs(v.w - s.tw) < 1e-9 && v.r > best) best = v.r; });
+    if (!best) return null;
+    return prevN.map(function (v) {
+      if (!fin(v.r) || Math.abs(v.w - s.tw) > 1e-9 || v.r >= best) return null;
+      var had = fin(v.q) ? v.q : fin(v.pq) ? v.pq : 2;
+      return Math.max(1, Math.min(s.tr, v.r + had - s.rir));
+    });
   }
 
   /* The other half of a pair, if it is still in the workout. */
@@ -5272,7 +5309,7 @@
      the plan knows what week it is. */
   function ghost(xi, si) {
     var x = LIVE.x[xi], s = x.s[si], ex = lib(x.e);
-    var cw = null, cr = null, crw = null;
+    var cw = null, cr = null, crw = null, cri = -1;
     for (var j = si - 1; j >= 0; j--) {
       var e = x.s[j];
       if (!!e.wu !== !!s.wu) continue;
@@ -5284,7 +5321,7 @@
          typed on set 2 are two different sets' news. */
       if (cr === null) {
         cr = numIn(e.r);
-        if (cr !== null) { crw = numIn(e.w); if (crw === null) crw = ghost(xi, j).w; }
+        if (cr !== null) { cri = j; crw = numIn(e.w); if (crw === null) crw = ghost(xi, j).w; }
       }
       if (cw !== null && cr !== null) break;
     }
@@ -5302,6 +5339,13 @@
        logs something you did. rw is the weight those reps were for. */
     var r = null, rw = null;
     if ((x.fix || s.wu) && fin(s.tr)) { r = s.tr; rw = s.tw; }
+    /* A set aimed from its own last time (setAims) keeps that aim, moved by
+       however far the set before it landed from its own: hit set one's 14
+       and set two still asks its 8, fall two short and it asks 6. Carrying
+       the 14 forward would put back the very mismatch it was made to fix. */
+    else if (cr !== null && s.ps && fin(s.tr) && cri >= 0 && fin(x.s[cri].tr) && fin(crw) && Math.abs(crw - s.tw) < 1e-9) {
+      r = Math.max(1, s.tr + cr - x.s[cri].tr); rw = s.tw;
+    }
     else if (cr !== null) { r = cr; rw = crw; }
     else if (fin(s.tr)) { r = s.tr; rw = s.tw; }
     else if (fin(s.pr)) { r = s.pr; rw = s.pw; }
@@ -5321,7 +5365,7 @@
        more, up to the top of the range (or what you just did, if more). Only
        for reps carried from a set done today with its spare logged, where
        the plan asks for reps to spare; a main lift's sets keep their own. */
-    else if (cr !== null && r === cr && !(x.fix || s.wu) && fin(x.rir) && s.ty !== 'd' && s.ty !== 'm') {
+    else if (cr !== null && r === cr && !(x.fix || s.wu) && !s.ps && fin(x.rir) && s.ty !== 'd' && s.ty !== 'm') {
       var lastQ = null;
       for (var qi = si - 1; qi >= 0; qi--) {
         var pz = x.s[qi];
@@ -14669,7 +14713,7 @@
       whyW: whyW, firstTime: firstTime, restNote: restNote, newLift: newLift,
       checkin: checkin, chkReads: chkReads, dueSay: dueSay, phaseNow: phaseNow, phaseAt: phaseAt, capAt: capAt, phaseCap: phaseCap, phaseLine: phaseLine, phaseReset: function () { phLive.t = 0; },
       dropWo: dropWo, fitSay: fitSay, yearOf: yearOf, woCsv: woCsv, imDate: imDate, snapHome: snapHome, homeLoads: homeLoads, plateHave: plateHave, counts: counts, tick: tick, yr: function () { return YR; }, lsFull: function () { return LSFULL; },
-      state: function () { return { T: T, TS: TS, LIVE: LIVE, S: S }; },
+      state: function () { return { T: T, TS: TS, LIVE: LIVE, S: S }; }, liveEx: liveEx, setAims: setAims,
       reload: function () { T = loadT(); TS = loadTS(); PRSEEN = prSeen(); MSSEEN = msSeenAll(); LIVE = readLS(LS_LIVE); if (!readLS('bsc.trainGuard')) S.guardDone = 0; if (!T.pr.qz) S.qz = null; REV++; phLive.t = 0; }
     }
   };

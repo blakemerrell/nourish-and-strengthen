@@ -4896,6 +4896,15 @@ button.mw-verdict:hover { background: var(--paper-soft); }
 @media (pointer: coarse) {
   .mitem-ate { width: 34px; height: 34px; }
 }
+/* On the day's list (2026-12-14) the tick on a food says what it does: "Ate
+   it" on a planned food, "Eaten" once ticked. Same input, same height; only
+   the width grows to the word. */
+.mitem-ate[data-say] { width: auto; min-width: 30px; padding: 0 12px; border-radius: 999px; border-color: var(--line); }
+.mitem-ate[data-say]::after { content: attr(data-say); font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); }
+.mitem-ate[data-say]:checked::after { color: var(--paper-soft); }
+@media (pointer: coarse) {
+  .mitem-ate[data-say] { width: auto; }
+}
 
 /* What it costs. Where it came from is no longer said here — .mitem-from went
    with the book, the yield and the portion detail, which were a whole row per
@@ -10882,3 +10891,47 @@ button.mf-name:hover { background: var(--card); }
 
 /* "Whole block" under this week's row on the Train home (redesign 3). */
 .tr-gall { display: inline-flex; align-items: center; min-height: 44px; margin: 2px 0 0; font-weight: 600; }
+
+/* ------------------------------------------------- the day as one list
+ *
+   Blake, 2026-12-14: "What if I remove the meal cards completely and just
+   add a add food button... auto grouping based on time of entry
+   (editable)", and planned food "inline faded". Mockup:
+   https://claude.ai/artifact/6TfBHNuzjL4qTwM42qRAQa
+   A meal is a thin heading (its name, what it comes to, +) over its foods,
+   each food a row of its own; food planned and not eaten yet sits in its
+   meal, faded, with Ate it. No card, no tick circle, no pills per meal. */
+#macroSlots { gap: 4px; }
+#macroSlots .mtray.mtray-list,
+#macroSlots .mtray.mtray-empty { background: none; border: 0; border-radius: 0; overflow: visible; }
+#macroSlots .mtray.mtray-empty .mday-dot { display: none; }
+.mtray-list .mtray-c,
+.mtray-empty .mtray-c { padding: 4px 0 2px; }
+.mtray-list .mtray-hr,
+.mtray-empty .mtray-hr { margin: 0; min-height: 44px; padding: 0 2px 0 4px; }
+.mtray-list .mtray-hd .mtray-n,
+.mtray-empty .mtray-hd .mtray-n { font-family: var(--serif, "Source Serif 4", Georgia, serif); font-weight: 600; font-size: 1.0625rem; color: var(--ink); }
+.mtray-list .mtray-hr > .mtray-k { flex: none; font-size: 0.8125rem; color: var(--muted); margin-left: auto; white-space: nowrap; }
+.mtray-list .mtray-hr > .mtray-k b { font-weight: 600; color: var(--ink-2); }
+.mtray-list .mtray-fs { margin: 2px 0 0; gap: 6px; }
+.mtray-list .mtray-f { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 2px 8px 2px 4px; }
+.mtray-list .mtray-f:not(.eaten) { border-style: dashed; background: var(--paper-soft); }
+.mtray-list .mtray-f:not(.eaten) .mfl-nm,
+.mtray-list .mtray-f:not(.eaten) .mfl-amt { opacity: 0.62; }
+.mtray-list .mtray-f.open .mfl-nm,
+.mtray-list .mtray-f.open .mfl-amt { opacity: 1; }
+.mday-ahead .mtray-list .mtray-f:not(.eaten) .mfl-nm { opacity: 0.8; }
+.mday-none { margin: 8px 4px; color: var(--muted); font-size: 0.9375rem; }
+.mday-none span { display: block; font-size: 0.8125rem; }
+
+/* The sheet's meal tabs (2026-12-14): one strip, equal tabs, the open meal
+   underlined in ink rather than a filled pill, so they read as where the
+   food goes, not as another set of buttons to press. */
+.msh-slots { gap: 0; border-bottom: 1px solid var(--line); padding: 0; margin: 2px 0 6px; }
+.msh-slot { flex: 1 0 auto; border: 0; border-radius: 0; background: none; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.msh-slot.on { background: none; color: var(--ink); border-color: var(--ink); }
+/* The meal's door is drawn to nothing on the list: it keeps its reach (its
+   ::after, over the heading) but takes no room under it. */
+.mtray-list .mtray-b { min-height: 0; height: 0; padding: 0; overflow: visible; }
+.mitem-ate[data-say] { min-width: 68px; }
+.mitem-ate[data-say]::after { white-space: nowrap; }

@@ -553,7 +553,13 @@
           (!anyEaten ? '<button class="mfood-mi mslot-skip" role="menuitem" data-mskip="' + esc(sk) + '">' + mIcon('skip') + 'Skip today</button>' : '') +
         '</div>' : '') +
       '</div>' +
-      (S.macroPick && S.macroPick.fromBar && slots.list.length > 1
+      /* The meals as tabs across the top of the sheet, every time it opens
+         (Blake, 2026-12-14: "in the pick a food, is there where we could have
+         tabs for the meals?"). They were only there when the sheet came up
+         from the bar at the foot; from a meal's own + they were missing, so
+         a food meant for lunch could only go where the sheet was opened. The
+         one it opened on, by the time or by the + that opened it, is lit. */
+      (S.macroPick && M.onPlan && slots.list.length > 1
         ? '<div class="msh-slots no-print" role="group" aria-label="Log to meal">' +
           slots.list.map(function (s) {
             var on = s.k === sk;
@@ -931,6 +937,19 @@
          are spent shows none, as the pill showed a dash. */
       var spent = (M.ask && M.ask.spent) || {};
       var want = M.aim && !spent.kcal ? (M.aim.kcal || (4 * M.aim.p + 9 * M.aim.f + 4 * M.aim.c)) : 0;
+      /* The day is a list now, not a stack of meals (Blake, 2026-12-14: "What
+         if I remove the meal cards completely and just add a add food
+         button... auto grouping based on time of entry (editable)"; mockup
+         https://claude.ai/artifact/6TfBHNuzjL4qTwM42qRAQa). An empty meal
+         is not a line of the day: it was a row of its own for every meal not
+         eaten yet, four "nothing here" rows before anything was logged. Food
+         goes in through the bar at the foot, which picks the meal by the time
+         (picksheet.js mNextMeal) and lets it be changed there. The one empty
+         meal still drawn is the meal whose time it is while it has usuals to
+         offer, since those are one tap each and the reason to look at it;
+         and one held open (its options bar) stays until it is closed. */
+      var usual = mUsualHTML(k, sk, name, day);
+      if (!usual && S.mCardHold !== k + '|' + sk) return '';
       return '<div class="mslot mtray mtray-empty" data-mslot="' + esc(sk) + '">' +
           M.dot +
           '<div class="mtray-c">' +
@@ -946,7 +965,7 @@
                whatever it holds, but drawn to nothing here: the name and + are
                this card's clean way in. */
             '<button class="mtray-b" data-mopen="' + esc(sk) + '" tabindex="-1" aria-hidden="true" aria-label="Open ' + esc(name) + (M.pillsSay ? ' — ' + esc(M.pillsSay) : '') + '"></button>' +
-            mUsualHTML(k, sk, name, day) +
+            usual +
             mSlotHoldBarHTML(sk, name, false) +
           '</div>' +
         '</div>';
@@ -1046,7 +1065,7 @@
                 '<span class="sp-r"><em class="num sp-g">' + esc(metric) + '</em></span></button>' +
               (showTicks
                 ? '<input class="mitem-ate" type="checkbox" data-meat="' + esc(tag) + '" aria-label="Eaten, ' + name + '"' +
-                    (it.eaten ? ' checked' : '') + (ahead ? ' disabled' : '') + '>'
+                    (it.eaten ? ' checked' : '') + (ahead ? ' disabled' : '') + ' data-say="' + (it.eaten ? 'Eaten' : 'Ate it') + '">'
                 : '') +
             '</div>';
           /* What a food costs is on its own open line (mLineOpenHTML), one
@@ -1089,15 +1108,16 @@
          and meals without targets keep their plain row. Keeping M.dot inside
          .mtray-hr lets `.mtray-caps` align edge-to-edge under the card's
          title without negative offsets across the tick. */
-      var door = '<button class="mtray-b" data-mopen="' + esc(sk) + '" aria-label="Open ' + esc(name) + (M.pillsSay ? ' \u2014 ' + esc(M.pillsSay) : '') + '">' +
-        (M.aim ? '<span class="mtray-caps">' + capsHTML(M.sub, M.aim, M.ask && M.ask.spent, !!(M.ask && M.ask.capped)) + '</span>'
-          : '<span class="mtray-k num"><b>' + fmtK(M.sub.kcal) + '</b> kcal</span>') +
-      '</button>';
-      var headRow = M.aim
-        ? '<div class="mtray-hr">' + M.dot + head + '<span class="mtray-vbs">' + verbs + '</span></div>' + door
-        : '<div class="mtray-hr">' + head + '<span class="mtray-vbs">' + verbs + '</span></div>' + door;
-      return '<div class="mslot mtray' + (M.aim ? ' mtray-cap' : '') + ' mv-' + view + (items.length ? ' filled' : '') + (M.eatenAll ? ' done' : '') + '" data-mslot="' + esc(sk) + '">' +
-          (M.aim ? '' : M.dot) +
+      /* A meal is a thin heading over its foods: its name and what it comes
+         to (Blake, 2026-12-14, "remove the meal cards completely"). Its four
+         pills went with the card; the day's own pills at the top say what is
+         left, and the meal's share is in its sheet, a tap on the heading.
+         The door stays, drawn to nothing, so a meal opens the way it always
+         has. */
+      var door = '<button class="mtray-b" data-mopen="' + esc(sk) + '" tabindex="-1" aria-hidden="true" aria-label="Open ' + esc(name) + (M.pillsSay ? ' \u2014 ' + esc(M.pillsSay) : '') + '"></button>';
+      var kc = '<span class="mtray-k num" aria-hidden="true"><b>' + fmtK(M.sub.kcal) + '</b> kcal</span>';
+      var headRow = '<div class="mtray-hr">' + head + kc + '<span class="mtray-vbs">' + verbs + '</span></div>' + door;
+      return '<div class="mslot mtray mtray-list mv-' + view + (items.length ? ' filled' : '') + (M.eatenAll ? ' done' : '') + '" data-mslot="' + esc(sk) + '">' +
           '<div class="mtray-c">' +
             headRow +
               '<div class="mtray-fs">' + (lines || '<span class="mtray-f mtray-none">Nothing yet</span>') + '</div>' +
@@ -1177,6 +1197,10 @@
       } else {
         addPop.innerHTML = '';
       }
+    }
+    if (!html) {
+      html = '<p class="mday-none">' + (k === todayK ? 'Nothing logged yet today.' : ahead ? 'Nothing planned yet.' : 'Nothing logged on this day.') +
+        ' <span>What did you eat? is at the bottom.</span></p>';
     }
     var hIn = document.activeElement, hSel = null;
     if (hIn && hIn.tagName === 'INPUT' && $('macroSlots').contains(hIn)) {

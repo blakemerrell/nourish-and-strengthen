@@ -6947,6 +6947,9 @@ button.day-item-name { background: none; border: 0; padding: 0; text-align: left
    the menu has. */
 .mday-head .mday-views .mday-ic { width: 20px; height: 20px; }
 .mday-head .mday-views[hidden] { display: none; }
+/* and against the rule that makes every icon button a grid, which outranked
+   the one above: an empty square stood beside the menu on every day */
+#macroViews[hidden]:not(#u#u) { display: none; }
 /* The title is for the screen reader only, at every width: the tab above
    already says Nourish, lit. It went on phones first (at 390 px it cut the
    date to "Thu, …"), and everywhere on 2026-10-24, Blake: "Remove the word
@@ -10882,3 +10885,112 @@ button.mf-name:hover { background: var(--card); }
 
 /* "Whole block" under this week's row on the Train home (redesign 3). */
 .tr-gall { display: inline-flex; align-items: center; min-height: 44px; margin: 2px 0 0; font-weight: 600; }
+
+/* ------------------------------------------------------- the day as a line
+   src/dayline.js: Eat as one timeline instead of a card for each meal (Blake,
+   2026-12, "timeline feels right"). Time in the gutter, one hairline rail,
+   type on paper, and no box until a food is opened. Everything that changes
+   what the cards look like sits under .tl-on, which is on the screen only
+   when the line was chosen in Settings. */
+.tl { --g: 70px; position: relative; margin: 10px 0 24px; }
+@media (max-width: 340px) { .tl { --g: 68px; } }
+/* only the line's own buttons: the chips and an open food's keys keep the
+   look the cards gave them */
+.tl :where(.tl-gb, .tl-fb, .tl-more, .tl-add, .tl-put, .tl-dob, .tl-acts button, .tl-ho button, .tl-us > button) { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.tl-g, .tl-hint, .tl-us, .tl-do { position: relative; }
+.tl-g::before, .tl-hint::before, .tl-us::before, .tl-do::before { content: ''; position: absolute; left: calc(var(--g) + 7px); top: 0; bottom: 0; width: 2px; background: var(--ochre); }
+.tl-after::before, .tl-hint::before, .tl-us::before { background: repeating-linear-gradient(var(--line-firm) 0 3px, transparent 3px 8px); }
+.tl-hint.tl-hint-past::before { background: var(--ochre); }
+.tl-g:first-child::before { top: 14px; } .tl-hint:first-child::before, .tl-do:first-child::before { top: 60%; }
+.tl-g:last-child::before { bottom: 12px; }
+.tl-gh { position: relative; display: flex; align-items: flex-start; }
+.tl .tl-gb { flex: 1; min-width: 0; display: flex; align-items: flex-start; min-height: 44px; padding: 4px 0 2px; text-align: left; }
+.tl-t { flex: 0 0 var(--g); min-width: 0; box-sizing: border-box; padding: 3px 8px 0 0; font: 600 .875rem/1.3 var(--sans); color: var(--ink); text-align: right; white-space: nowrap; }
+.tl-t small { font-size: .8125rem; font-weight: 400; color: var(--muted); }
+label.tl-t { position: relative; min-height: 44px; padding-top: 7px; cursor: pointer; }
+/* the phone's own clock, laid clear over the words */
+.tl label.tl-t input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+label.tl-t:focus-within { outline: 2px solid var(--ochre); outline-offset: -2px; border-radius: 8px; }
+.tl-dot { flex: none; position: relative; z-index: 1; width: 16px; height: 16px; margin: 4px 14px 0 0; border-radius: 50%; background: var(--ochre); box-shadow: 0 0 0 4px var(--paper); }
+.tl-plan .tl-dot { background: var(--paper); box-shadow: inset 0 0 0 2px var(--ochre), 0 0 0 4px var(--paper); }
+.tl-part .tl-dot { background: linear-gradient(0deg, var(--ochre) 50%, var(--paper) 50%); box-shadow: inset 0 0 0 2px var(--ochre), 0 0 0 4px var(--paper); }
+.tl-hn { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tl-hr { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.tl-hn b { min-width: 0; overflow-wrap: anywhere; font-size: 1.125rem; line-height: 1.3; font-weight: 600; color: var(--ink); }
+.tl-k { flex: none; font-size: 1rem; font-weight: 600; color: var(--ink); } .tl-k small { font-size: .8125rem; font-weight: 400; color: var(--muted); }
+.tl-bar { flex: none; display: flex; gap: 2px; height: 4px; margin: 5px 0 2px; }
+.tl-bar i { display: block; border-radius: 2px; min-width: 2px; }
+.tl-bar .p { background: var(--bar-p); } .tl-bar .f { background: var(--bar-f); } .tl-bar .c { background: var(--bar-c); }
+.tl-plan .tl-bar { opacity: .45; }
+.tl-sum { margin: 5px 0 8px; font-size: .9375rem; line-height: 1.45; color: var(--ink); } .tl-sum small { font-size: .8125rem; color: var(--muted); white-space: nowrap; }
+.tl-plan .tl-sum, .tl-fp .tl-fn, .tl-plan .tl-hn b, .tl-plan .tl-t, .tl-plan .tl-k { color: var(--muted); }
+.tl-f { position: relative; margin-left: calc(var(--g) + 30px); }
+.tl-fr { display: flex; align-items: center; }
+.tl .tl-fb { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 12px; min-height: 44px; padding: 5px 0; color: var(--ink); font: 400 .9375rem/1.3 var(--sans); text-align: left; }
+.tl-fn { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tl-fa { flex: none; font-size: .875rem; color: var(--muted); text-align: right; } .tl-fa small { display: block; font-size: .8125rem; line-height: 1.2; }
+.tl-f.open .tl-fa small { display: none; }   /* the dial under it says the same grams */
+.tl-mk { margin-left: 6px; font: 600 .8125rem/1 var(--sans); color: var(--muted); }
+.tl .tl-more { flex: none; width: 44px; height: 44px; margin-right: -12px; padding: 0; color: var(--muted); } .tl-more svg { width: 18px; height: 18px; }
+.tl-gb + .tl-more { margin-top: -5px; }
+/* an open food is the one box on the line, the full width of the screen */
+.tl-f.open { margin: 2px 0 10px; padding: 0 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; z-index: 2; }
+.tl .tl-f.open .tl-fb { font-weight: 600; } .tl .tl-f.open .tl-more { margin-right: -8px; }
+/* Its keys keep the 36 px Blake chose for the cards, so the dial never drops
+   to a line of its own: a drink has five of them. */
+.tl-f.open .mfl-x { padding-left: 0; padding-right: 0; }
+.tl-acts, .tl-foot, .tl-ho { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.tl-acts { padding: 2px 0 6px; } .tl-foot, .tl-ho { margin-left: calc(var(--g) + 30px); }
+.tl .tl-acts button, .tl .tl-add, .tl .tl-ho button, .tl .tl-put { min-width: 44px; min-height: 44px; padding: 0; color: var(--ochre-text); font: 600 .875rem/1.1 var(--sans); white-space: nowrap; text-align: left; }
+.tl .tl-add { display: flex; align-items: center; gap: 7px; } .tl-add i { font: 400 1.25rem/1 var(--sans); }
+.tl .tl-ho .tl-quiet, .tl .tl-add.tl-quiet { color: var(--muted); font-weight: 500; }
+.tl-now { display: flex; align-items: center; min-height: 32px; margin: 8px 0; }
+.tl-now .tl-t { padding-top: 0; color: var(--ochre-text); } .tl-now .tl-t small { color: inherit; }
+.tl-now .tl-dot { width: 10px; height: 10px; margin: 0 17px 0 3px; box-shadow: 0 0 0 4px color-mix(in oklab, var(--ochre) 28%, transparent); }
+.tl-nowl { flex: 1; display: flex; align-items: center; gap: 10px; font: 600 .8125rem/1 var(--sans); color: var(--ochre-text); }
+.tl-nowl::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--ochre), transparent); }
+.tl-hint { margin: 0; padding: 0 0 8px calc(var(--g) + 30px); font-size: .8125rem; line-height: 1.4; color: var(--muted); }
+/* a main meal that went by empty, and one that was skipped */
+.tl-hole .tl-dot { margin-top: 8px; background: var(--paper); box-shadow: inset 0 0 0 2px var(--line-firm), 0 0 0 4px var(--paper); }
+.tl-hole .tl-t { padding-top: 7px; } .tl-hole .tl-hn { padding-top: 4px; }
+.tl-hole .tl-hn b { color: var(--muted); } .tl-hole .tl-sum { margin: 1px 0 0; color: var(--muted); }
+.tl-skip { padding-bottom: 8px; }
+.tl-us { padding: 0 0 14px calc(var(--g) + 30px); }
+.tl .tl-us > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border-block: 1px solid var(--line-soft); text-align: left; }
+.tl-us > button > span { flex: 1; min-width: 0; } .tl-us > button b { display: block; font-size: 1rem; font-weight: 500; } .tl-us > button small { display: block; margin-top: 2px; font-size: .8125rem; line-height: 1.35; color: var(--muted); }
+.tl-us > button > i { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid var(--line-firm); border-radius: 50%; font: 400 1.125rem/1 var(--sans); color: var(--ochre-text); }
+.tl-g > .tl-chips { margin-left: calc(var(--g) + 30px); }
+.tl-chips .mtray-usual, .tl-chips .mtray-usual-more { margin-left: 0; max-width: 100%; }
+.tl-do { padding: 2px 0 12px calc(var(--g) + 30px); }
+.tl .tl-dob { min-height: 44px; padding: 0 18px; border: 1px solid var(--line-firm); border-radius: 999px; background: var(--card); color: var(--ink); font: 600 .9375rem/1 var(--sans); }
+.tl-start { margin-left: calc(var(--g) + 30px); padding: 6px 0 60px; }
+.tl-blank-t { margin: 0 0 6px; font-size: 1.375rem; line-height: 1.2; font-weight: 600; color: var(--ink); }
+.tl-blank-s { margin: 0; font-size: .9375rem; line-height: 1.45; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .tl-pop .tl-dot { animation: tl-pop .42s cubic-bezier(.2, 1.5, .4, 1); }
+  .tl-pop .tl-bar { transform-origin: left; animation: tl-grow .5s ease-out; }
+  @keyframes tl-pop { from { transform: scale(.3); } }
+  @keyframes tl-grow { from { transform: scaleX(.1); } }
+}
+/* the head, when the line is on: the day in words, the water, the menu */
+.tl-on #macroSum .mpillwk-main { display: none; }
+#view-macros.tl-on #macroSum .mday-date { flex: 1 1 auto; justify-content: flex-start; border-right: 0; }
+#view-macros.tl-on #macroSum .mday-kc { flex: none; }
+#view-macros.tl-on #macroSum .mpillwk-hbtn { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+.tl-on #macroSum #macroDateTx { display: flex; align-items: center; gap: 10px; }
+.tl-dt { display: block; text-align: left; white-space: nowrap; line-height: 1.2; } .tl-dt b { display: block; font-size: 1.0625rem; font-weight: 600; color: var(--ink); } .tl-dt small { display: block; font-size: .8125rem; font-weight: 400; color: var(--muted); }
+#view-macros.tl-on .mday-stick { position: static; }
+/* a short day still fills the screen, so the log bar keeps its place at the foot */
+#view-macros.tl-on > .view { display: flex; flex-direction: column; min-height: calc(100dvh - var(--topbar-h, 60px) - var(--bottom-nav-h, 64px)); box-sizing: border-box; padding-bottom: 0; }
+#view-macros.tl-on > .view > * { flex: none; min-width: 0; } #view-macros.tl-on > .view > .mday-rail { flex: 1 0 auto; }
+.tl-on #macroLeft .mleft-wk { z-index: 1; }
+/* what is planned is said on the same line, under the "This week" button's corner */
+.tl-on #macroLeft .mleft-kt { flex: 0 0 calc(100% + 104px); margin-right: -104px; }
+.tl-det { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.tl-ah { white-space: nowrap; }
+.tl-slim { position: fixed; z-index: 30; left: 0; right: 0; box-sizing: border-box; width: 100%; height: 44px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--line); background: var(--paper); color: var(--ink); font: 400 .8125rem/1 var(--sans); display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity .16s, transform .16s, visibility .16s; }
+.tl-slim.on { opacity: 1; visibility: visible; transform: none; }
+.tl-sl { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; } .tl-sl i { font-style: normal; font-weight: 600; } .tl-sl b { font-size: .9375rem; font-weight: 600; } .tl-sl:first-child b { font-size: 1.0625rem; }
+@media (prefers-reduced-motion: reduce) { .tl-slim { transition: none; } }
+/* the line's toasts take the width their words need: two ways on, whole words each */
+.m-toast:has([data-tlundo]) { width: max-content; } .m-toast [data-tlday] { white-space: nowrap; color: inherit; }

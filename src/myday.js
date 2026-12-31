@@ -19,6 +19,7 @@
   var MDAYS = app.MDAYS;
   var MWEIGHTS = app.MWEIGHTS;
   var M_MONS = app.M_MONS;
+  var M_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var S = app.S;
   var WGAPI = app.WGAPI;
   var dayKey = app.dayKey;
@@ -47,6 +48,10 @@
   var mIsFav = app.mIsFav;
   var mItemFluidOz = app.mItemFluidOz || function () { return 0; };
   var mLatestKey = app.mLatestKey;
+  var mTlBusy = app.mTlBusy;
+  var mTlHTML = app.mTlHTML;
+  var mTlOn = app.mTlOn;
+  var mTlSlim = app.mTlSlim;
   var mLongDate = app.mLongDate;
   var mMacLine = app.mMacLine;
   var mMarkAccountUI = app.mMarkAccountUI;
@@ -142,6 +147,19 @@
     if (!m || (!m[1] && !m[2])) return '';
     var ml = ((m[1] ? Number(m[1]) : 0) + (m[2] ? EIGHTHS[m[2]] : 0)) * ML_PER[m[3]];
     return (ml >= 50 ? Math.round(ml / 5) * 5 : Math.max(1, Math.round(ml))) + ' mL';
+  }
+
+  /* A portion as the day says it: the kitchen's word for it and its weight
+     (or mL, for what is poured), the first empty when the two are the same.
+     The cards and the line (src/dayline.js) both read it here. */
+  function amtOf(r, x) {
+    var byG = r.food && mDialG(r);   // a dish is dialled in servings (portion.js mDialBase)
+    var kitchen = byG ? mDialMeasure(r, x) : mDialText(r, x);
+    var weight = byG ? mDialText(r, x) : mDialMeasure(r, x);
+    if (kitchen === weight) kitchen = '';
+    var metric = mIsLiquid(r) ? (mlOf(kitchen) || weight.replace(/\bg$/, 'mL')) : weight;
+    if (kitchen === metric) kitchen = '';
+    return { k: kitchen, g: metric };
   }
 
   /* What Balance moved and what the picker just put down, on this meal, if
@@ -712,7 +730,10 @@
         '<span class="mday-cal-ic">' +
           '<svg class="mday-cal-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="3" y="6" width="30" height="27" rx="6" fill="var(--paper-soft)" stroke="currentColor" stroke-width="1.8"/><path d="M3 13.5h30" stroke="currentColor" stroke-width="1.6"/><path d="M11 3v5.5M25 3v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
           '<span class="mday-cal-d num">' + md.slice(mds + 1) + '</span>' +
-        '</span>'
+        '</span>' +
+        /* The line says its calories once, big, in the card below, so the
+           head has the room to say the day in words. */
+        (mTlOn() ? '<span class="tl-dt" aria-hidden="true"><b class="serif">' + (word || M_DAYS[keyDate(k).getDay()]) + '</b><small>' + ld + '</small></span>' : '')
       : ld;
     var dp = $('macroDayPick');
     if (dp) {
@@ -727,6 +748,7 @@
        and quietly ticking Thursday's breakfast off on Tuesday is exactly the
        mistake that would cost. */
     $('view-macros').classList.toggle('mday-ahead', mAhead(k));
+    $('view-macros').classList.toggle('tl-on', mTlOn());
 
     var targets = mDayTargets(k);
     var slots = mReadSlots();
@@ -1024,12 +1046,7 @@
           var r = LIVE.BY_ID[it.id];
           if (!r) return '';
           var tag = sk + ':' + i, open = S.mAmt === k + '|' + tag;
-          var byG = r.food && mDialG(r);   // a dish is dialled in servings (portion.js mDialBase)
-          var kitchen = byG ? mDialMeasure(r, it.x) : mDialText(r, it.x);
-          var weight = byG ? mDialText(r, it.x) : mDialMeasure(r, it.x);
-          if (kitchen === weight) kitchen = '';
-          var metric = mIsLiquid(r) ? (mlOf(kitchen) || weight.replace(/\bg$/, 'mL')) : weight;
-          if (kitchen === metric) kitchen = '';
+          var said = amtOf(r, it.x), kitchen = said.k, metric = said.g;
           var name = esc(r.name);
           var door = r.food
             ? '<button class="mtray-fn" data-mfood="' + esc(String(r.id)) + '" data-mx="' + it.x + '" data-mfslot="' + esc(sk) + '" aria-label="' + name + ', the food">'
@@ -1112,9 +1129,10 @@
        lunch still to come, because the dinner on the plan was smaller than
        its share. Blake, 2026-11-20, asked whether it helped or nagged:
        "Remove it." Rebalance is in the menu (macroRebal) for when he wants it. */
-    var html = slots.list.map(function (s) { return trayHTML(s.k, s.n, true); }).join('');
+    var line = mTlOn();
+    var html = line ? lineHTML(k, day, targets, slots) : slots.list.map(function (s) { return trayHTML(s.k, s.n, true); }).join('');
     var onPlanKeys = slots.list.map(function (s) { return s.k; });
-    Object.keys(day).forEach(function (sk) {
+    if (!line) Object.keys(day).forEach(function (sk) {
       if (onPlanKeys.indexOf(sk) < 0) html += trayHTML(sk, slots.names[sk] || 'Meal', false);
     });
     var addPop = $('macroAddPop');
@@ -1184,7 +1202,11 @@
         : hIn.getAttribute('data-hydoz') ? '[data-hydoz="' + hIn.getAttribute('data-hydoz') + '"]' : null;
     }
     var hDraft = hSel ? hIn.value : null;
-    $('macroSlots').innerHTML = html;
+    // a meal's time is being set: the line waits until the box is put down (src/dayline.js)
+    if (!line || !mTlBusy()) {
+      $('macroSlots').innerHTML = html;
+      mTlWas = line ? html : '';          // what is on the page, not what was worked out: mTlRedraw catches it up after
+    }
     if (hDraft !== null) {
       var hBack = $('macroSlots').querySelector(hSel);
       if (hBack) { hBack.value = hDraft; hBack.focus(); }
@@ -1236,8 +1258,26 @@
        the card is laid out again from the scroll position it is at. Without
        this, ticking a meal off while the card is folded would leave it
        clipped to yesterday's numbers. */
+    if ($('macroSlim')) $('macroSlim').innerHTML = line ? readout.slim || '' : '';
     mFoldForget();
     syncShrunk();
+    if (line) mTlSlim();
+  }
+
+  /* The day as a line (src/dayline.js), handed the pieces the cards are made
+     of. Drawn again on its own as the minutes pass, and only when it reads
+     differently: Now has moved, or a meal has gone by. */
+  var mTlWas = '';
+  function lineHTML(k, day, targets, slots) {
+    return mTlHTML({ k: k, day: day, slots: slots, nowSk: mNowSlot(k), amt: amtOf, open: mLineOpenHTML,
+      model: function (sk, name, onPlan) { return mMealModel(k, sk, name, onPlan, day, targets, slots); },
+      chips: function (sk, name, keep) { return mUsualHTML(k, sk, name, day, keep); } });
+  }
+  function mTlRedraw() {
+    var k = mViewKey(), html = lineHTML(k, mDay(k), mDayTargets(k), mReadSlots());
+    if (html === mTlWas) return;
+    mTlWas = html;
+    $('macroSlots').innerHTML = html;
   }
 
   /* ------------------------------------------- what you usually have now
@@ -1338,6 +1378,6 @@
     return '<div class="mcaps">' + capsHTML(sub, M.aim, M.ask && M.ask.spent, !!(M.ask && M.ask.capped)) + '</div>';
   }
 
-  return { mViewsAll: mViewsAll, renderMacros: renderMacros, mMealSheetParts: mMealSheetParts, mMealNowHTML: mMealNowHTML,
+  return { mTlRedraw: mTlRedraw, mViewsAll: mViewsAll, renderMacros: renderMacros, mMealSheetParts: mMealSheetParts, mMealNowHTML: mMealNowHTML,
     capsHTML: capsHTML, mRingOf: mRingOf, mBeadsOf: mBeadsOf, mBeadsSay: mBeadsSay };
 };

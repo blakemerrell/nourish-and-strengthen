@@ -14,6 +14,7 @@
   'use strict';
 
   // what it reads of the app's
+  var mTlOn = app.mTlOn;
   var S = app.S;
 
   function $(id) { return document.getElementById(id); }
@@ -227,7 +228,9 @@
     /* Leaving My Day or opening the week-of-pills detail tray unfolds its
        readout, so the open tray scrolls naturally with the page and coming
        back starts at the top with the card open. */
-    if (S.view !== 'macros' || S.mPillTrayOpen) { mSetFold(st, 0); return; }
+    /* And the day as a line keeps the card whole: it scrolls away with the
+       page, and one slim line stands in for it (src/dayline.js). */
+    if (S.view !== 'macros' || S.mPillTrayOpen || mTlOn()) { mSetFold(st, 0); return; }
     var g = mFoldGeo();
     if (!g) return;
     var y = window.scrollY || window.pageYOffset || 0;

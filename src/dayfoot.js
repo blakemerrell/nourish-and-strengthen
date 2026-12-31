@@ -27,6 +27,7 @@
   var mFillPill = app.mFillPill;
   var mGymIconStyle = app.mGymIconStyle;
   var mIsTrainingDay = app.mIsTrainingDay;
+  var mTlOn = app.mTlOn;
   var mPillDotsSVG = app.mPillDotsSVG;
   var mReadProfile = app.mReadProfile;
   var mSaltIconStyle = app.mSaltIconStyle;
@@ -701,8 +702,24 @@
     var dropFillH = +(20.4 * waterPct / 100).toFixed(2);
     var dropFillY = +(22.5 - dropFillH).toFixed(2);
     var trayOpen = !!S.mPillTrayOpen;
-    var trayHTML = trayOpen ? mPillTrayHTML(vk, day, targets, slots, tot, tK, fib, fibFloor, na, naCap, waterOz, goalOz) : '';
-    var fullKcal = Math.round(tot.all.kcal);
+    /* With the day as a line (src/dayline.js), left means left to EAT. Food
+       still planned is ahead of you, so it is named beside the number and
+       drawn light in the bars, not taken off it: plan the whole day at seven
+       and the card used to say 9 calories left with nothing eaten. It is how
+       Today has always counted (app.js, `tot.eaten`), so the two tabs agree
+       now. A day still to come has nothing eaten on it, and there the number
+       is what is left to plan. */
+    var line = mTlOn(), ahead = vk > todayKey(), past = vk < todayKey();
+    var used = line && !ahead ? tot.eaten : tot.all;
+    var trayHTML = '';
+    if (trayOpen && line && !ahead) {
+      // the day's detail opens under that card, so it counts the same food: what was eaten
+      var ateDay = {};
+      Object.keys(day).forEach(function (sk) { ateDay[sk] = (day[sk] || []).filter(function (it) { return it && it.eaten; }); });
+      var ateTot = mTotals(ateDay);
+      trayHTML = mPillTrayHTML(vk, ateDay, targets, slots, ateTot, tK, Math.round(ateTot.all.fib), fibFloor, Math.round(ateTot.all.na), naCap, waterOz, goalOz);
+    } else if (trayOpen) trayHTML = mPillTrayHTML(vk, day, targets, slots, tot, tK, fib, fibFloor, na, naCap, waterOz, goalOz);
+    var fullKcal = Math.round(used.kcal);
     var goalKcal = Math.round(tK);
     var remKcal = goalKcal - fullKcal;
     var remTx = remKcal >= 0
@@ -754,10 +771,11 @@
        folds behind "This week" (src/myday.js) instead of leading the screen. */
     var leftRow = function (m, label) {
       var tg = Math.max(1, Math.round(targets[m] || 0)), have = tot.all[m] || 0, ate = tot.eaten[m] || 0;
-      var lft = Math.round(tg - have);
+      // rounded the way the day's detail rounds it, so 90.5 g is not 140 left here and 139 there
+      var lft = line ? tg - Math.round(used[m] || 0) : Math.round(tg - have);
       return '<div class="mleft-row" data-mleft="' + m + '">' +
         '<span class="mleft-rl"><span class="mleft-rk mb-' + m + '">' + label + '</span>' +
-          '<span class="mleft-rv num' + (lft < 0 ? ' over' : '') + '"><b>' + Math.abs(lft) + '</b> g ' + (lft < 0 ? 'over' : 'left') + '</span></span>' +
+          '<span class="mleft-rv num' + (lft < 0 ? ' over' : '') + '"><b>' + Math.abs(lft) + '</b> g ' + (lft < 0 ? 'over' : line && past ? 'under' : 'left') + '</span></span>' +
         '<span class="mleft-tr mb-' + m + '" aria-hidden="true">' +
           '<i class="mleft-pl" style="width:' + Math.min(100, Math.round(100 * have / tg)) + '%"></i>' +
           '<i class="mleft-at" style="width:' + Math.min(100, Math.round(100 * ate / tg)) + '%"></i></span>' +
@@ -767,15 +785,27 @@
        of the day, so it stays here (sh.) and never goes to the account. */
     var weekOpen = false;
     try { weekOpen = localStorage.getItem('sh.mweek') === '1'; } catch (e) { /* no storage: folded */ }
+    var kLeft = goalKcal - Math.round(used.kcal), kPlan = line && !ahead && !past ? Math.round(tot.all.kcal - tot.eaten.kcal) : 0;
+    var kSay = kLeft < 0 ? 'calories over' : !line ? 'calories left' : past ? 'calories under' : ahead ? 'calories left to plan' : 'calories left';
     var leftHTML = '<section class="mleft" aria-label="What is left today">' +
-        '<div class="mleft-k"><b class="serif num' + remCls + '">' + Math.abs(remKcal).toLocaleString() + '</b>' +
-          '<span class="mleft-kt">' + (remKcal >= 0 ? 'calories left' : 'calories over') + '<small class="num"> of ' + goalKcal.toLocaleString() + '</small></span>' +
+        // the line's head has no "N of N kcal" button, so the card itself is the door to the day's detail
+        (line ? '<button type="button" class="tl-det" data-mpilltray="toggle" aria-expanded="' + (trayOpen ? 'true' : 'false') + '" aria-label="' + (trayOpen ? 'Close day detail' : 'Open day detail') + '"></button>' : '') +
+        '<div class="mleft-k"><b class="serif num' + (kLeft < 0 ? ' over' : '') + '">' + Math.abs(kLeft).toLocaleString() + '</b>' +
+          '<span class="mleft-kt">' + kSay + '<small class="num"> of ' + goalKcal.toLocaleString() + (kPlan > 0 ? ' \u00b7 <span class="tl-ah">' + kPlan.toLocaleString() + ' planned</span>' : '') + '</small></span>' +
           '<button type="button" class="mleft-wk" data-mweekfold="1" aria-expanded="' + weekOpen + '" aria-controls="macroWeek">This week<svg viewBox="0 0 12 12" aria-hidden="true"><path d="' + (weekOpen ? 'M2.5 7.5 6 4l3.5 3.5' : 'M2.5 4.5 6 8l3.5-3.5') + '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
         '</div>' +
         '<div class="mleft-rows">' + leftRow('p', 'Protein') + leftRow('f', 'Fat') + leftRow('c', 'Carbs') + '</div>' +
       '</section>';
+    /* The same four, a line high, for when the card has scrolled away
+       (#macroSlim, src/dayline.js). */
+    var slim = !line ? '' : '<span class="tl-sl"><b class="num">' + Math.abs(kLeft).toLocaleString() + '</b> ' + kSay.replace('calories ', '') + '</span>' +
+      [['p', 'Protein'], ['f', 'Fat'], ['c', 'Carbs']].map(function (m) {
+        var v = Math.max(1, Math.round(targets[m[0]] || 0)) - Math.round(used[m[0]] || 0);
+        return '<span class="tl-sl"><i class="mb-' + m[0] + '">' + m[1] + '</i> <b class="num">' + (v < 0 ? '+' : '') + Math.abs(v) + '</b></span>';
+      }).join('');
     return {
       head: headBar,
+      slim: slim,
       foot: footHint,
       left: leftHTML,
       /* Handed back separately, because the element it goes into is static

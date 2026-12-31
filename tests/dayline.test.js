@@ -11,7 +11,7 @@
  *   times  moving a meal, "Every day", and a food that changes meals
  *
  * Part of the Nourish suite: tests/fixtures/nourish.js gives every page a plan. */
-const { nourish, openPlan, openRow, goDay } = require('./fixtures/nourish.js');
+const { nourish, openPlan, goDay } = require('./fixtures/nourish.js');
 
 const DAY = [2026, 11, 16];   // a Wednesday
 const TODAY = '2026-12-16';
@@ -142,8 +142,8 @@ module.exports = nourish({
     t.ok('and the toast says which food and when', /Eggs? eaten, 7:05 am/.test(await toast(pg)), await toast(pg));
     await pg.click('[data-mamt$="|b:0"]');
     await pg.waitForTimeout(120);
-    t.ok('a tap on eaten food opens its dial, with the way back', await pg.evaluate(() => !!document.querySelector('.tl-f.open .mstep, .tl-f.open [data-mstep], .tl-f.open [data-mdel]') && /Not eaten yet/.test(document.querySelector('.tl-f.open').textContent)));
-    await pg.click('.tl-f.open [data-tleat="b:0"]');
+    t.ok('a tap on eaten food opens its amounts, four and the grams, with the way back', await pg.evaluate(() => document.querySelectorAll('.tl-f.open [data-mset]').length === 4 && document.querySelector('.tl-f.open [data-fegin]').value === '100' && /Not eaten yet/.test(document.querySelector('.tl-f.open').textContent)));
+    await pg.click('.tl-f.open [data-fe="ate|b:0"]');
     await pg.waitForTimeout(150);
     d = await stored(pg);
     t.ok('"Not eaten yet" puts it back, and breakfast with it to half past seven', !d.b[0].eaten && !/"at"/.test(JSON.stringify(d.b)) && (await line(pg)).includes('7:30 am Breakfast planned'), JSON.stringify([d.b, await line(pg)]));
@@ -210,11 +210,11 @@ module.exports = nourish({
     await pg.waitForTimeout(120);
     await pg.click('[data-tlmeal="b"] .tl-foot .tl-quiet');            // "Options": the meal's own sheet
     await pg.waitForTimeout(300);
-    t.ok('"Options" opens the meal\u2019s own sheet, where Balance and the rest have always been', await pg.evaluate(() => /balance/i.test(document.getElementById('modalRoot').innerHTML)));
-    await openRow(pg, 'b:0');
-    await pg.click('#modalRoot [data-mfmenu="b:0"]');
+    t.ok('"Options" opens the meal itself in the picker, where Balance and the rest are', await pg.evaluate(() => /Balance/.test(document.querySelector('.dp-bag:not([hidden])').textContent)));
+    await pg.click('#modalRoot [data-dpadd="bag|0"]');
+    await pg.click('#modalRoot [data-fe="more|b:0"]');
     await pg.waitForTimeout(120);
-    await pg.click('#modalRoot [data-mmove="b:0"]');
+    await pg.click('#modalRoot [data-fe="move|b:0"]');
     await pg.waitForTimeout(120);
     await pg.click('#modalRoot [data-mmoveto="b:0:l"]');
     await pg.waitForTimeout(200);
@@ -278,18 +278,14 @@ module.exports = nourish({
       await seed(p, { h: 19, m: 45, today: { b: [plate('f:egg', 2, 1), plate('f:oats', 1, 1)], l: [], d: planned().d, s: [plate('f:apple', 1, 0)] } });
       await p.click('[data-tlmeal="d"] [data-mamt]');
       await p.waitForTimeout(150);
-      if (w === 390) t.ok('the amount stays beside the food\u2019s keys, not under them', await p.evaluate(() => {
-        const a = document.querySelector('.tl-f.open .mfl-ics').getBoundingClientRect(), b = document.querySelector('.tl-f.open .mfl-dial').getBoundingClientRect();
-        return Math.abs(a.top - b.top) < 4;
-      }));
+      if (w === 390) t.ok('the four amounts and the grams are one line', await p.evaluate(() =>
+        new Set([...document.querySelectorAll('.tl-f.open .fe-q > *')].map((e) => Math.round(e.getBoundingClientRect().top))).size === 1));
       const bad = await p.evaluate(() => {
         const out = [], root = document.getElementById('macroSlots');
         if (document.documentElement.scrollWidth > innerWidth) out.push('page is wider than the phone');
-        root.querySelectorAll('button, label.tl-t').forEach((b) => {
+        root.querySelectorAll('button, label.tl-t, .fe-w').forEach((b) => {
           const r = b.getBoundingClientRect();
-          // the open food's keys are 36 wide on purpose (Blake, 2026-11-02: the dial must not drop to a second line)
-          const wide = b.matches('.mfl-ic, .mfl-k') ? 35.5 : 43.5;
-          if (r.width && (r.height < 43.5 || r.width < wide)) out.push('small: ' + (b.getAttribute('aria-label') || b.textContent).trim().slice(0, 40) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+          if (r.width && (r.height < 43.5 || r.width < 43.5)) out.push('small: ' + (b.getAttribute('aria-label') || b.textContent).trim().slice(0, 40) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
           if (r.right > innerWidth + 1) out.push('off the edge: ' + b.textContent.trim().slice(0, 40));
         });
         root.querySelectorAll('*').forEach((e) => {

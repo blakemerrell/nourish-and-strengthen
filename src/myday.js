@@ -861,6 +861,7 @@
         if (!it.eaten && !it.l && pinned0.indexOf(String(it.id)) < 0) loose++;
       });
     });
+    mTlAct = { noPlan: noPlan, room: !nothingToFill, done: dayDone };
     var mode = noPlan ? 'plan' : !nothingToFill ? 'fill' : unticked ? 'tickall'
       : dayDone ? 'open' : 'done';
     var SAY = { plan: 'Craft my plan', fill: 'Fill', tickall: 'Mark all complete',
@@ -1267,9 +1268,9 @@
   /* The day as a line (src/dayline.js), handed the pieces the cards are made
      of. Drawn again on its own as the minutes pass, and only when it reads
      differently: Now has moved, or a meal has gone by. */
-  var mTlWas = '';
+  var mTlWas = '', mTlAct = null;
   function lineHTML(k, day, targets, slots) {
-    return mTlHTML({ k: k, day: day, slots: slots, nowSk: mNowSlot(k), amt: amtOf, open: mLineOpenHTML,
+    return mTlHTML({ k: k, day: day, slots: slots, nowSk: mNowSlot(k), amt: amtOf, act: mTlAct,
       model: function (sk, name, onPlan) { return mMealModel(k, sk, name, onPlan, day, targets, slots); },
       chips: function (sk, name, keep) { return mUsualHTML(k, sk, name, day, keep); } });
   }
@@ -1379,5 +1380,5 @@
   }
 
   return { mTlRedraw: mTlRedraw, mViewsAll: mViewsAll, renderMacros: renderMacros, mMealSheetParts: mMealSheetParts, mMealNowHTML: mMealNowHTML,
-    capsHTML: capsHTML, mRingOf: mRingOf, mBeadsOf: mBeadsOf, mBeadsSay: mBeadsSay };
+    capsHTML: capsHTML, mRingOf: mRingOf, mBeadsOf: mBeadsOf, mBeadsSay: mBeadsSay, mNowSlot: mNowSlot, mUsualOf: mUsualOf, mMealModel: mMealModel, amtOf: amtOf };
 };

@@ -17,9 +17,11 @@
   var mMealSheetParts = app.mMealSheetParts;
   var mNowMins = app.mNowMins;
   var mReadSlots = app.mReadSlots;
+  var mSkipped = app.mSkipped;
   var mSlotOpens = app.mSlotOpens;
   var mSlotSecs = app.mSlotSecs;
   var mSlotW = app.mSlotW;
+  var mTlOn = app.mTlOn;
   var mViewKey = app.mViewKey;
   var mpHomeBodyHTML = app.mpHomeBodyHTML;
   var mpIcon = app.mpIcon;
@@ -54,6 +56,8 @@
     }
     var open = function (sl) {
       var items = day[sl.k] || [];
+      // with the day as a line a skipped meal is passed over: you said you are not having it
+      if (mTlOn() && !items.length && mSkipped(vk, sl.k)) return false;
       return !items.length || !items.every(function (it) { return it.eaten; });
     };
     list.slice(from).concat(list.slice(0, from)).forEach(function (sl) {

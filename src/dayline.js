@@ -30,19 +30,27 @@
   var keepingFocus = app.keepingFocus;
   var keyDate = app.keyDate;
   var mAddsEaten = app.mAddsEaten;
+  var mCloseDay = app.mCloseDay;
   var mDay = app.mDay;
   var mDoneAt = app.mDoneAt;
   var mEditDay = app.mEditDay;
+  var mFeHTML = app.mFeHTML;
+  var mFeMarks = app.mFeMarks;
+  var mFeShut = app.mFeShut;
+  var mFillDay = app.mFillDay;
   var mTlRedraw = app.mTlRedraw;
   var mNowMins = app.mNowMins;
+  var mOpenTargets = app.mOpenTargets;
   var mReadSlots = app.mReadSlots;
   var mSetSkip = app.mSetSkip;
+  var mNowSlot = app.mNowSlot;
   var mSkipped = app.mSkipped;
   var mSlotName = app.mSlotName;
   var mToast = app.mToast;
   var mViewKey = app.mViewKey;
   var mWriteSlots = app.mWriteSlots;
   var renderMacros = app.renderMacros;
+  var renderModal = app.renderModal;
   var todayKey = app.todayKey;
   var LIVE = app.LIVE;
 
@@ -190,6 +198,7 @@
 
   /* ------------------------------------------------------------- the line */
   var I_DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></g></svg>';
+  var I_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function live(its) { return (its || []).filter(function (it) { return it && LIVE.BY_ID[it.id]; }); }
   function dayUsed(day) { return Object.keys(day || {}).some(function (sk) { return live(day[sk]).length; }); }
 
@@ -200,17 +209,34 @@
   function isHole(k, s, C, us) {
     if (k > todayKey() || mDoneAt(k) > 0 || !/^[bld]$/.test(s.t)) return false;
     if (live(C.day[s.k]).length || mSkipped(k, s.k)) return false;
-    if (!C.used) return false;
-    if (k < todayKey()) return true;
-    var ks = C.slots.list.map(function (x) { return x.k; });
-    return ks.indexOf(s.k) < ks.indexOf(C.nowSk) || us[s.k] + 120 <= mNowMins();
+    return C.used && goneBy(k, s.k, us, C.slots.list, C.nowSk);
+  }
+  function goneBy(k, sk, us, list, nowSk) {
+    if (k !== todayKey()) return k < todayKey();
+    var ks = list.map(function (x) { return x.k; });
+    return ks.indexOf(sk) < ks.indexOf(nowSk) || us[sk] + 120 <= mNowMins();
+  }
+  /* The same, for the picker (src/daypick.js): a meal that has gone by is
+     logged, not coached, and a main one with nothing on it wears a mark on
+     its tab. It has not gone by there until the next one opens: somebody
+     picking dinner at nine is having dinner at nine, and two hours past its
+     time it was already telling them it came out 900 under. */
+  function mTlGone(k, sk) {
+    if (k !== todayKey()) return k < todayKey();
+    var ks = mReadSlots().list.map(function (s) { return s.k; });
+    return ks.indexOf(sk) < ks.indexOf(mNowSlot(k));
+  }
+  function mTlMissed(k, sk) {
+    var slots = mReadSlots(), day = mDay(k), s = slots.list.filter(function (x) { return x.k === sk; })[0];
+    return !!s && isHole(k, s, { day: day, slots: slots, nowSk: mNowSlot(k), used: dayUsed(day) || Object.keys(MDAYS).some(function (dk) { return dk !== k && dayUsed(MDAYS[dk]); }) }, mTlUsual(slots.list));
   }
 
   /* `C` is what src/myday.js hands over for the day it is drawing: k, day,
      slots, nowSk (the meal whose time it is), and the pieces the cards use
      too, so the line and the cards can never disagree about them: model (a
-     meal's sums), open (the open line's verbs and dial), amt (a portion in
-     the kitchen's words and in grams) and chips ("You usually have"). */
+     meal's sums), amt (a portion in the kitchen's words and in grams), chips
+     ("You usually have") and act (what the day still wants done, as the
+     cards' Fill button has it: noPlan, room, done). */
   function mTlHTML(C) {
     var k = C.k, day = C.day, today = k === todayKey(), ahead = k > todayKey(), now = today ? mNowMins() : ahead ? -1 : 1440;
     var us = mTlUsual(C.slots.list), order = {};
@@ -246,11 +272,22 @@
     }
     var nowH = today ? '<div class="tl-now"><span class="tl-t num">' + clock(now) + '</span><i class="tl-dot"></i><span class="tl-nowl">Now</span></div>' + usual : '';
 
-    if (!stops.length) {
-      var blank = ahead ? ['Nothing planned yet', 'Fill it, or add what you already know.']
-        : !C.used ? ['Log your first food', 'Tap the box below and type what you ate.']
+    /* What the bar under the cards had buttons for, each on the line where it
+       applies: planning what is left (after Now, or on a day to come), and
+       closing the day at its foot. */
+    var act = C.act || {}, any = stops.some(function (g) { return g.kind === 'food'; });
+    var toPlan = act.noPlan ? 'plan' : act.room && !act.done && k >= todayKey() && C.slots.list.some(function (s) {
+      return !live(day[s.k]).length && !mSkipped(k, s.k) && !goneBy(k, s.k, us, C.slots.list, C.nowSk);
+    }) ? 'fill' : '';
+    var planH = !toPlan ? '' : doHTML(toPlan, toPlan === 'plan' ? 'Craft my plan' : ahead ? (k === nextKey(todayKey()) ? 'Plan tomorrow' : 'Plan this day') : any ? 'Plan the rest' : 'Plan today', any ? '' : ' tl-big');
+    if (ahead) planH = any ? '' : planH;             // a day to come that has food on it is planned: its meals say how to change it
+    else if (stops.length) nowH += planH;
+
+    if (!stops.length) {                               // a blank day says what it is first, and offers to plan it after
+      var blank = ahead ? ['Nothing planned yet', 'Let the app plan it, or add what you already know.']
+        : !C.used ? ['Log your first food', 'Tap + and type what you ate.']
           : today ? ['Your day starts here', usual ? '' : 'Log something and it lands on the line.'] : ['Nothing on this day', 'Add what you remember.'];
-      return '<div class="tl tl-none">' + nowH + '<div class="tl-start"><p class="tl-blank-t serif">' + blank[0] + '</p>' + (blank[1] ? '<p class="tl-blank-s">' + blank[1] + '</p>' : '') + '</div></div>';
+      return '<div class="tl tl-none">' + nowH + '<div class="tl-start"><p class="tl-blank-t serif">' + blank[0] + '</p>' + (blank[1] ? '<p class="tl-blank-s">' + blank[1] + '</p>' : '') + '</div>' + planH + '</div>';
     }
 
     var big = 1, due = 0, next = null, hint = !ahead;
@@ -289,8 +326,18 @@
       if (!g.all && hint) hint = false;
     });
     if (!drawnNow) h += nowH;
+    /* The day is closed at its foot once everything on it is eaten: in the
+       evening, or when there is no room left to eat into. A main meal with
+       nothing on it is asked about first, up on the line. */
+    var foods = stops.filter(function (g) { return g.kind === 'food'; }), hole = stops.some(function (g) { return g.kind === 'hole'; });
+    if (act.done) h += '<div class="tl-do tl-end"><b class="serif">Day complete</b><button type="button" class="tl-dob" data-tldo="open">Reopen</button></div>';
+    else if (!act.noPlan && !ahead && foods.length && foods.every(function (g) { return g.all; }) && (!hole || !act.room) && (!today || now >= 1140 || !act.room)) {
+      h += doHTML('done', 'Complete the day', ' tl-big tl-end');
+    }
     return '<div class="tl">' + h + '</div>';
   }
+  function doHTML(act, text, cls) { return '<div class="tl-do' + cls + '"><button type="button" class="tl-dob" data-tldo="' + act + '">' + text + '</button></div>'; }
+  function nextKey(k) { var d = keyDate(k); d.setDate(d.getDate() + 1); return dayKey(d); }
 
   /* One meal with food on it. Only the next one still to eat lists its foods
      by itself; the rest fold to a line until they are opened, so a day of
@@ -331,17 +378,15 @@
       var r = it && LIVE.BY_ID[it.id];
       if (!r) return;
       var tag = o.sk + ':' + i, amt = esc(k) + '|' + tag, up = S.mAmt === id + ':' + i, name = esc(r.name), a = C.amt(r, it.x);
-      var body = '<span class="tl-fn">' + name + (it.l ? '<em class="tl-mk">Locked</em>' : '') + '</span>' +
+      var body = '<span class="tl-fn">' + name + mFeMarks(g.sk, it) + '</span>' +
         '<span class="tl-fa num">' + esc(a.k || a.g) + (a.k ? '<small>' + esc(a.g) + '</small>' : '') + '</span>';
       var plain = it.eaten || o.ahead;
       h += '<div class="tl-f' + (it.eaten ? '' : ' tl-fp') + (up ? ' open' : '') + '"><div class="tl-fr">' + (plain
         ? '<button type="button" class="tl-fb" data-mamt="' + amt + '" aria-expanded="' + up + '">' + body + '</button>'
         : '<button type="button" class="tl-fb" data-tleat="' + tag + '" aria-label="' + name + ', ' + esc(a.k || a.g) + ', planned. Tap when eaten">' + body + '</button>' +
-          '<button type="button" class="tl-more" data-mamt="' + amt + '" aria-expanded="' + up + '" aria-label="Change ' + name + '">' + I_DOTS + '</button>') + '</div>' +
-        (up ? C.open(M, r, it, i) + '<div class="tl-acts">' +
-          (o.ahead ? '' : '<button type="button" data-tleat="' + tag + '">' + (it.eaten ? 'Not eaten yet' : 'I ate it') + '</button>') +
-          (r.food ? '<button type="button" data-mfood="' + esc(String(r.id)) + '" data-mx="' + it.x + '" data-mfslot="' + o.sk + '">Food details</button>'
-            : '<button type="button" data-open="' + esc(String(r.id)) + '" data-mx="' + it.x + '">Open the recipe</button>') + '</div>' : '') + '</div>';
+          // open, its own menu's dots are under it, so these become the way to shut it
+          '<button type="button" class="tl-more" data-mamt="' + amt + '" aria-expanded="' + up + '" aria-label="' + (up ? 'Close ' : 'Change ') + name + '">' + (up ? I_UP : I_DOTS) + '</button>') + '</div>' +
+        (up ? mFeHTML(k, g.sk, i, 'day') : '') + '</div>';
     });
     /* The two doors: to food search, and to the meal's own sheet, where
        Balance, Autofill, Repeat, Skip, Move and the rest have always been. */
@@ -359,12 +404,29 @@
     sks.forEach(function (sk) { u.was[sk] = JSON.stringify(day[sk] || []); u.skip[sk] = mSkipped(k, sk); });
     return u;
   }
+  // and put back: the foods and the skips as they stood
+  function mTlBack(u) {
+    mEditDay(u.k, function (day) { Object.keys(u.was).forEach(function (sk) { day[sk] = JSON.parse(u.was[sk]); }); });
+    Object.keys(u.skip).forEach(function (sk) { if (mSkipped(u.k, sk) !== u.skip[sk]) mSetSkip(u.k, sk, u.skip[sk]); });
+  }
   function toastUndo(text, u, more) { S.tlUndo = u; mToast(text, 1, 'data-tlundo', more); }
   function hinted() { try { localStorage.setItem('sh.eatHint', '1'); } catch (e) { /* no storage: it shows again */ } }
   function eatAll(k, sks) {
     mEditDay(k, function (day) { sks.forEach(function (sk) { (day[sk] || []).forEach(function (it) { it.eaten = 1; }); }); });
     hinted();
     S.mAmt = ''; S.mType = null; S.tlOpen = '';
+  }
+  // one food eaten, or not after all: a tap on it here, and "I ate it" in its editor (src/foodedit.js)
+  function mTlEat(k, sk, i, on) {
+    mEditDay(k, function (day) {
+      var its = day[sk] || [];
+      if (its[i]) its[i].eaten = on ? 1 : 0;
+      /* Nothing on it eaten any more, so the time it was eaten goes too
+         and the meal is back at its own. A time still ahead was set by
+         hand, for a meal still to come, and stays. */
+      if (!on && !someEaten(its) && k === todayKey() && ownAt(its) !== null && ownAt(its) <= mNowMins()) its.forEach(function (p) { delete p.at; });
+    });
+    if (on) hinted();
   }
   function whenOf(k, sk) { return said(mTlAt(k, sk, mDay(k), mTlUsual(mReadSlots().list))); }
 
@@ -376,6 +438,7 @@
     if (d.tlunf !== undefined) {
       var id = k + '|' + d.tlunf, was = b.getAttribute('aria-expanded') === 'true';
       S.mType = null;
+      mFeShut();
       S.tlOpen = was ? '' : id;
       if (S.mUsualOpen === id) S.mUsualOpen = '';
       // a meal of one food opens straight to that food
@@ -389,15 +452,7 @@
       it = (day[sk] || [])[i];
       if (!it) return true;
       u = snap(k, [sk]); on = !it.eaten;
-      mEditDay(k, function (d2) {
-        var its = d2[sk] || [];
-        if (its[i]) its[i].eaten = on ? 1 : 0;
-        /* Nothing on it eaten any more, so the time it was eaten goes too
-           and the meal is back at its own. A time still ahead was set by
-           hand, for a meal still to come, and stays. */
-        if (!on && !someEaten(its) && k === todayKey() && ownAt(its) !== null && ownAt(its) <= mNowMins()) its.forEach(function (p) { delete p.at; });
-      });
-      if (on) hinted();
+      mTlEat(k, sk, i, on);
       S.mAmt = ''; S.mType = null;
       S.tlOpen = k + '|' + sk;
       S.tlPop = on ? k + '|' + sk : '';
@@ -413,6 +468,14 @@
       toastUndo('<b>' + esc(mSlotName(sk)) + '</b> eaten, ' + whenOf(k, sk) + '.', u);
       return true;
     }
+    if (d.tldo === 'plan') { mOpenTargets(); return true; }
+    if (d.tldo === 'fill') {
+      u = snap(k, mReadSlots().list.map(function (s) { return s.k; }));
+      mFillDay();
+      toastUndo('<b>Planned.</b> Tap a food once you have eaten it.', u);
+      return true;
+    }
+    if (d.tldo === 'done' || d.tldo === 'open') { mCloseDay(); return true; }
     if (d.tldo === 'mark') {
       var us = mTlUsual(mReadSlots().list), now = k === todayKey() ? mNowMins() : 1440;
       var sks = Object.keys(day).filter(function (x) { return live(day[x]).some(function (p) { return !p.eaten; }) && mTlAt(k, x, day, us) <= now; });
@@ -451,11 +514,11 @@
     if (t.closest('[data-tlundo]') && S.tlUndo) {
       var u = S.tlUndo, el = $('mToast');
       S.tlUndo = null;
-      mEditDay(u.k, function (day) { Object.keys(u.was).forEach(function (sk) { day[sk] = JSON.parse(u.was[sk]); }); });
-      Object.keys(u.skip).forEach(function (sk) { if (mSkipped(u.k, sk) !== u.skip[sk]) mSetSkip(u.k, sk, u.skip[sk]); });
+      mTlBack(u);
       if (el) el.hidden = true;
       S.mAmt = ''; S.mType = null;
       if (S.view === 'macros') renderMacros();
+      if (S.macroPick) renderModal();
       return;
     }
     var ev = t.closest('[data-tlday]');
@@ -519,10 +582,11 @@
   });
   // put in a pocket with the wheel still up: what it says is what was meant
   document.addEventListener('visibilitychange', function () { if (document.hidden) moveNow(); else tick(); });
-  /* A redraw (another phone's change, say) waits while the box is in hand. */
+  /* A redraw (another phone's change, say) waits while the box is in hand,
+     this one or a food's weight (src/foodedit.js). */
   function mTlBusy() {
     var a = document.activeElement;
-    return !!moving || !!(wheel && a && a.dataset && a.dataset.tltime !== undefined);
+    return !!moving || !!(a && a.dataset && (a.dataset.fegin !== undefined || (wheel && a.dataset.tltime !== undefined)));
   }
 
   /* Now moves. Once a minute the line is worked out again and put on the page
@@ -562,5 +626,6 @@
     try { window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); } catch (err) { window.scrollTo(0, 0); }
   });
 
-  return { mTlOn: mTlOn, mTlSet: mTlSet, mTlSettle: mTlSettle, mTlHTML: mTlHTML, mTlClick: mTlClick, mTlBusy: mTlBusy, mTlSlim: mTlSlim };
+  return { mTlOn: mTlOn, mTlSet: mTlSet, mTlSettle: mTlSettle, mTlHTML: mTlHTML, mTlClick: mTlClick, mTlBusy: mTlBusy, mTlSlim: mTlSlim,
+    mTlGone: mTlGone, mTlMissed: mTlMissed, mTlEat: mTlEat, mTlSnap: snap, mTlBack: mTlBack, mTlSaid: toastUndo, mTlUsualMeal: mUsualMeal, mTlWhen: whenOf };
 };

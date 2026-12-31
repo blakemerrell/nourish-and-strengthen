@@ -35,7 +35,7 @@
      A meal with nothing on it is not finished, it is empty — and an empty
      meal is the one most in need of a share. */
   function mMealDone(sk) {
-    if (S && S.macroPick && S.macroPick.slot === sk && S.mpBasket && Object.keys(S.mpBasket).length) return false;
+    if (S && S.macroPick && S.macroPick.slot === sk && ((S.mpBasket && Object.keys(S.mpBasket).length) || (S.dp && S.dp.added))) return false;
     var items = (mDay(mViewKey())[sk] || []).filter(function (it) { return LIVE.BY_ID[it.id]; });
     if (!items.length) return false;
     return items.every(function (it) { return it.eaten; });

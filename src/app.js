@@ -3785,7 +3785,7 @@
   function mpMatches(r, qs) { return PICKBANDS.mpMatches(r, qs); }
   function mpKnownIds() { return PICKBANDS.mpKnownIds(); }
   function mpNamedHTML(shown) { return PICKBANDS.mpNamedHTML(shown); }
-  function mpFavsHTML(shown) { return PICKBANDS.mpFavsHTML(shown); }
+  function mpFavsHTML(shown) { return mDpUp() && S.mpShelf && S.mpShelf !== 'eatout' && !(S.mpQuery || '').trim() ? mDpFavs(shown) : PICKBANDS.mpFavsHTML(shown); }
   function mpPinsHTML(shown) { return PICKBANDS.mpPinsHTML(shown); }
   function mpElseHTML(shown) { return PICKBANDS.mpElseHTML(shown); }
   function mpFitsHTML(skip) { return PICKBANDS.mpFitsHTML(skip); }
@@ -3870,6 +3870,7 @@
   function mDpUp() { return DAYPICK.mDpUp(); }
   function mDpRow(r, x) { return DAYPICK.mDpRow(r, x); }
   function mDpX(r) { return DAYPICK.mDpX(r); }
+  function mDpFavs(shown) { return DAYPICK.mDpFavs(shown); }
   function mDpDraw(root) { return DAYPICK.mDpDraw(root); }
   function mDpList() { return DAYPICK.mDpList(); }
   function mDpSwap(sk, i, where) { return DAYPICK.mDpSwap(sk, i, where); }

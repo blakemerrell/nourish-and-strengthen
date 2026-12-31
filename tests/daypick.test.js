@@ -176,6 +176,20 @@ module.exports = nourish({
     await pg.click('[data-dpshelf="veg"]');
     await wait(pg);
     t.ok('the Veg shelf is vegetables', await pg.evaluate(() => { const r = [...document.querySelectorAll('#mpList .dp-r')]; return r.length > 5 && r.every((x) => /vegetable/.test(x.textContent)); }));
+    /* Blake, the first day: "If I star something and then go to the protein tab
+       I hope to see the starred items in that tab, and or other tabs." */
+    const stars = ['f:egg', 'f:greek_yogurt', 'f:butter', 3];
+    await pg.evaluate((ids) => ids.forEach((id) => { if (!window.Store.isFav(id)) window.Store.toggleFav(id); }), stars);
+    const favs = async (shelf) => {
+      await pg.click('[data-dpshelf="' + shelf + '"]');
+      return pg.evaluate(() => { const o = []; let on = false; [...document.querySelectorAll('#mpList .mt-div, #mpList .dp-r')].forEach((e) => { if (e.matches('.mt-div')) on = /^Favorites/.test(e.textContent); else if (on) o.push(e.dataset.dprow.split('|')[1]); }); return o; });
+    };
+    const onP = await favs('protein'), eggP = await tx(pg, rowOf('f:egg')), onF = await favs('fat'), onV = await favs('veg'), onR = await favs('recipes');
+    t.ok('what you starred leads the Protein tab: a food the storehouse does not stock, eggs, and a dish after them', onP.join() === 'f:greek_yogurt,f:egg,3', JSON.stringify(onP));
+    t.ok('and a tab says how much of its own macro each food has', /g protein/.test(eggP) && !/fat/.test(eggP), eggP);
+    t.ok('a starred food is on every tab it is a real source for, and on no other', onF.indexOf('f:egg') >= 0 && onF.indexOf('f:butter') >= 0 && onF.indexOf('f:greek_yogurt') < 0 && !onV.length && onR.join() === '3', JSON.stringify([onF, onV, onR]));
+    await pg.evaluate((ids) => ids.forEach((id) => { if (window.Store.isFav(id)) window.Store.toggleFav(id); }), stars);
+    await pg.click('[data-dpshelf="veg"]');
     await pg.fill('#mpFind', 'tuna');
     await wait(pg, 300);
     t.ok('typing looks through everything, whatever shelf you were on', await pg.getAttribute('[data-dpshelf=""]', 'aria-pressed') === 'true' && /tuna/i.test(await tx(pg, '#mpList .dp-r')), await tx(pg, '#mpList'));

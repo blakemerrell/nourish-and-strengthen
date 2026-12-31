@@ -105,7 +105,7 @@
   var I_STAR = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 2.6 2.3 4.7 5.2.75-3.75 3.65.9 5.15L10 14.4l-4.65 2.45.9-5.15L2.5 8.05l5.2-.75z"/></svg>';
   var I_DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></g></svg>';
   var WORD = { p: 'protein', f: 'fat', c: 'carbs' };
-  var SHELF = { p: 'protein', f: 'fat', c: 'carb' };
+  var SHELF = { p: 'protein', f: 'fat', c: 'carb' }, TAB = { protein: 'p', fat: 'f', carb: 'c' };
 
   // the new picker is what is up (or about to be): the line is on, and this is a meal on the plan
   function mDpUp() { return mTlOn() && !!S.macroPick && !S.macroPick.gone; }
@@ -139,14 +139,15 @@
     if (i === undefined) i = plateOf(r.id);
     var it = i >= 0 ? mDay(k)[sk][i] : null;
     if (it) x = it.x;
-    var up = !!it && isOpen(w, r.id, i), a = amtOf(r, x), m = r.macro || {}, q = mFeLead(r), g = Math.round((m[q] || 0) * x);
+    // on a macro's own tab it is that macro which is said: eggs under Protein read "10 g fat", and looked lost there
+    var tab = w === 'list' ? TAB[S.mpShelf] : '', up = !!it && isOpen(w, r.id, i), a = amtOf(r, x), m = r.macro || {}, q = tab || mFeLead(r), g = Math.round((m[q] || 0) * x);
     var name = S.mpShelf === 'eatout' && S.mpSpot && r.rawName && (r.spots || []).indexOf(S.mpSpot) >= 0 ? S.mpSpot + ' \u2014 ' + r.rawName : r.name;
     var state = !it ? '. Add' : (it.eaten ? ', eaten' : ', planned') + '. Change it';
     return '<div class="dp-r' + (it ? it.eaten ? ' on' : ' on later' : '') + (up ? ' open' : '') + '" data-dprow="' + esc(w + '|' + (w === 'bag' ? i : r.id) + '|' + x) + '">' +
       '<button type="button" class="dp-b" data-dpadd="' + esc(w + '|' + (w === 'bag' ? i : r.id)) + '" data-dpx="' + x + '" aria-expanded="' + up + '" aria-label="' + esc(name + ', ' + (a.k || a.g)) + state + '">' +
         '<span class="dp-n">' + esc(name) + (it ? mFeMarks(sk, it) : '') +
           '<small class="num">' + (it && !it.eaten && k <= todayKey() ? 'Planned \u00b7 ' : '') + esc(a.k || a.g) + (a.k && a.g ? ' \u00b7 ' + esc(a.g) : '') + ' \u00b7 ' + fmt((m.kcal || 0) * x) + ' kcal' +
-            (r.food && mShelfKey(r) === 'veg' ? ' \u00b7 <b class="dp-vg">vegetable</b>' : g > 0 ? ' \u00b7 <b class="mb-' + q + '">' + g + ' g ' + WORD[q] + '</b>' : '') + '</small></span>' +
+            (!tab && r.food && mShelfKey(r) === 'veg' ? ' \u00b7 <b class="dp-vg">vegetable</b>' : g > 0 ? ' \u00b7 <b class="mb-' + q + '">' + g + ' g ' + WORD[q] + '</b>' : '') + '</small></span>' +
         '<i class="dp-i" aria-hidden="true"></i></button>' +
       (up ? mFeHTML(k, sk, i, 'pick') : '') + '</div>';
   }
@@ -329,6 +330,36 @@
     }
     return h + (d.typing ? '<p class="dp-tip">Type it, or tap your keyboard\u2019s mic and say it.</p>' : '') +
       '<div class="dp-wh"></div><div class="dp-fit"></div><div class="dp-rec"></div>' + ELSE;
+  }
+  /* What you starred, at the top of each tab it belongs on. Blake, the first
+     day he used this list: "If I star something and then go to the protein
+     tab I hope to see the starred items in that tab, and or other tabs."
+     The cards' band (mpFavsHTML, pickbands.js) keeps three rules that hid
+     most of them here: a food is on the one shelf its calories are mostly
+     from, so eggs were fat and nothing else; a dish is on none; and a food
+     the storehouse does not stock is left out, which was Greek yogurt. A star
+     is you saying you want it, so all it has to be is a real source of that
+     macro: what it is mostly made of, or three calories in ten. */
+  function starredOn(r) {
+    if (S.mpShelf === 'recipes') return r.food ? -1 : 1;
+    if (S.mpShelf === 'veg') return r.food && mShelfKey(r) === 'veg' ? 1 : -1;
+    var q = TAB[S.mpShelf], m = r.macro || {}, v = { p: (m.p || 0) * 4, f: (m.f || 0) * 9, c: (m.c || 0) * 4 }, all = v.p + v.f + v.c;
+    if (!(all > 0)) return q === 'c' && r.food ? 0 : -1;       // water and the like have no macro to be a source of, and sit with the drinks
+    return mFeLead(r) === q || v[q] / all >= 0.3 ? v[q] / all : -1;
+  }
+  function mDpFavs(shown) {
+    var hits = [];
+    Object.keys(LIVE.BY_ID).forEach(function (id, i) {
+      var r = LIVE.BY_ID[id];
+      if (!r || r.archived || !r.macro || shown[r.id] || !mIsFav(r)) return;
+      var at = starredOn(r);
+      if (at < 0) return;
+      shown[r.id] = 1;
+      hits.push({ r: r, at: (r.food && !r.eatout && !r.eatoutMenu ? 1 : 0) + at / 2, i: i });      // foods, then dishes; the best source of it first
+    });
+    hits.sort(function (a, b) { return b.at - a.at || a.i - b.i; });
+    var h = hits.map(function (o) { return mDpRow(o.r, mDpX(o.r)); }).join('');       // none, if the one starred food is the one being swapped
+    return h ? '<div class="mt-div">Favorites</div>' + h : '';
   }
   function mealFormHTML() {
     var has = {}, list = mReadSlots().list;
@@ -698,5 +729,5 @@
     });
   });
 
-  return { mDpUp: mDpUp, mDpRow: mDpRow, mDpX: mDpX, mDpDraw: mDpDraw, mDpList: mDpList, mDpSwap: mDpSwap, mDpMeal: mDpMeal, mDpClick: mDpClick, mDpType: mDpType };
+  return { mDpUp: mDpUp, mDpRow: mDpRow, mDpX: mDpX, mDpFavs: mDpFavs, mDpDraw: mDpDraw, mDpList: mDpList, mDpSwap: mDpSwap, mDpMeal: mDpMeal, mDpClick: mDpClick, mDpType: mDpType };
 };

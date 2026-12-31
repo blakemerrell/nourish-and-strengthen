@@ -75,7 +75,9 @@ portion if you never have), and opens its amounts under it: four to tap, or the 
 meal itself, with Undo, *Balance*, and behind its three dots Replan, Repeat a day, Save as one
 food or as a recipe, and Skip. A food's own three dots have Swap (the same calories of something
 else, in the same place), Move, Lock, every day, and the rest. Nothing re-sizes by itself here:
-*Balance* is where that is asked for.
+*Balance* is where that is asked for. What you have starred leads every tab it belongs on, and
+that can be more than one: eggs are on Protein and on Fat, and a dish is on both of the macros it
+is a good source of.
 
 **Nourish: finding a food** — a meal's + opens its sheet, with its search and its
 barcode (the box at the top of My Day that did the same was taken off on 2026-10-19:

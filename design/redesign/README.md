@@ -153,7 +153,7 @@ Split ownership by file so agents work in parallel without merge collisions:
 | 4 Cook (preserve Walmart flow) | Done | Antigravity | #215 |
 | 5 Today (includes 2c weigh-in) | Done | Antigravity | #217 |
 | 6 4-tab bottom bar (Look 1 kept) | Done | Antigravity | #223 |
-| 7a Eat as a timeline, behind a switch | In review | Claude | `claude/gallant-rubin-mbsbh7` |
+| 7a Eat as a timeline, behind a switch | In review | Claude | #245 |
 | 7b One + button (press and slide to scan, speak or type) and the new picker | After Blake has used 7a | Claude | |
 | 7c Plan screen: rebalance and clear | After 7b | Claude | |
 | 7d Coach: vegetables first, carbs around the workout, workout on the line | After 7c | Claude | |

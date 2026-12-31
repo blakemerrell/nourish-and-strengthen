@@ -3148,7 +3148,18 @@
      names here, as declarations, so they answer from anywhere in this file. */
   var TOAST = window.HiveParts.toast({});
   function mToastEls() { return TOAST.mToastEls(); }
-  function mToast(text, undo, attr) { return TOAST.mToast(text, undo, attr); }
+  function mToast(text, undo, attr, more) { return TOAST.mToast(text, undo, attr, more); }
+
+  /* src/dayline.js, handed what it reads of the app's and kept under its own
+     names here, as declarations, so they answer from anywhere in this file. */
+  var DAYLINE = window.HiveParts.dayline({ MDAYS: MDAYS, S: S, dayKey: dayKey, keepingFocus: keepingFocus, keyDate: keyDate, mAddsEaten: mAddsEaten, mDay: mDay, mDoneAt: mDoneAt, mEditDay: mEditDay, mTlRedraw: mTlRedraw, mNowMins: mNowMins, mReadSlots: mReadSlots, mSetSkip: mSetSkip, mSkipped: mSkipped, mSlotName: mSlotName, mToast: mToast, mViewKey: mViewKey, mWriteSlots: mWriteSlots, renderMacros: renderMacros, todayKey: todayKey, LIVE: LIVE });
+  function mTlOn() { return DAYLINE.mTlOn(); }
+  function mTlSet(on) { return DAYLINE.mTlSet(on); }
+  function mTlSettle(day, k) { return DAYLINE.mTlSettle(day, k); }
+  function mTlHTML(C) { return DAYLINE.mTlHTML(C); }
+  function mTlClick(e) { return DAYLINE.mTlClick(e); }
+  function mTlBusy() { return DAYLINE.mTlBusy(); }
+  function mTlSlim() { return DAYLINE.mTlSlim(); }
 
   /* src/placing.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
@@ -3172,7 +3183,8 @@
   }
   function mEditDay(k, fn, seed) {
     S.mMarks = null;
-    var res = PLACING.mEditDay(k, fn, seed);
+    /* and with the day as a line, each meal keeps its time as it changes (src/dayline.js) */
+    var res = PLACING.mEditDay(k, seed ? fn : function (day) { fn(day); mTlSettle(day, k); }, seed);
     if (!seed && mDoneAt(k) > 0 && !mAllSlotsDone(k)) mSetDone(k, false);
     if (!seed) mHealthPushMeals(k);
     if (!seed && S.view === 'today' && window.Today) window.Today.render();
@@ -3642,12 +3654,13 @@
 
   /* src/myday.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
-  var MYDAY = window.HiveParts.myday({ MDAYS: MDAYS, MWEIGHTS: MWEIGHTS, M_MONS: M_MONS, S: S, WGAPI: WGAPI, dayKey: dayKey, kcalOf: kcalOf, keyDate: keyDate, mpIcon: mpIcon, leaf: leaf, mAhead: mAhead, mBatchStrip: mBatchStrip, mCanFav: mCanFav, mCopyItems: mCopyItems, mDay: mDay, mDayTargets: mDayTargets, mDialUnit: mDialUnit, mDoneAt: mDoneAt, mEarliestKey: mEarliestKey, mEditDay: mEditDay, mFillRoom: mFillRoom, mFoldForget: mFoldForget, mHydChip: mHydChip, mIcon: mIcon, mIsFav: mIsFav, mItemFluidOz: mItemFluidOz, mLatestKey: mLatestKey, mLongDate: mLongDate, mMacLine: mMacLine, mMarkAccountUI: mMarkAccountUI, mMealAsk: mMealAsk, mMealPillsSay: mMealPillsSay, mNowMins: mNowMins, mReadSlots: mReadSlots, mSaltChip: mSaltChip, mServeG: mServeG, mSkipped: mSkipped, mSlotOpens: mSlotOpens, mSnapTargets: mSnapTargets, mViewKey: mViewKey, mWeekHTML: mWeekHTML, mWeekTilesHTML: mWeekTilesHTML, mWhyChip: mWhyChip, mWhyStrip: mWhyStrip, macroFootHTML: macroFootHTML, macroWeighHTML: macroWeighHTML, syncShrunk: syncShrunk, todayKey: todayKey, mDialFromX: mDialFromX, mDialG: mDialG, mDialMeasure: mDialMeasure, mDialText: mDialText, LIVE: LIVE });
+  var MYDAY = window.HiveParts.myday({ MDAYS: MDAYS, MWEIGHTS: MWEIGHTS, M_MONS: M_MONS, S: S, WGAPI: WGAPI, dayKey: dayKey, kcalOf: kcalOf, keyDate: keyDate, mpIcon: mpIcon, leaf: leaf, mAhead: mAhead, mBatchStrip: mBatchStrip, mCanFav: mCanFav, mCopyItems: mCopyItems, mDay: mDay, mDayTargets: mDayTargets, mDialUnit: mDialUnit, mDoneAt: mDoneAt, mEarliestKey: mEarliestKey, mEditDay: mEditDay, mFillRoom: mFillRoom, mFoldForget: mFoldForget, mHydChip: mHydChip, mIcon: mIcon, mIsFav: mIsFav, mItemFluidOz: mItemFluidOz, mLatestKey: mLatestKey, mTlBusy: mTlBusy, mTlHTML: mTlHTML, mTlOn: mTlOn, mTlSlim: mTlSlim, mLongDate: mLongDate, mMacLine: mMacLine, mMarkAccountUI: mMarkAccountUI, mMealAsk: mMealAsk, mMealPillsSay: mMealPillsSay, mNowMins: mNowMins, mReadSlots: mReadSlots, mSaltChip: mSaltChip, mServeG: mServeG, mSkipped: mSkipped, mSlotOpens: mSlotOpens, mSnapTargets: mSnapTargets, mViewKey: mViewKey, mWeekHTML: mWeekHTML, mWeekTilesHTML: mWeekTilesHTML, mWhyChip: mWhyChip, mWhyStrip: mWhyStrip, macroFootHTML: macroFootHTML, macroWeighHTML: macroWeighHTML, syncShrunk: syncShrunk, todayKey: todayKey, mDialFromX: mDialFromX, mDialG: mDialG, mDialMeasure: mDialMeasure, mDialText: mDialText, LIVE: LIVE });
   function renderMacros() {
     var r = MYDAY.renderMacros();
     if (S.view === 'today' && window.Today) window.Today.render();
     return r;
   }
+  function mTlRedraw() { return MYDAY.mTlRedraw(); }
   function mMealSheetParts(sk) { return MYDAY.mMealSheetParts(sk); }
   function mMealNowHTML(sk, add) { return MYDAY.mMealNowHTML(sk, add); }
 
@@ -3711,7 +3724,7 @@
 
   /* src/dayfoot.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
-  var DAYFOOT = window.HiveParts.dayfoot({ MPILL_TONE: MPILL_TONE, MWEIGHTS: MWEIGHTS, S: S, dayKey: dayKey, kcalOf: kcalOf, keyDate: keyDate, mAmOf: mAmOf, mAssumed: mAssumed, mBurn: mBurn, mDayDone: mDayDone, mDayJudged: mDayJudged, mFibreIconStyle: mFibreIconStyle, mFillPill: mFillPill, mGymIconStyle: mGymIconStyle, mIsTrainingDay: mIsTrainingDay, mPillDotsSVG: mPillDotsSVG, mReadProfile: mReadProfile, mSaltIconStyle: mSaltIconStyle, mSkipped: mSkipped, mTotals: mTotals, mTrainedAt: mTrainedAt, mVerdict: mVerdict, mViewKey: mViewKey, mWShow: mWShow, mWUnit: mWUnit, mWaterGoalOz: mWaterGoalOz, mWaterOz: mWaterOz, pushSheet: pushSheet, rememberOpener: rememberOpener, renderModal: renderModal, todayKey: todayKey });
+  var DAYFOOT = window.HiveParts.dayfoot({ MPILL_TONE: MPILL_TONE, MWEIGHTS: MWEIGHTS, S: S, dayKey: dayKey, kcalOf: kcalOf, keyDate: keyDate, mAmOf: mAmOf, mAssumed: mAssumed, mBurn: mBurn, mDayDone: mDayDone, mDayJudged: mDayJudged, mFibreIconStyle: mFibreIconStyle, mFillPill: mFillPill, mGymIconStyle: mGymIconStyle, mIsTrainingDay: mIsTrainingDay, mTlOn: mTlOn, mPillDotsSVG: mPillDotsSVG, mReadProfile: mReadProfile, mSaltIconStyle: mSaltIconStyle, mSkipped: mSkipped, mTotals: mTotals, mTrainedAt: mTrainedAt, mVerdict: mVerdict, mViewKey: mViewKey, mWShow: mWShow, mWUnit: mWUnit, mWaterGoalOz: mWaterGoalOz, mWaterOz: mWaterOz, pushSheet: pushSheet, rememberOpener: rememberOpener, renderModal: renderModal, todayKey: todayKey });
   function mOpenTargets() { return DAYFOOT.mOpenTargets(); }
   function macroFootHTML(day, targets, slots) { return DAYFOOT.macroFootHTML(day, targets, slots); }
 
@@ -4105,7 +4118,7 @@
 
   /* src/fold.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
-  var FOLD = window.HiveParts.fold({ S: S });
+  var FOLD = window.HiveParts.fold({ S: S, mTlOn: mTlOn });
   function mFoldForget() { return FOLD.mFoldForget(); }
   function mReduced() { return FOLD.mReduced(); }
   function syncShrunk() { return FOLD.syncShrunk(); }
@@ -4374,7 +4387,7 @@
     'data-cal', 'data-calweek', 'data-calagain', 'data-calfrom', 'data-caltpl', 'data-cookgo', 'data-qchip', 'data-cardadd', 'data-cookday', 'data-cooknext', 'data-cookopen', 'data-cookclose',
     'data-addday', 'data-pswap', 'data-prate', 'data-adf', 'data-adadd', 'data-adsw', 'data-adopen', 'data-pwpick', 'data-pwsee', 'data-pwback', 'data-pwpre', 'data-pwmore', 'data-pwwant', 'data-pwopen', 'data-dayopen', 'data-dsact', 'data-listmark', 'data-fold',
     'data-scale', 'data-units', 'data-sync', 'data-edit', 'data-open', 'data-close', 'data-ed',
-    'data-mopen', 'data-mview', 'data-meopen', 'data-msaved', 'data-mskipask', 'data-mskipgo', 'data-mskipno', 'data-mslotdel', 'data-mslotmove', 'data-mholdclose', 'data-maddslot', 'data-mslotpreset', 'data-maddpop', 'data-mtray', 'data-mswapx', 'data-mstep', 'data-mset', 'data-mdel', 'data-mpick', 'data-mtarg', 'data-mlock', 'data-mpin', 'data-mfav', 'data-mtry', 'data-mdot', 'data-medit', 'data-mskip', 'data-msend', 'data-musualdone',
+    'data-mopen', 'data-mview', 'data-meopen', 'data-msaved', 'data-mskipask', 'data-mskipgo', 'data-mskipno', 'data-mslotdel', 'data-mslotmove', 'data-mholdclose', 'data-maddslot', 'data-mslotpreset', 'data-maddpop', 'data-mtray', 'data-mswapx', 'data-mstep', 'data-mset', 'data-mdel', 'data-mpick', 'data-mtarg', 'data-mlock', 'data-mpin', 'data-mfav', 'data-mtry', 'data-mdot', 'data-tlunf', 'data-tlate', 'data-tleat', 'data-tltime', 'data-medit', 'data-mskip', 'data-msend', 'data-musualdone',
     'data-mtsex', 'data-mtgoal', 'data-mtext', 'data-mtact', 'data-mtprot', 'data-mtedit', 'data-mtmfold', 'data-mtsec', 'data-mtfree', 'data-mtuse', 'data-mtw', 'data-mysync', 'data-mpnew', 'data-mplook', 'data-nf', 'data-nfpick', 'data-nfsize', 'data-nfamt', 'data-scan',
     'data-mmore', 'data-fppick', 'data-fpmore', 'data-fpstaples', 'data-mfsec', 'data-mfunpin', 'data-mfedit', 'data-mfdel', 'data-mfnew', 'data-mfadd', 'data-mffood', 'data-mfundo', 'data-nfcode', 'data-mpmode', 'data-mpshelf', 'data-mpkind', 'data-mpspot', 'data-mweek', 'data-mwtiles', 'data-mfold', 'data-mtrain', 'data-mtdee', 'data-mpfav', 'data-mline', 'data-mchart', 'data-mchartopen', 'data-mchartgo', 'data-mbal', 'data-mfmenu', 'data-mmenu', 'data-mamt', 'data-mswap', 'data-mmove', 'data-mmoveto', 'data-mexplode', 'data-mkeep', 'data-mkdo', 'data-mfood', 'data-mpills', 'data-mtrained', 'data-mgotrain', 'data-mtsync', 'data-mwhy', 'data-mdo', 'data-mallow', 'data-mbatch', 'data-mbsave', 'data-mbforget', 'data-minfo', 'data-mcrng', 'data-mfrom', 'data-mcopy', 'data-mfsadd', 'data-mfsmeal', 'data-mffix', 'data-mffno', 'data-mffsave', 'data-mhyd', 'data-hydmodal', 'data-hyd', 'data-hydmg', 'data-hydoz', 'data-mweekfold', 'data-mlog', 'data-mpslot', 'data-mheardundo', 'data-mrowopen', 'data-mpclear'];
 
@@ -5579,6 +5592,14 @@
                 return '<button data-sync="theme" data-v="' + o[0] + '" aria-pressed="' + (window.Theme.get() === o[0]) + '">' + o[1] + '</button>';
               }).join('') + '</span>' +
               '<span class="sync-theme-say" role="status">' + (window.Theme.get() ? 'On this device' : 'Follows your phone') + '</span></div>' : '') +
+          /* The day as a line, or as cards (src/dayline.js). This phone's own
+             choice, so one of you can try it without changing the other's. */
+          '<div class="mt-div" id="syncEatH">Eat screen</div>' +
+          '<div class="sync-theme"><span class="seg" role="group" aria-labelledby="syncEatH">' +
+            [['', 'Meal cards'], ['1', 'Timeline']].map(function (o) {
+              return '<button data-sync="eatline" data-v="' + o[0] + '" aria-pressed="' + (mTlOn() === !!o[0]) + '">' + o[1] + '</button>';
+            }).join('') + '</span>' +
+            '<span class="sync-theme-say">New. This phone only.</span></div>' +
         '</div>' +
 
         /* The one screen somebody opens to find out what this thing is, so it
@@ -6457,6 +6478,7 @@
         if (!e.target.closest('.mtray-holdbar')) { mHeldNow = false; e.preventDefault(); return; }
         mHeldNow = false;
       }
+      if (mTlClick(e)) return;             // the day as a line: src/dayline.js
       var hc = e.target.closest('[data-mholdclose]');
       if (hc) { S.mCardHold = ''; renderMacros(); return; }
       var hydBtn = e.target.closest('[data-hyd]');
@@ -6847,6 +6869,7 @@
           fromSnap = JSON.parse(JSON.stringify(arr));
           toSnap = JSON.parse(JSON.stringify(day[toSk] || []));
           movedItem = arr.splice(fromIdx, 1)[0];
+          delete movedItem.at;               // the time is the meal's, not the food's (src/dayline.js)
           day[toSk] = day[toSk] || [];
           day[toSk].push(movedItem);
         });
@@ -6877,6 +6900,7 @@
             var px = Math.round((Number(pt.x) || 1) * (Number(exItem.x) || 1) * 1000) / 1000;
             var obj = { id: pt.id, x: px || 1, eaten: exItem.eaten ? 1 : 0 };
             if (exItem.l) obj.l = exItem.l;
+            if (exItem.at !== undefined) obj.at = exItem.at;   // the meal keeps its time (src/dayline.js)
             return obj;
           });
           var exSnap = null;
@@ -9562,6 +9586,7 @@
             mlist.forEach(function (s) {
               keepPins.list.forEach(function (ps) {
                 if (ps.k === s.k && ps.pins && ps.pins.length) s.pins = ps.pins;
+                if (ps.k === s.k && ps.at !== undefined) s.at = ps.at;   // and its usual time (src/dayline.js)
               });
             });
             /* Whatever the boxes added to, the saved shares add to 100 — a
@@ -9720,6 +9745,12 @@
         }
         if (act === 'restore' && window.Store.restoreRemoved) window.Store.restoreRemoved();
         if (act === 'forgetgone' && window.Store.forgetRemoved) window.Store.forgetRemoved();
+        if (act === 'eatline') {
+          mTlSet(!!sy.dataset.v);
+          renderModal();
+          if (S.view === 'macros') renderMacros();
+          return;
+        }
         if (act === 'theme' && window.Theme) window.Theme.set(sy.dataset.v || '');
         if (act === 'install' && window.Install) window.Install.ask();
         /* Signed in, stopping here stops it for the account too; otherwise

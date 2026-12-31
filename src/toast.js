@@ -55,11 +55,12 @@
     mToast.t = setTimeout(function () { el.hidden = true; }, 3000);
   }
   /* `attr` names what Undo does elsewhere than Nourish's own (Plan my week's
-     picks use data-pwundo). */
-  function mToast(text, undo, attr) {
+     picks use data-pwundo). `more` is one more button beside it, as markup
+     (the day's line: "Every day", src/dayline.js). */
+  function mToast(text, undo, attr, more) {
     var el = mToastEls();
     el.innerHTML = '<span>' + text + '</span>' +
-      (undo ? '<button type="button" ' + (attr || 'data-mallow') + '="' + esc(String(undo)) + '">Undo</button>' : '');
+      (undo ? '<button type="button" ' + (attr || 'data-mallow') + '="' + esc(String(undo)) + '">Undo</button>' : '') + (more || '');
     el.hidden = false;
     /* A tap on the message itself (not its Undo) puts it away early. */
     el.onclick = function (ev) { if (!ev.target.closest('[data-mallow], [data-pwundo], [data-mmoveundo], [data-mexplodeundo], [data-mheardundo], [data-mfundo]')) el.hidden = true; };

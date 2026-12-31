@@ -56,6 +56,14 @@ the item is on the list; take the recipe out of the week and its tick is forgott
 an item never comes back to a later list already ticked. Ticks belong to their own
 week, so shopping for one does not tick things off in another.
 
+**Eat, as a timeline** — the day as one line instead of a card for each meal, chosen on each
+phone in Settings (*Eat screen*) and off until it is. Faded food is planned, and one tap says it
+was eaten; a meal keeps its time, so lunch caught up at nine at night is still at half past
+twelve, and a meal eaten early moves to now. Tap a time to move a meal, and *Every day* in the
+message makes that its usual time. Calories left counts only what has been eaten, with what is
+planned named beside it. A breakfast, lunch or dinner that went by with nothing on it asks what
+happened: add it, log the usual, or skipped.
+
 **Nourish: finding a food** — a meal's + opens its sheet, with its search and its
 barcode (the box at the top of My Day that did the same was taken off on 2026-10-19:
 the + was already the way in). A search answers from
@@ -656,6 +664,7 @@ src/daystore.js       My Day's store: the days, meal slots and sections, never a
 src/toast.js          the toast, and the voice it speaks with
 src/placing.js        where a dish goes on the day, and the day read and changed
 src/weekstrip.js      the week you are in, seven blocks wide, coloured by how each day went
+src/dayline.js        the day as one timeline instead of a card a meal (Settings, Eat screen: off until chosen, this phone only)
 src/myday.js          My Day, drawn: renderMacros, the day picker, the day with its meals and plates
 src/gauges.js         a meal's numbers at a glance: the assumed day, the gauge, the pills
 src/charts.js         the charts: four process behaviour charts over the mornings and the meals

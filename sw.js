@@ -116,6 +116,7 @@ var CORE = [
   './src/toast.js?v=0',
   './src/placing.js?v=0',
   './src/weekstrip.js?v=0',
+  './src/dayline.js?v=0',
   './src/myday.js?v=0',
   './src/gauges.js?v=0',
   './src/charts.js?v=0',

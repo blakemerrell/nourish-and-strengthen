@@ -72,7 +72,7 @@ Enforced by `tests/redesign-invariants.test.js` and audit gates across every ste
    - Clean meal sheet (PR 2, 2026-11-21): tuck permanent row lock buttons, split-into-foods buttons, and drink hydration toggles inside row `⋯`, remove `+8/+16 oz` water buttons and duplicate meal-sheet headers (`.msh-delta` and meal-mode `.msh-trh`), and show `Balance` only when useful (`>= 2` unlocked scalable foods or `>= 1` planned food).
    - Today & naming polish (PR 3, 2026-11-21): hide Today's weekly `measurementsCard` by default unless opted in via Share & Settings (`sh.tdBm`) or measurements already exist in `bsc.macroAm`; align Today & front-door card/action labels from `Nourish` / `Strengthen` / `Plan` to `Eat` / `Train` / `Cook`; add a subtle visible `Settings` button (`#settingsBtn`) beside the topbar skep (`#syncBtn`) with 0px overflow down to 320px.
    - Eat ultra-clean & Today macro pills (PR A, 2026-11-22): remove `.mcasc` over/under calorie chooser cards/pills so proportional redistribution runs silently via auto-coaching (`src/shares.js`); remove meal collapse state (`mv-1`), mini circles (`.mbds`), and `#macroViews` fold-all toggle so every populated meal stays open with its 4 macro pills; replace Today's Eating dual ring and 3 macro bars with the same 4 compact macro pills (`.td-caps`).
-   - **The timeline is the one exception to the card rules above** (Blake, 2026-12: "What if I remove the meal cards completely", then "timeline feels right" and "Go"). With Settings › Eat screen on **Timeline** (`sh.eatLine`, this phone only, off until chosen) Eat has no meal cards: `src/dayline.js` draws one line, meals fold to a summary, and one thin bar stands in for the 4 pills (the pills are in the meal's sheet). With it off, every rule above holds unchanged, and `tests/redesign-invariants.test.js` still enforces them.
+   - **The timeline is the one exception to the card rules above** (Blake, 2026-12: "What if I remove the meal cards completely", then "timeline feels right" and "Go"). With Settings › Eat screen on **Timeline** (`sh.eatLine`, this phone only, off until chosen) Eat has no meal cards: `src/dayline.js` draws one line, meals fold to a summary, and one thin bar stands in for the 4 pills. Its picker (`src/daypick.js`, one list and the meal at its foot, for the modes of `1b`), its food editor (`src/foodedit.js`) and its + button (`src/plusbtn.js`, for the log bar of `1d`) are exceptions with it, on the same switch. With it off, every rule above holds unchanged, and `tests/redesign-invariants.test.js` still enforces them.
    - Delete (`data-mdel`) removes from **today only**; only `Unpin` (`data-mpin`) removes an everyday pin (`#204`).
    - `Lock` (`data-mlock`) holds an item's amount during automatic `Balance` / `Rebalance` while still allowing manual `− / +` or typed edits.
 
@@ -87,6 +87,19 @@ Mockup he tried and approved: https://claude.ai/artifact/BKpwk8tjSRQJDn1RxW8WFL
 - **Calories left ignores what is only planned**, and says so beside it.
 - Each step below goes in on its own, and he uses it before the next one.
   His wife's phone stays on the cards until they are both happy.
+- **One + button** in the middle of the tabs in place of the log bar. A tap is
+  the picker and does the whole job; hold and slide is a shortcut to scan
+  (left) or to type or say (right).
+- **One food editor** (`src/foodedit.js`), the same on the line, in the
+  picker's list and in its basket: four amounts, the grams, Ate it, Remove,
+  the star, and everything else in words behind the three dots.
+- **One picker** (`src/daypick.js`) with the meals as tabs. A food goes on at
+  the amount you last had, or one ordinary portion if you never have; only the
+  suggestions are sized to the gap.
+- **Nothing re-sizes by itself.** The old sheet re-fits the rest of the meal
+  around each food; here that is Balance, and it is asked for.
+- **Plan / Replan** is the one name for the app choosing food (it was Fill,
+  Autofill and Try another).
 
 ## The plan, in order
 
@@ -153,8 +166,8 @@ Split ownership by file so agents work in parallel without merge collisions:
 | 4 Cook (preserve Walmart flow) | Done | Antigravity | #215 |
 | 5 Today (includes 2c weigh-in) | Done | Antigravity | #217 |
 | 6 4-tab bottom bar (Look 1 kept) | Done | Antigravity | #223 |
-| 7a Eat as a timeline, behind a switch | In review | Claude | #245 |
-| 7b One + button (press and slide to scan, speak or type) and the new picker | After Blake has used 7a | Claude | |
+| 7a Eat as a timeline, behind a switch | Done | Claude | #245 |
+| 7b One + button (press and slide to scan, speak or type), the new picker and the one food editor | In review | Claude | `claude/gallant-rubin-mbsbh7` |
 | 7c Plan screen: rebalance and clear | After 7b | Claude | |
 | 7d Coach: vegetables first, carbs around the workout, workout on the line | After 7c | Claude | |
 | 7e Yesterday, tomorrow and a first day | After 7d | Claude | |

@@ -64,6 +64,19 @@ message makes that its usual time. Calories left counts only what has been eaten
 planned named beside it. A breakfast, lunch or dinner that went by with nothing on it asks what
 happened: add it, log the usual, or skipped.
 
+**The timeline's + button** — in the middle of the tabs, on every tab, in place of the search bar
+under the cards. A tap opens the food list. Hold it and slide left to scan a barcode or right to
+type or say a meal; or hold, let go, and tap one of the two.
+
+**The timeline's food list** — the meals are tabs along the top, with what the one you are on
+still wants. A tap on a food puts it on the meal, at the amount you had last time (one ordinary
+portion if you never have), and opens its amounts under it: four to tap, or the grams to type.
+*Usual*, *Yesterday* and *Plan it* fill an empty meal in one tap. The foot of the sheet opens the
+meal itself, with Undo, *Balance*, and behind its three dots Replan, Repeat a day, Save as one
+food or as a recipe, and Skip. A food's own three dots have Swap (the same calories of something
+else, in the same place), Move, Lock, every day, and the rest. Nothing re-sizes by itself here:
+*Balance* is where that is asked for.
+
 **Nourish: finding a food** — a meal's + opens its sheet, with its search and its
 barcode (the box at the top of My Day that did the same was taken off on 2026-10-19:
 the + was already the way in). A search answers from
@@ -665,6 +678,9 @@ src/toast.js          the toast, and the voice it speaks with
 src/placing.js        where a dish goes on the day, and the day read and changed
 src/weekstrip.js      the week you are in, seven blocks wide, coloured by how each day went
 src/dayline.js        the day as one timeline instead of a card a meal (Settings, Eat screen: off until chosen, this phone only)
+src/foodedit.js       a food's amounts and its menu, the same under a food on the timeline and in its picker
+src/daypick.js        the timeline's picker: meals as tabs, one list, the meal itself at the foot
+src/plusbtn.js        the timeline's + in the middle of the tabs: tap for the picker, hold and slide to scan or type
 src/myday.js          My Day, drawn: renderMacros, the day picker, the day with its meals and plates
 src/gauges.js         a meal's numbers at a glance: the assumed day, the gauge, the pills
 src/charts.js         the charts: four process behaviour charts over the mornings and the meals

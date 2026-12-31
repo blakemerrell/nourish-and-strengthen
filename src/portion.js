@@ -399,6 +399,91 @@
      cooking rather than while eating. Deleted rather than left standing: a
      function nothing calls is a claim that something does. */
 
-  return { mByGram: mByGram, mDialUnit: mDialUnit, mLadder: mLadder, mStepX: mStepX, mPortion: mPortion, mPortionText: mPortionText,
+  /* How a food is counted off in taps: `per` is what one x is in that unit,
+     `ones` when it comes whole, `inG` when the unit is grams (or mL). */
+  function tapUnit(r) {
+    var unit = String(mUnitWord(r) || '').toLowerCase(), ls = r.food ? mLabelServing(r) : null;
+    var inG = !!r.food && (unit === 'g' || !!(ls && /^(g|grams?|ml|milliliters?)$/i.test(ls.noun)));
+    // "3 cookies (34 g)" is a cookie three times over
+    var ones = !inG && !!r.food && (MSTEP_COUNT[unit] === 1 || !!(ls && MSTEP_COUNT[ls.noun.toLowerCase().replace(/s$/, '')] === 1));
+    return { inG: inG, ones: ones, per: inG ? (unit === 'g' ? mGramBase(r) : ls.q) : ls ? ls.q : 1 };
+  }
+  function tidyIn(u, v) {
+    if (u.inG) return Math.max(5, Math.round(v / 5) * 5);
+    if (u.ones) return Math.max(1, Math.round(v));
+    return v < 2 ? Math.max(0.25, Math.round(v * 4) / 4) : Math.round(v * 2) / 2;
+  }
+  /* An amount worked out by the app, as one a person would say: two eggs and
+     not 1.8, 3/4 of a cup and not 0.71. A whole one that is a lot of food, a
+     bagel or a potato, can be had by the half: rounded to one or none it was
+     a third too much or too little of what was asked for. */
+  function mTidyX(r, x) {
+    if (!r || !(Number(x) > 0)) return 1;
+    var u = tapUnit(r), v = x * u.per, big = u.ones && ((r.macro || {}).kcal || 0) / u.per > 100;
+    v = (big ? Math.max(0.5, Math.round(v * 2) / 2) : tidyIn(u, v)) / u.per;
+    if (!r.food) v = Math.min(8, v);
+    return Math.round(v * 10000) / 10000;
+  }
+  /* One ordinary portion of a food nobody here has logged before: a cup, a
+     can, four ounces of meat, one of cheese or nuts, a quarter pound off a
+     pound. The picker's list starts there on the timeline. It used to start
+     at whatever filled the meal, which is the right question for a suggestion
+     and the wrong one for what you just ate: ketchup came up at 14 1/2
+     tablespoons and spinach at 13 1/2 cups, each one tap from being logged. */
+  function mOneOf(r) {
+    if (!r || !r.food || mLabelServing(r)) return 1;
+    var unit = String(mUnitWord(r) || '').toLowerCase(), kc = (r.macro || {}).kcal || 0;
+    if (unit === 'oz' || unit === 'ounce') return kc > 80 ? 1 : 4;
+    if (unit === 'lb' || unit === 'pound') return 0.25;
+    if (unit === 'cup') return kc > 400 ? 0.25 : kc > 220 ? 0.5 : 1;
+    if (unit === 'g') return Math.round(100 / mGramBase(r) * 10000) / 10000;
+    return 1;
+  }
+  /* Four amounts worth one tap each, for the food editor (src/foodedit.js).
+   *
+     A dish had ½ · 1 · 1½ · 2 since 2026-11-20 and a single food had none:
+     it was dialled five grams at a time, which is what "Setting amounts" on
+     Blake's list of what gets in the way (2026-12) was about. So every food
+     gets four now, in the unit it is had in, around the amount it is at:
+     half of it, it, half as much again, twice it. Two cups offers 1 2 3 4,
+     four ounces 2 4 6 8, a quarter cup ¼ ½ ¾ 1. What comes in ones goes up in
+     ones and is never offered by the half.
+   *
+     `at` is the amount the food was opened at, and the four are worked out
+     from that and stay put while you try them; `x` is the amount now, and it
+     is always one of the four, in place of its nearest, so the row of four
+     never fails to say what the plate holds. Each comes back as {x, t}: the
+     servings to store, and the number to print. */
+  function mQuickX(r, x, at) {
+    x = Number(x) > 0 ? Number(x) : 1;
+    at = Number(at) > 0 ? Number(at) : x;
+    var u = tapUnit(r), inG = u.inG, ones = u.ones, per = u.per;
+    var tidy = function (v) { return tidyIn(u, v); };
+    // the amount as it reads: to the gram, or to the eighth the kitchen word is said in
+    var said = function (v) { return inG ? Math.round(v) : Math.round(v * 8) / 8 || v; };
+    var a = tidy(at * per), now = said(x * per), four;
+    if (!r.food) {
+      // eight servings of one dish is the end of the question (mStepRule), so its four stop there
+      var low = Math.min(5, Math.max(1, Math.round(a) - 1));
+      four = a <= 2 ? [0.5, 1, 1.5, 2] : [low, low + 1, low + 2, low + 3];
+    }
+    else if (ones && a <= 4) four = [1, 2, 3, 4];
+    else if (ones && a <= 10) four = [a - 1, a, a + 1, a + 2];
+    else if (!inG && !ones && a < 0.5) four = [0.25, 0.5, 0.75, 1];
+    else four = [a / 2, a, a * 1.5, a * 2];
+    four = four.map(tidy).filter(function (v, i, all) { return all.indexOf(v) === i; });
+    // a pair that rounded to the same number leaves a gap at the top, filled one step on
+    while (four.length < 4) four.push(tidy(four[four.length - 1] + (inG ? 25 : ones ? 1 : 0.5)));
+    var best = 0;
+    four.forEach(function (v, i) { if (Math.abs(v - now) < Math.abs(four[best] - now)) best = i; });
+    if (Math.abs(four[best] - now) > 0.001) { four[best] = now; four.sort(function (b, c) { return b - c; }); }
+    return four.map(function (v) {
+      var on = v === now;
+      // the one it is at keeps its exact amount: 145 g reads "1 cup" and is not to become 140 by being looked at
+      return { x: on ? x : Math.round(v / per * 10000) / 10000, t: inG ? String(v) : fmtNum(v), on: on };
+    });
+  }
+
+  return { mQuickX: mQuickX, mTidyX: mTidyX, mOneOf: mOneOf, mDialEst: mDialEst, mByGram: mByGram, mDialUnit: mDialUnit, mLadder: mLadder, mStepX: mStepX, mPortion: mPortion, mPortionText: mPortionText,
     mDialG: mDialG, mDialText: mDialText, mDialMeasure: mDialMeasure, mDialStep: mDialStep, mDialFromX: mDialFromX, mXFromDial: mXFromDial };
 };

@@ -806,5 +806,5 @@
     }).join('');
   }
 
-  return { mpQ: mpQ, mpShelvesHTML: mpShelvesHTML, mpMatches: mpMatches, mpKnownIds: mpKnownIds, mpNamedHTML: mpNamedHTML, mpFavsHTML: mpFavsHTML, mpPinsHTML: mpPinsHTML, mpElseHTML: mpElseHTML, mpFitsHTML: mpFitsHTML, mpRecentHTML: mpRecentHTML };
+  return { mpQ: mpQ, mpSavedMeals: mpSavedMeals, mpSpotsHTML: mpSpotsHTML, mpShelvesHTML: mpShelvesHTML, mpMatches: mpMatches, mpKnownIds: mpKnownIds, mpNamedHTML: mpNamedHTML, mpFavsHTML: mpFavsHTML, mpPinsHTML: mpPinsHTML, mpElseHTML: mpElseHTML, mpFitsHTML: mpFitsHTML, mpRecentHTML: mpRecentHTML };
 };

@@ -3152,14 +3152,27 @@
 
   /* src/dayline.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
-  var DAYLINE = window.HiveParts.dayline({ MDAYS: MDAYS, S: S, dayKey: dayKey, keepingFocus: keepingFocus, keyDate: keyDate, mAddsEaten: mAddsEaten, mDay: mDay, mDoneAt: mDoneAt, mEditDay: mEditDay, mTlRedraw: mTlRedraw, mNowMins: mNowMins, mReadSlots: mReadSlots, mSetSkip: mSetSkip, mSkipped: mSkipped, mSlotName: mSlotName, mToast: mToast, mViewKey: mViewKey, mWriteSlots: mWriteSlots, renderMacros: renderMacros, todayKey: todayKey, LIVE: LIVE });
+  var DAYLINE = window.HiveParts.dayline({ MDAYS: MDAYS, S: S, dayKey: dayKey, keepingFocus: keepingFocus, keyDate: keyDate, mAddsEaten: mAddsEaten, mDay: mDay, mCloseDay: mCloseDay, mDoneAt: mDoneAt, mFeHTML: mFeHTML, mFeMarks: mFeMarks, mFeShut: mFeShut, mFillDay: mFillDay, mNowSlot: mNowSlot, mOpenTargets: mOpenTargets, renderModal: renderModal, mEditDay: mEditDay, mTlRedraw: mTlRedraw, mNowMins: mNowMins, mReadSlots: mReadSlots, mSetSkip: mSetSkip, mSkipped: mSkipped, mSlotName: mSlotName, mToast: mToast, mViewKey: mViewKey, mWriteSlots: mWriteSlots, renderMacros: renderMacros, todayKey: todayKey, LIVE: LIVE });
   function mTlOn() { return DAYLINE.mTlOn(); }
-  function mTlSet(on) { return DAYLINE.mTlSet(on); }
+  function mTlSet(on) { var r = DAYLINE.mTlSet(on); mPlusSync(); return r; }
   function mTlSettle(day, k) { return DAYLINE.mTlSettle(day, k); }
   function mTlHTML(C) { return DAYLINE.mTlHTML(C); }
   function mTlClick(e) { return DAYLINE.mTlClick(e); }
   function mTlBusy() { return DAYLINE.mTlBusy(); }
   function mTlSlim() { return DAYLINE.mTlSlim(); }
+  function mTlGone(k, sk) { return DAYLINE.mTlGone(k, sk); }
+  function mTlMissed(k, sk) { return DAYLINE.mTlMissed(k, sk); }
+  function mTlEat(k, sk, i, on) { return DAYLINE.mTlEat(k, sk, i, on); }
+  function mTlSnap(k, sks) { return DAYLINE.mTlSnap(k, sks); }
+  function mTlBack(u) { return DAYLINE.mTlBack(u); }
+  function mTlSaid(text, u, more) { return DAYLINE.mTlSaid(text, u, more); }
+  function mTlUsualMeal(k, sk) { return DAYLINE.mTlUsualMeal(k, sk); }
+  function mTlWhen(k, sk) { return DAYLINE.mTlWhen(k, sk); }
+
+  /* src/plusbtn.js, handed what it reads of the app's: the + in the middle of
+     the tabs, there while the day is a line. */
+  var PLUSBTN = window.HiveParts.plusbtn({ mPlusGo: mPlusGo, mTlOn: mTlOn });
+  function mPlusSync() { return PLUSBTN.mPlusSync(); }
 
   /* src/placing.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
@@ -3183,6 +3196,7 @@
   }
   function mEditDay(k, fn, seed) {
     S.mMarks = null;
+    if (S.dp) S.dp.mine = 1;           // a change made here, which the picker can take back (src/daypick.js)
     /* and with the day as a line, each meal keeps its time as it changes (src/dayline.js) */
     var res = PLACING.mEditDay(k, seed ? fn : function (day) { fn(day); mTlSettle(day, k); }, seed);
     if (!seed && mDoneAt(k) > 0 && !mAllSlotsDone(k)) mSetDone(k, false);
@@ -3630,6 +3644,10 @@
   /* src/portion.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
   var PORTION = window.HiveParts.portion({ fixUnit: fixUnit, fmtNum: fmtNum, mFixNoun: mFixNoun, mServeG: mServeG, LIVE: LIVE });
+  function mQuickX(r, x, at) { return PORTION.mQuickX(r, x, at); }
+  function mTidyX(r, x) { return PORTION.mTidyX(r, x); }
+  function mOneOf(r) { return PORTION.mOneOf(r); }
+  function mDialEst(r) { return PORTION.mDialEst(r); }
   function mByGram(r) { return PORTION.mByGram(r); }
   function mDialUnit(r) { return PORTION.mDialUnit(r); }
   function mLadder(r, x) { return PORTION.mLadder(r, x); }
@@ -3662,6 +3680,19 @@
   }
   function mTlRedraw() { return MYDAY.mTlRedraw(); }
   function mMealSheetParts(sk) { return MYDAY.mMealSheetParts(sk); }
+  function mNowSlot(k) { return MYDAY.mNowSlot(k); }
+  function mUsualOf(k, sk, today) { return MYDAY.mUsualOf(k, sk, today); }
+  function mMealModel(k, sk, name, onPlan, day, targets, slots) { return MYDAY.mMealModel(k, sk, name, onPlan, day, targets, slots); }
+  function amtOf(r, x) { return MYDAY.amtOf(r, x); }
+
+  /* src/foodedit.js, handed what it reads of the app's and kept under its own
+     names here, as declarations, so they answer from anywhere in this file. */
+  var FOODEDIT = window.HiveParts.foodedit({ S: S, keepingFocus: keepingFocus, mBatchStrip: mBatchStrip, mCanFav: mCanFav, mDay: mDay, mDialEst: mDialEst, mDialFromX: mDialFromX, mDialG: mDialG, mDialUnit: mDialUnit, mDoneAt: mDoneAt, mDpSwap: mDpSwap, mEditDay: mEditDay, mIsFav: mIsFav, mItemFluidOz: mItemFluidOz, mOpenPicker: mOpenPicker, mQuickX: mQuickX, mReadSlots: mReadSlots, mServeG: mServeG, mSkipped: mSkipped, mTlEat: mTlEat, mTlOn: mTlOn, mTlSaid: mTlSaid, mTlSnap: mTlSnap, mViewKey: mViewKey, mXFromDial: mXFromDial, renderMacros: renderMacros, renderModal: renderModal, todayKey: todayKey, LIVE: LIVE });
+  function mFeHTML(k, sk, i, where) { return FOODEDIT.mFeHTML(k, sk, i, where); }
+  function mFeMarks(sk, it) { return FOODEDIT.mFeMarks(sk, it); }
+  function mFeLead(r) { return FOODEDIT.mFeLead(r); }
+  function mFeShut() { return FOODEDIT.mFeShut(); }
+  function mFeClick(e) { return FOODEDIT.mFeClick(e); }
   function mMealNowHTML(sk, add) { return MYDAY.mMealNowHTML(sk, add); }
 
   /* src/gauges.js, handed what it reads of the app's and kept under its own
@@ -3738,9 +3769,9 @@
   var PICKROW = window.HiveParts.pickrow({ MDAYS: MDAYS, S: S, fmtNum: fmtNum, keyDate: keyDate, leaf: leaf, mCanFav: mCanFav, mClosesIt: mClosesIt, mDay: mDay, mDialG: mDialG, mDialMeasure: mDialMeasure, mDialText: mDialText, mDayTargets: mDayTargets, mIsFav: mIsFav, mMacLine: mMacLine, mMealFitX: mMealFitX, mPortionText: mPortionText, mRank: mRank, mReadSlots: mReadSlots, mSaltNote: mSaltNote, mViewKey: mViewKey, todayKey: todayKey, LIVE: LIVE });
   function mFamilyIds(k) { return PICKROW.mFamilyIds(k); }
   function mpIcon(k) { return PICKROW.mpIcon(k); }
-  function mpRowHTML(r, x, fitText, fitX) { return PICKROW.mpRowHTML(r, x, fitText, fitX); }
+  function mpRowHTML(r, x, fitText, fitX) { return mDpUp() ? mDpRow(r, x) : PICKROW.mpRowHTML(r, x, fitText, fitX); }
   function mpLastXs() { return PICKROW.mpLastXs(); }
-  function mDefaultX(r) { return PICKROW.mDefaultX(r); }
+  function mDefaultX(r) { return mDpUp() ? mDpX(r) : PICKROW.mDefaultX(r); }
 
   /* What you already reach for: starred, or on a plate in the last fortnight.
      Worked out once per list, not per row — see mpHomeBodyHTML. */
@@ -3759,15 +3790,21 @@
   function mpElseHTML(shown) { return PICKBANDS.mpElseHTML(shown); }
   function mpFitsHTML(skip) { return PICKBANDS.mpFitsHTML(skip); }
   function mpRecentHTML(shown) { return PICKBANDS.mpRecentHTML(shown); }
+  function mpSavedMeals() { return PICKBANDS.mpSavedMeals(); }
+  function mpSpotsHTML(slot, q) { return PICKBANDS.mpSpotsHTML(slot, q); }
 
 
   /* src/picksheet.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
-  var PICKSHEET = window.HiveParts.picksheet({ S: S, mDay: mDay, mMealSheetParts: mMealSheetParts, mNowMins: mNowMins, mReadSlots: mReadSlots, mSlotOpens: mSlotOpens, mSlotSecs: mSlotSecs, mSlotW: mSlotW, mViewKey: mViewKey, mpHomeBodyHTML: mpHomeBodyHTML, mpIcon: mpIcon, mpShelvesHTML: mpShelvesHTML, pushSheet: pushSheet, rememberOpener: rememberOpener, renderModal: renderModal, todayKey: todayKey });
+  var PICKSHEET = window.HiveParts.picksheet({ S: S, mSkipped: mSkipped, mTlOn: mTlOn, mDay: mDay, mMealSheetParts: mMealSheetParts, mNowMins: mNowMins, mReadSlots: mReadSlots, mSlotOpens: mSlotOpens, mSlotSecs: mSlotSecs, mSlotW: mSlotW, mViewKey: mViewKey, mpHomeBodyHTML: mpHomeBodyHTML, mpIcon: mpIcon, mpShelvesHTML: mpShelvesHTML, pushSheet: pushSheet, rememberOpener: rememberOpener, renderModal: renderModal, todayKey: todayKey });
   function mNextMeal() { return PICKSHEET.mNextMeal(); }
   function mOpenPicker(slotKey, mode) {
     var hadUsual = !!S.mUsualOpen;
     S.mUsualOpen = '';
+    /* with the day as a line, a food open on it is shut first: the same food
+       can open in the sheet, and there is one of each button */
+    S.dp = null;
+    if (mTlOn()) { S.mAmt = ''; S.mType = null; mFeShut(); }
     if (mode === 'scan') mCamDone = false;
     var r = PICKSHEET.mOpenPicker(slotKey, mode);
     if (hadUsual && S.view === 'macros') renderMacros();
@@ -3825,7 +3862,65 @@
 
   var PICKHOME = window.HiveParts.pickhome({ S: S, keepingFocus: keepingFocus, mDay: mDay, mDayTargets: mDayTargets, mHeardHTML: mHeardHTML, mQueryKind: mQueryKind, mQueryTopHTML: mQueryTopHTML, mViewKey: mViewKey, mpComboHTML: mpComboHTML, mpElseHTML: mpElseHTML, mpFitsHTML: mpFitsHTML, mpKnownIds: mpKnownIds, mpLastXs: mpLastXs, mpFavsHTML: mpFavsHTML, mpNamedHTML: mpNamedHTML, mpPinsHTML: mpPinsHTML, mpQ: mpQ, mpRecentHTML: mpRecentHTML, mpShelvesHTML: mpShelvesHTML, LIVE: LIVE });
   function mpHomeBodyHTML() { return PICKHOME.mpHomeBodyHTML(); }
-  function refreshMacroPicker() { return PICKHOME.refreshMacroPicker(); }
+  function refreshMacroPicker() { return mDpUp() ? mDpList() : PICKHOME.refreshMacroPicker(); }
+
+  /* src/daypick.js, handed what it reads of the app's and kept under its own
+     names here, as declarations, so they answer from anywhere in this file. */
+  var DAYPICK = window.HiveParts.daypick({ MDAYS: MDAYS, S: S, amtOf: amtOf, close: close, dayKey: dayKey, idOf: idOf, kcalOf: kcalOf, keepingFocus: keepingFocus, keyDate: keyDate, mAddsEaten: mAddsEaten, mComboFor: mComboFor, mComboGap: mComboGap, mCopyItems: mCopyItems, mDay: mDay, mDayTargets: mDayTargets, mEditDay: mEditDay, mFavStapleList: mFavStapleList, mFeHTML: mFeHTML, mFeLead: mFeLead, mFeMarks: mFeMarks, mFeShut: mFeShut, mIsFav: mIsFav, mLongDate: mLongDate, mMealFitX: mMealFitX, mMealModel: mMealModel, mMealPool: mMealPool, mMealRecipe: mMealRecipe, mNever: mNever, mNowSlot: mNowSlot, mOneOf: mOneOf, mRank: mRank, mReadSlots: mReadSlots, mShelfKey: mShelfKey, mSkipped: mSkipped, mSlotSecs: mSlotSecs, mSlotW: mSlotW, mTidyX: mTidyX, mTlBack: mTlBack, mTlGone: mTlGone, mTlMissed: mTlMissed, mTlOn: mTlOn, mTlSaid: mTlSaid, mTlSnap: mTlSnap, mTlUsualMeal: mTlUsualMeal, mTlWhen: mTlWhen, mTryAgain: mTryAgain, mUsualOf: mUsualOf, mViewKey: mViewKey, mWideOpen: mWideOpen, mpHomeBodyHTML: mpHomeBodyHTML, mpIcon: mpIcon, mpKnownIds: mpKnownIds, mpLastXs: mpLastXs, mpSavedMeals: mpSavedMeals, mpSpotsHTML: mpSpotsHTML, renderMacros: renderMacros, renderModal: renderModal, todayKey: todayKey, LIVE: LIVE });
+  function mDpUp() { return DAYPICK.mDpUp(); }
+  function mDpRow(r, x) { return DAYPICK.mDpRow(r, x); }
+  function mDpX(r) { return DAYPICK.mDpX(r); }
+  function mDpDraw(root) { return DAYPICK.mDpDraw(root); }
+  function mDpList() { return DAYPICK.mDpList(); }
+  function mDpSwap(sk, i, where) { return DAYPICK.mDpSwap(sk, i, where); }
+  function mDpMeal(sk) { return DAYPICK.mDpMeal(sk); }
+  function mDpClick(e) { return DAYPICK.mDpClick(e); }
+  function mDpType() { return DAYPICK.mDpType(); }
+
+  /* Done for the day. A statement, not a change: nothing is deleted,
+     food can still be added, and pressing it again takes it back. The
+     card comes up on the way IN and not on the way out — closing is the
+     moment you want to be told how it went; reopening is a correction. */
+  function mCloseDay() {
+    var dk = mViewKey();
+    var was = mDoneAt(dk) > 0;
+    mSetDone(dk, !was);
+    if (!was) {
+      rememberOpener();
+      S.mDoneOpen = dk;
+      pushSheet({ m: 1 });
+      renderModal();
+    }
+    renderMacros();
+  }
+
+  /* Where the + leads (src/plusbtn.js). On Nourish it logs to the day on
+     screen; from any other tab it is today's, as Today's own Log food is. */
+  function mPlusGo(how) {
+    if (S.view !== 'macros') { S.macroDate = null; goView('macros'); }
+    S.mEdit = null;
+    mOpenPicker('', how === 'scan' ? 'scan' : 'home');
+    if (how === 'type') mDpType();
+  }
+
+  /* A meal's foods as a recipe: the editor, opened on a new one with them as
+     its ingredients and their macros typed in, the way a heard meal's are
+     (mHeardIng). They stay on the meal as they are. */
+  function mMealRecipe(sk) {
+    var its = (mDay(mViewKey())[sk] || []).filter(function (it) { return BY_ID[it.id]; }), tot = {};
+    if (!its.length) return;
+    ['kcal', 'p', 'f', 'c', 'na', 'fib'].forEach(function (m) {
+      var t = 0;
+      its.forEach(function (it) { t += ((BY_ID[it.id].macro || {})[m] || 0) * it.x; });
+      tot[m] = Math.round(t * (m === 'fib' ? 10 : 1)) / (m === 'fib' ? 10 : 1);
+    });
+    S.editAddTo = null;
+    openEditor('new', {
+      servings: '1 Serving',
+      ing: its.map(function (it) { var r = BY_ID[it.id], a = amtOf(r, it.x); return (a.k || a.g) + ' ' + r.name + (a.k && a.g ? ' (' + a.g + ')' : ''); }),
+      macro: tot, typedMacro: true
+    });
+  }
 
   /* src/goalwords.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
@@ -4389,7 +4484,7 @@
     'data-scale', 'data-units', 'data-sync', 'data-edit', 'data-open', 'data-close', 'data-ed',
     'data-mopen', 'data-mview', 'data-meopen', 'data-msaved', 'data-mskipask', 'data-mskipgo', 'data-mskipno', 'data-mslotdel', 'data-mslotmove', 'data-mholdclose', 'data-maddslot', 'data-mslotpreset', 'data-maddpop', 'data-mtray', 'data-mswapx', 'data-mstep', 'data-mset', 'data-mdel', 'data-mpick', 'data-mtarg', 'data-mlock', 'data-mpin', 'data-mfav', 'data-mtry', 'data-mdot', 'data-tlunf', 'data-tlate', 'data-tleat', 'data-tltime', 'data-medit', 'data-mskip', 'data-msend', 'data-musualdone',
     'data-mtsex', 'data-mtgoal', 'data-mtext', 'data-mtact', 'data-mtprot', 'data-mtedit', 'data-mtmfold', 'data-mtsec', 'data-mtfree', 'data-mtuse', 'data-mtw', 'data-mysync', 'data-mpnew', 'data-mplook', 'data-nf', 'data-nfpick', 'data-nfsize', 'data-nfamt', 'data-scan',
-    'data-mmore', 'data-fppick', 'data-fpmore', 'data-fpstaples', 'data-mfsec', 'data-mfunpin', 'data-mfedit', 'data-mfdel', 'data-mfnew', 'data-mfadd', 'data-mffood', 'data-mfundo', 'data-nfcode', 'data-mpmode', 'data-mpshelf', 'data-mpkind', 'data-mpspot', 'data-mweek', 'data-mwtiles', 'data-mfold', 'data-mtrain', 'data-mtdee', 'data-mpfav', 'data-mline', 'data-mchart', 'data-mchartopen', 'data-mchartgo', 'data-mbal', 'data-mfmenu', 'data-mmenu', 'data-mamt', 'data-mswap', 'data-mmove', 'data-mmoveto', 'data-mexplode', 'data-mkeep', 'data-mkdo', 'data-mfood', 'data-mpills', 'data-mtrained', 'data-mgotrain', 'data-mtsync', 'data-mwhy', 'data-mdo', 'data-mallow', 'data-mbatch', 'data-mbsave', 'data-mbforget', 'data-minfo', 'data-mcrng', 'data-mfrom', 'data-mcopy', 'data-mfsadd', 'data-mfsmeal', 'data-mffix', 'data-mffno', 'data-mffsave', 'data-mhyd', 'data-hydmodal', 'data-hyd', 'data-hydmg', 'data-hydoz', 'data-mweekfold', 'data-mlog', 'data-mpslot', 'data-mheardundo', 'data-mrowopen', 'data-mpclear'];
+    'data-mmore', 'data-fppick', 'data-fpmore', 'data-fpstaples', 'data-mfsec', 'data-mfunpin', 'data-mfedit', 'data-mfdel', 'data-mfnew', 'data-mfadd', 'data-mffood', 'data-mfundo', 'data-nfcode', 'data-mpmode', 'data-mpshelf', 'data-mpkind', 'data-mpspot', 'data-mweek', 'data-mwtiles', 'data-mfold', 'data-mtrain', 'data-mtdee', 'data-mpfav', 'data-mline', 'data-mchart', 'data-mchartopen', 'data-mchartgo', 'data-mbal', 'data-mfmenu', 'data-mmenu', 'data-mamt', 'data-mswap', 'data-mmove', 'data-mmoveto', 'data-mexplode', 'data-mkeep', 'data-mkdo', 'data-mfood', 'data-mpills', 'data-mtrained', 'data-mgotrain', 'data-mtsync', 'data-mwhy', 'data-mdo', 'data-mallow', 'data-mbatch', 'data-mbsave', 'data-mbforget', 'data-minfo', 'data-mcrng', 'data-mfrom', 'data-mcopy', 'data-mfsadd', 'data-mfsmeal', 'data-mffix', 'data-mffno', 'data-mffsave', 'data-mhyd', 'data-hydmodal', 'data-hyd', 'data-hydmg', 'data-hydoz', 'data-mweekfold', 'data-mlog', 'data-mpslot', 'data-mheardundo', 'data-mrowopen', 'data-mpclear', 'data-dp', 'data-dpslot', 'data-dpshelf', 'data-dpone', 'data-dpadd', 'data-dpnew', 'data-fe', 'data-fegin', 'data-tldo', 'data-tlus'];
 
   function focusKey(el) {
     if (!el || el === document.body || !el.getAttribute) return null;
@@ -4610,6 +4705,13 @@
       root.innerHTML = mCopyFromHTML();
       document.body.style.overflow = 'hidden';
       if (keepScroll) root.querySelector('.scrim').scrollTop = keepScroll;
+      return;
+    }
+
+    if (mDpUp() && !S.openId) {
+      /* With the day as a line, the picker keeps itself up to date in place
+         (src/daypick.js), the camera included: drawn once, and started then. */
+      if (mDpDraw(root) && S.mpMode === 'scan' && !mCamDone && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) mScanStart();
       return;
     }
 
@@ -6009,6 +6111,7 @@
     if (S.view === 'book') renderBook();
     if (S.view !== 'browse') filtersPop(false);
     COOK.renderNav();
+    mPlusSync();
     renderShareHint();
     syncShrunk();
     syncStrip();
@@ -6213,7 +6316,10 @@
        is open on: the day's trays have no dials. */
     /* `fromDay`: the scale on the meal's card (myday.js), which balances
        with no sheet open — the re-fit is otherwise the open sheet's alone. */
-    function mRefitMeal(k, sk, hold, fromDay, addedAt, includeEaten) {
+    /* With the day as a line nothing re-fits by itself: an amount is one tap
+       there, and one you did not touch does not move. `asked` is Balance. */
+    function mRefitMeal(k, sk, hold, fromDay, addedAt, includeEaten, asked) {
+      if (mTlOn() && !asked) return {};
       if (!fromDay && (!S.macroPick || S.macroPick.slot !== sk)) return {};
       var before = (mDay(k)[sk] || []).map(function (it) { return { id: it.id, x: it.x }; });
       var basket = (!fromDay && S.macroPick && S.macroPick.slot === sk) ? S.mpBasket : null;
@@ -6233,6 +6339,27 @@
        closes on any tap outside it. */
     $('modalRoot').addEventListener('click', function (e) {
       if (!S.macroPick || S.openId || S.foodOpen || S.keepMeal || S.mCopyFrom || S.newFood) return;
+      if (e.target.closest && e.target.closest('.dp-sheet')) {
+        /* The new picker (src/daypick.js): its own taps, then those of the
+           food whose amounts are open and of the meal in its basket, which
+           mean what they mean on the day. The rest is document's. */
+        var dn = e.target.closest('[data-dpnew]');
+        if (dn) {
+          var dnIn = $('dpMealIn'), dnv = (dn.dataset.dpnew || '').split('|'), dnm = dnv[0] || (dnIn && dnIn.value.trim()), dhad = {};
+          if (!dnm) { if (dnIn) dnIn.focus(); return; }
+          mReadSlots().list.forEach(function (sl) { dhad[sl.k] = 1; });
+          mSlotAdd(dnm, dnv[1] || 's', S.macroPick.slot);
+          mReadSlots().list.forEach(function (sl) { if (!dhad[sl.k]) mDpMeal(sl.k); });
+          renderModal();
+          return;
+        }
+        if (mDpClick(e)) return;
+        if (e.target.closest('.fe, .dp-bag')) {
+          if (S.dp && e.target.closest('.dp-mn button')) { S.dp.menu = false; S.dp.bag = true; }
+          mDayClick(e);
+        }
+        return;
+      }
       if (!e.target.closest || !e.target.closest('.msheet')) return;
       // ×, Done, clear-search and mode switches pass to document's listener intact when a menu is open
       if (e.target.closest('.sheet-x, .sheet-done, [data-mpmode], [data-mpslot], [data-mpclear]')) return;
@@ -6479,6 +6606,7 @@
         mHeldNow = false;
       }
       if (mTlClick(e)) return;             // the day as a line: src/dayline.js
+      if (mFeClick(e)) return;             // and a food's amounts and the rest of its verbs: src/foodedit.js
       var hc = e.target.closest('[data-mholdclose]');
       if (hc) { S.mCardHold = ''; renderMacros(); return; }
       var hydBtn = e.target.closest('[data-hyd]');
@@ -6751,7 +6879,7 @@
             if ((!it.eaten || bIncludeEaten) && it.l === 1) it.l = 0;
           });
         });
-        var bwas = mRefitMeal(bk, bsk, undefined, !S.macroPick, undefined, bIncludeEaten);
+        var bwas = mRefitMeal(bk, bsk, undefined, !S.macroPick, undefined, bIncludeEaten, true);
         S.mMarks = { k: bk, sk: bsk, was: bwas, fresh: {}, snap: null };
         S.mMenu = '';
         mRedraw();
@@ -6806,6 +6934,7 @@
       if (amt) {
         S.mAmt = S.mAmt === amt.dataset.mamt ? '' : amt.dataset.mamt;
         S.mType = null;
+        mFeShut();
         keepingFocus(renderMacros);
         return;
       }
@@ -6912,7 +7041,7 @@
           });
           if (exSnap) {
             S.mLastExplode = { k: evk, sk: esk, snap: exSnap };
-            mToast('Exploded ' + esc(exRec.name) + ' into ' + newItems.length + ' foods.', '1', 'data-mexplodeundo');
+            mToast((mTlOn() ? 'Split ' : 'Exploded ') + esc(exRec.name) + ' into ' + newItems.length + ' foods.', '1', 'data-mexplodeundo');
           }
         }
         mRedraw();
@@ -7253,20 +7382,7 @@
         renderMacros();
         return;
       }
-      /* Done for the day. A statement, not a change: nothing is deleted,
-         food can still be added, and pressing it again takes it back. The
-         card comes up on the way IN and not on the way out — closing is the
-         moment you want to be told how it went; reopening is a correction. */
-      var dk = mViewKey();
-      var was = mDoneAt(dk) > 0;
-      mSetDone(dk, !was);
-      if (!was) {
-        rememberOpener();
-        S.mDoneOpen = dk;
-        pushSheet({ m: 1 });
-        renderModal();
-      }
-      renderMacros();
+      mCloseDay();
     });
 
     /* Sweep the day back to what you actually ate.
@@ -8990,6 +9106,8 @@
           S.mMarks = { k: nk, sk: nsk, was: mRefitMeal(nk, nsk, nat, false, nat), fresh: mpFresh(nat, nid), snap: null };
           S.mRowOpen = null;
           S.mpBasket[nid] = ((mDay(nk)[nsk] || [])[nat] || {}).x || nx;
+          // the new picker shows it where it now is, on the meal
+          if (S.dp) { S.dp.added = true; S.dp.bag = true; S.dp.meal = false; S.dp.open = { w: 'bag', id: nid, i: nat }; S.mpQuery = ''; }
           S.newFood = null;
           S.mpMode = 'home';
           renderMacros();
@@ -9084,6 +9202,7 @@
           });
           S.mLastHeard = { k: dk, sk: dsk, snap: hSnap };
           mHeardDone();
+          if (S.dp) { S.dp.added = true; S.dp.bag = true; }
           if (closeAfter) {
             close();
             renderMacros();
@@ -10177,6 +10296,7 @@
     // and the Macros sheets, for exactly the same reason
     if (S.macroPick) mScanStop();        // never leave the camera running
     S.macroPick = null;
+    S.dp = null;
     S.mpFromMeal = false;
     S.mpSwap = null;
     S.mpHeard = null;

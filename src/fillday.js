@@ -24,7 +24,7 @@
   var mFillRoom = app.mFillRoom;
   var mNever = app.mNever;
   var mRank = app.mRank;
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var mSideUp = app.mSideUp;
   var mSkipped = app.mSkipped;
   var mSlotClosed = app.mSlotClosed;
@@ -165,7 +165,7 @@
          Before the family's plan, because a pin is the older promise. They
          rarely contend — a pin is an item and the family's dish is placed by
          its section — and mSlotSpokenFor keeps either from shutting a meal. */
-      var pinSlots = mReadSlots();
+      var pinSlots = mDaySlots();
       pinSlots.list.forEach(function (ps) {
         if (mSkipped(mViewKey(), ps.k)) return;        // you said you are not eating it
         /* Not onto a meal you have already ticked. Every other pass asks this
@@ -207,7 +207,7 @@
          not guessed anywhere — the solver at the foot of this function sizes
          every plate on the day at once, which is the only place that can see
          what the rest of the day came to. */
-      var wSlots = mReadSlots();
+      var wSlots = mDaySlots();
       mWeekHas(mViewKey()).forEach(function (w) {
         var r = LIVE.BY_ID[w.id];
         if (!r || !r.macro) return;                    // no macros, nothing to solve
@@ -231,7 +231,7 @@
         });
       });
 
-      mReadSlots().list.forEach(function (s) {
+      mDaySlots().list.forEach(function (s) {
           if (mSlotSpokenFor(day, s)) return;
           // you said you are not eating this one
           if (mSkipped(mViewKey(), s.k)) return;

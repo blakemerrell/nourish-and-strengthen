@@ -15,7 +15,7 @@
   // what it reads of the app's
   var kcalOf = app.kcalOf;
   var mMealAsk = app.mMealAsk;
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var mSkipped = app.mSkipped;
   var mSlotW = app.mSlotW;
   var mViewKey = app.mViewKey;
@@ -28,7 +28,7 @@
   function mAssumed(day, targets, slots) {
     var out = { p: 0, f: 0, c: 0, kcal: 0 };
     var sumW = 0;
-    slots = slots || mReadSlots();
+    slots = slots || mDaySlots();
     var vk = mViewKey();
     /* A SKIPPED meal assumes nothing, and is not in the denominator either.
      *

@@ -27,7 +27,7 @@
   var S = app.S;
   var fmtNum = app.fmtNum;
   var mMacLine = app.mMacLine;
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var searchScore = app.searchScore;
   var LIVE = app.LIVE;
 
@@ -247,7 +247,7 @@
     var H = mHeard(q);
     if (!H) return '';
     var set = S.mpHeard, t = mHeardTotals(H), n = H.known.length;
-    var slots = mReadSlots(), sk = S.macroPick && S.macroPick.slot, meal = 'this meal';
+    var slots = mDaySlots(), sk = S.macroPick && S.macroPick.slot, meal = 'this meal';
     slots.list.forEach(function (s) { if (s.k === sk) meal = s.n; });
     var h = '<div class="mt-div mh-head">Heard ' + n + ' food' + (n === 1 ? '' : 's') +
       (n ? '<span class="mh-tot num">' + Math.round(t.kcal) + ' kcal · ' + Math.round(t.p) + 'P</span>' : '') + '</div>' +

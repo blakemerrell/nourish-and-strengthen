@@ -167,7 +167,7 @@ module.exports = nourish({
     await pg.click('.dp-new [data-dpnew=""]');
     await wait(pg, 250);
     t.ok('a new meal joins the day after the one you were on, and is the one you are on', await tx(pg, '.dp-meals [aria-pressed="true"]') === 'Second lunch' &&
-      await pg.evaluate(() => { const l = JSON.parse(localStorage.getItem('bsc.macroSlots')).list.map((s) => s.n); return l.indexOf('Second lunch') === l.indexOf('Lunch') + 1; }), await tx(pg, '.dp-meals'));
+      /Lunch\s*Second lunch/.test(await tx(pg, '.dp-meals')) && await pg.evaluate(() => !/Second lunch/.test(localStorage.getItem('bsc.macroSlots') || '')), await tx(pg, '.dp-meals'));   // for that day only: tests/mealtoday.test.js
 
     /* -------------------------------------------------- finding something */
     pg = await open();

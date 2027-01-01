@@ -16,7 +16,7 @@
 (window.HiveParts = window.HiveParts || {}).clock = function (app) {
   'use strict';
 
-  // what it reads of the app's, and (LIVE) what the app replaces as it goes: MAM, MBATCHG, MDAYS, MDAYT, MDONE, MHUSH, MINTAKE, MNEVER, MSEND, MSKIP, MTRAINED, MWEIGHTS, mClkSent, mDirty
+  // what it reads of the app's, and (LIVE) what the app replaces as it goes: MAM, MBATCHG, MDAYS, MDAYT, MDONE, MEXTRA, MHUSH, MINTAKE, MNEVER, MSEND, MSKIP, MTRAINED, MWEIGHTS, mClkSent, mDirty
   var MSTAMPS = app.MSTAMPS;
   var mBuildFoods = app.mBuildFoods;
   var mPut = app.mPut;
@@ -101,7 +101,7 @@
   function mClaimAll() {
     var now = mNow();
     ['t', 'pr', 'sl', 'mf', 'nv', 'bg', 'dk'].forEach(function (k) { MSTAMPS[k] = now; });
-    [['d', LIVE.MDAYS], ['dn', LIVE.MDONE], ['sp', LIVE.MSKIP], ['sn', LIVE.MSEND], ['w', LIVE.MWEIGHTS],
+    [['d', LIVE.MDAYS], ['dn', LIVE.MDONE], ['sp', LIVE.MSKIP], ['xm', LIVE.MEXTRA], ['sn', LIVE.MSEND], ['w', LIVE.MWEIGHTS],
       ['tn', LIVE.MTRAINED], ['am', LIVE.MAM], ['lv', LIVE.MLOVE]].forEach(function (pair) {
       var part = pair[0];
       var map = (MSTAMPS[part] && typeof MSTAMPS[part] === 'object') ? MSTAMPS[part] : {};
@@ -150,7 +150,7 @@
   function mForgetDay() {
     ['bsc.macroDays', 'bsc.macroWeights', 'bsc.myStamps', 'bsc.macroTargets',
       'bsc.macroProfile', 'bsc.macroSlots', 'bsc.myFoods', 'bsc.myOwner',
-      'bsc.macroDone', 'bsc.macroSkip', 'bsc.macroSend', 'bsc.macroTrained',
+      'bsc.macroDone', 'bsc.macroSkip', 'bsc.macroExtra', 'bsc.macroSend', 'bsc.macroTrained',
       'bsc.macroHush', 'bsc.macroIntake', 'bsc.macroDayT', 'bsc.macroNever', 'bsc.macroBatchG',
       'bsc.macroCoachSeen', 'bsc.macroAm', 'bsc.macroDrinks', 'bsc.mealLists'].forEach(function (k) {
       try { localStorage.removeItem(k); } catch (e) { /* private mode */ }
@@ -165,6 +165,7 @@
     Object.keys(MSTAMPS).forEach(function (k) { delete MSTAMPS[k]; });
     Object.keys(LIVE.MDONE).forEach(function (k) { delete LIVE.MDONE[k]; });
     Object.keys(LIVE.MSKIP).forEach(function (k) { delete LIVE.MSKIP[k]; });
+    Object.keys(LIVE.MEXTRA).forEach(function (k) { delete LIVE.MEXTRA[k]; });
     Object.keys(LIVE.MHUSH).forEach(function (k) { delete LIVE.MHUSH[k]; });
     Object.keys(LIVE.MSEND).forEach(function (k) { delete LIVE.MSEND[k]; });
     Object.keys(LIVE.MTRAINED).forEach(function (k) { delete LIVE.MTRAINED[k]; });

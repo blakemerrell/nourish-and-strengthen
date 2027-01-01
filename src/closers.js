@@ -16,7 +16,7 @@
   var mDayTargets = app.mDayTargets;
   var mMealAsk = app.mMealAsk;
   var mMealHolds = app.mMealHolds;
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var mViewKey = app.mViewKey;
   var mpMatches = app.mpMatches;
   var mpQ = app.mpQ;
@@ -53,7 +53,7 @@
   var MCOMBO_MIN = 10;                  // grams of gap worth three foods
 
   function mComboSlotName() {
-    var slots = mReadSlots(), sk = S.macroPick && S.macroPick.slot;
+    var slots = mDaySlots(), sk = S.macroPick && S.macroPick.slot;
     var nm = (slots.names || {})[sk] || 'this meal';
     slots.list.forEach(function (sl) { if (sl.k === sk) nm = sl.n; });
     return nm;
@@ -81,7 +81,7 @@
        counts it and there is nothing further to subtract here. */
     var sk2 = S.macroPick && S.macroPick.slot;
     if (!sk2) return null;
-    var ask2 = mMealAsk(sk2, targets, mReadSlots());
+    var ask2 = mMealAsk(sk2, targets, mDaySlots());
     var want2 = ask2 ? (ask2.now || ask2.plan) : null;
     if (!want2) return null;
     var got2 = mMealHolds(k, sk2);

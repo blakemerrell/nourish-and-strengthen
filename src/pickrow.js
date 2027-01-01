@@ -32,7 +32,7 @@
   var mMealFitX = app.mMealFitX;
   var mPortionText = app.mPortionText;
   var mRank = app.mRank;
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var mSaltNote = app.mSaltNote;
   var mViewKey = app.mViewKey;
   var mWeekHas = app.mWeekHas;
@@ -172,7 +172,7 @@
   function mpFitX(r) {
     if (!S.macroPick || !r) return null;
     var k = mViewKey(), slot = null;
-    mReadSlots().list.forEach(function (sl) { if (sl.k === S.macroPick.slot) slot = sl; });
+    mDaySlots().list.forEach(function (sl) { if (sl.k === S.macroPick.slot) slot = sl; });
     /* A food a tap has already put on this meal is fitted as if it were not
        there yet: the chip beside it says what size THIS plate should be, not
        how much room is left for a second one (which, on a meal it filled, is

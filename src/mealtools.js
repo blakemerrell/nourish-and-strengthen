@@ -28,7 +28,7 @@
   var mMealAsk = app.mMealAsk;
   var mNewFoodKey = app.mNewFoodKey;
   var mReadMyFoods = app.mReadMyFoods;
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var mViewKey = app.mViewKey;
   var mWriteMyFoods = app.mWriteMyFoods;
   var renderMacros = app.renderMacros;
@@ -132,7 +132,7 @@
     if (!r || !r.macro || !(r.macro.kcal > 0 || r.macro.p > 0 || r.macro.f > 0 || r.macro.c > 0)) return null;
     if (r.eatout || r.eatoutPart) return 1;
     var k = mViewKey();
-    var ask = mMealAsk(sk, mDayTargets(k), mReadSlots());
+    var ask = mMealAsk(sk, mDayTargets(k), mDaySlots());
     if (!ask) return null;
     var sh = ask.now || ask.plan;
     /* No plan, no fit: a day of 0/0/0 has nothing to fit against, and every
@@ -153,7 +153,7 @@
     opt = opt || {};
     var k = mViewKey();
     var targets = mDayTargets(k);
-    var slots = mReadSlots();
+    var slots = mDaySlots();
     mEditDay(k, function (day) {
       var held = opt.hold !== undefined ? (day[sk] || [])[opt.hold] : null;
       var free = (day[sk] || []).filter(function (it) {

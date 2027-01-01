@@ -43,6 +43,7 @@
   var mTlRedraw = app.mTlRedraw;
   var mNowMins = app.mNowMins;
   var mOpenTargets = app.mOpenTargets;
+  var mDaySlots = app.mDaySlots;
   var mReadSlots = app.mReadSlots;
   var mSetSkip = app.mSetSkip;
   var mNowSlot = app.mNowSlot;
@@ -142,7 +143,7 @@
      line on: off, nobody asked for a time and none is written. */
   function mTlSettle(day, k) {
     if (!mTlOn()) return;
-    var us = mTlUsual(mReadSlots().list), today = k === todayKey(), now = mNowMins();
+    var us = mTlUsual(mDaySlots(k).list), today = k === todayKey(), now = mNowMins();
     Object.keys(day).forEach(function (sk) {
       var its = day[sk];
       if (!Array.isArray(its) || !its.length) return;
@@ -229,11 +230,11 @@
      time it was already telling them it came out 900 under. */
   function mTlGone(k, sk) {
     if (k !== todayKey()) return k < todayKey();
-    var ks = mDayOrder(mReadSlots().list).map(function (s) { return s.k; });
+    var ks = mDayOrder(mDaySlots(k).list).map(function (s) { return s.k; });
     return ks.indexOf(sk) < ks.indexOf(mNowSlot(k));
   }
   function mTlMissed(k, sk) {
-    var slots = mReadSlots(), day = mDay(k), s = slots.list.filter(function (x) { return x.k === sk; })[0];
+    var slots = mDaySlots(k), day = mDay(k), s = slots.list.filter(function (x) { return x.k === sk; })[0];
     return !!s && isHole(k, s, { day: day, slots: slots, nowSk: mNowSlot(k), used: dayUsed(day) || Object.keys(MDAYS).some(function (dk) { return dk !== k && dayUsed(MDAYS[dk]); }) }, mTlUsual(slots.list));
   }
 
@@ -449,7 +450,7 @@
     });
     if (on) hinted();
   }
-  function whenOf(k, sk) { return said(mTlAt(k, sk, mDay(k), mTlUsual(mReadSlots().list))); }
+  function whenOf(k, sk) { return said(mTlAt(k, sk, mDay(k), mTlUsual(mDaySlots(k).list))); }
 
   function mTlClick(e) {
     if (!mTlOn()) return false;
@@ -503,14 +504,14 @@
     }
     if (d.tldo === 'plan') { mOpenTargets(); return true; }
     if (d.tldo === 'fill') {
-      u = snap(k, mReadSlots().list.map(function (s) { return s.k; }));
+      u = snap(k, mDaySlots(k).list.map(function (s) { return s.k; }));
       mFillDay();
       toastUndo('<b>Planned.</b> Tap a food once you have eaten it.', u);
       return true;
     }
     if (d.tldo === 'done' || d.tldo === 'open') { mCloseDay(); return true; }
     if (d.tldo === 'mark') {
-      var us = mTlUsual(mReadSlots().list), now = k === todayKey() ? mNowMins() : 1440;
+      var us = mTlUsual(mDaySlots(k).list), now = k === todayKey() ? mNowMins() : 1440;
       var sks = Object.keys(day).filter(function (x) { return live(day[x]).some(function (p) { return !p.eaten; }) && mTlAt(k, x, day, us) <= now; });
       u = snap(k, sks);
       eatAll(k, sks);
@@ -583,7 +584,7 @@
     var m = moving;
     moving = null;
     if (!m) return;
-    var its = mDay(m.k)[m.sk] || [], us = mTlUsual(mReadSlots().list);
+    var its = mDay(m.k)[m.sk] || [], us = mTlUsual(mDaySlots(m.k).list);
     if (!its.length || m.t === mTlAt(m.k, m.sk, mDay(m.k), us)) { renderMacros(); return; }
     if (m.k === todayKey() && m.t > mNowMins() && someEaten(its)) {
       renderMacros();

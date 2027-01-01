@@ -60,16 +60,19 @@
      Snack listed above Lunch is still after it. Blake's own day, asked what
      he expected: "Morning snack, Breakfast, Lunch, Afternoon snack, Dinner,
      PM snack." A name that says nothing about when stays behind the meal it
-     is listed after. */
+     is listed after, and not behind one put there for the day (`only`,
+     mDaySlots): an Afternoon Snack added beside Dinner took the plan's own
+     Snacks up to the afternoon with it. */
   function mDayOrder(list) {
     var had = false, last = 0;
     return (list || []).map(function (s, i) {
-      var m = mMealIs(s), n = String((s && s.n) || '').toLowerCase();
+      var m = mMealIs(s), n = String((s && s.n) || '').toLowerCase(), was = last, at;
       last = m === 'b' ? 1 : m === 'l' ? 3 : m === 'd' ? 5
         : /afternoon/.test(n) ? 4 : /evening|night|bedtime|dessert|\bpm\b/.test(n) ? 6
           : /wake|morning|\bam\b/.test(n) ? (had ? 2 : 0) : last;     // a morning snack listed after breakfast is between it and lunch
-      if (m === 'b') had = true;
-      return { s: s, at: last, i: i };
+      at = last;
+      if (s && s.only) last = was; else if (m === 'b') had = true;
+      return { s: s, at: at, i: i };
     }).sort(function (a, b) { return a.at - b.at || a.i - b.i; }).map(function (x) { return x.s; });
   }
 

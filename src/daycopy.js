@@ -20,7 +20,7 @@
   var mDayTargets = app.mDayTargets;
   var mLongDate = app.mLongDate;
   var mPortionText = app.mPortionText;
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var mTotals = app.mTotals;
   var mViewKey = app.mViewKey;
   var LIVE = app.LIVE;
@@ -32,7 +32,7 @@
      portion and its numbers, then the totals. */
   function mDayText(k) {
     var day = mDay(k);
-    var slots = mReadSlots();
+    var slots = mDaySlots(k);
     var d = keyDate(k);
     var out = ['Nourish \u2014 ' + mLongDate(k) + ' ' + d.getFullYear()];
     if (MWEIGHTS[k]) out.push('Weight: ' + MWEIGHTS[k] + ' lb');

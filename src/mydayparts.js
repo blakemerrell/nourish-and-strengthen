@@ -13,7 +13,7 @@
 (window.HiveParts = window.HiveParts || {}).mydayparts = function (app) {
   'use strict';
 
-  // what it reads of the app's, and (LIVE) what the app replaces as it goes: MAM, MDAYS, MDONE, MLOVE, MSEND, MSKIP, MTRAINED, MWEIGHTS
+  // what it reads of the app's, and (LIVE) what the app replaces as it goes: MAM, MDAYS, MDONE, MEXTRA, MLOVE, MSEND, MSKIP, MTRAINED, MWEIGHTS
   var mAmClean = app.mAmClean;
   var mDoneAt = app.mDoneAt;
   var mDrinksClean = app.mDrinksClean;
@@ -180,6 +180,23 @@
       /* An empty list is a real answer: it means "I un-skipped them all". */
       accept: function (r) { return mStrList(r.v); },
       put: function (k, v) { if (v.length) LIVE.MSKIP[k] = v.slice(); else delete LIVE.MSKIP[k]; } },
+
+    /* Meals on that day only (src/dayflags.js). Each is rebuilt field by
+       field: a key goes into attributes and is taken apart at its ":", so it
+       is letters and digits or it is not a meal. */
+    { part: 'xm', ls: 'bsc.macroExtra', stamps: true,
+      store: function () { return LIVE.MEXTRA; },
+      value: function (k, m) { return (m || LIVE.MEXTRA)[k] || []; },
+      /* An empty list is a real answer here too: the last one came off. */
+      accept: function (r) {
+        return Array.isArray(r.v) && r.v.every(function (x) {
+          return mPlainObj(x) && typeof x.k === 'string' && /^[a-z0-9]{1,40}$/.test(x.k) && typeof x.n === 'string' && !!x.n && /^[blds]$/.test(x.t);
+        });
+      },
+      put: function (k, v) {
+        if (v.length) LIVE.MEXTRA[k] = v.map(function (x) { return { k: x.k, n: x.n.slice(0, 28), t: x.t, a: typeof x.a === 'string' ? x.a : '' }; });
+        else delete LIVE.MEXTRA[k];
+      } },
 
     { part: 'sn', ls: 'bsc.macroSend', stamps: true,
       store: function () { return LIVE.MSEND; },

@@ -51,7 +51,7 @@
   var mMealFitX = app.mMealFitX;
   var mMealIs = app.mMealIs;
   var mOpenPicker = app.mOpenPicker;
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var mSkipped = app.mSkipped;
   var mSlotsForRecipe = app.mSlotsForRecipe;
   var mToast = app.mToast;
@@ -410,7 +410,7 @@
     var dt = calDate(key), dk = dayKey(dt), sk = '', ws;
     S.macroDate = dk === todayKey() ? null : dk;
     goView('macros');
-    mReadSlots().list.forEach(function (s) { if (!sk && mMealIs(s) === 'd') sk = s.k; });
+    mDaySlots(dk).list.forEach(function (s) { if (!sk && mMealIs(s) === 'd') sk = s.k; });
     ws = mWeekSlots(dk);
     Object.keys(ws).forEach(function (q) { if (ws[q].some(function (w) { return w.m === 'd' || planIsDinner(w); })) { sk = q; mWeekPlace(dk, q, 0); } });
     if (sk) mOpenPicker(sk, 'home');
@@ -474,7 +474,7 @@
       return LIVE.BY_ID[w.id].macro && !Object.keys(day).some(function (sk) { return (day[sk] || []).some(function (it) { return sameId(it.id, w.id); }); });
     });
     if (!on.length) return out;
-    slots = mReadSlots();
+    slots = mDaySlots(k);
     on.forEach(function (w) {
       var fits = mWeekSlotsFor(w, slots).filter(function (s) {
         return !mSkipped(k, s.k) && !(day[s.k] || []).some(function (it) { return LIVE.BY_ID[it.id]; });

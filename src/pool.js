@@ -32,7 +32,7 @@
   var mOnDay = app.mOnDay;
   var mRank = app.mRank;
   var mReadProfileRaw = app.mReadProfileRaw;
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var mSlotSecs = app.mSlotSecs;
   var mTotals = app.mTotals;
   var mVerdict = app.mVerdict;
@@ -131,7 +131,7 @@
     /* Where the day actually went. The one number you cannot read off the
        cards is how much of it landed in a single meal. */
     var meals = [];
-    mReadSlots().list.forEach(function (s) {
+    mDaySlots().list.forEach(function (s) {
       var kc = 0;
       (day[s.k] || []).forEach(function (it) {
         var r = LIVE.BY_ID[it.id];
@@ -208,7 +208,7 @@
     // and its card showing what it now holds, if it was shut to its status
     if (S.mView[k] && S.mView[k][sk] === 1) S.mView[k][sk] = 2;
     var targets = mDayTargets(k);
-    var slots = mReadSlots();
+    var slots = mDaySlots();
     var srec = null;
     slots.list.forEach(function (sl) { if (sl.k === sk) srec = sl; });
     if (!srec) return;

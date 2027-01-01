@@ -2,7 +2,8 @@
  * day log's window (mPruneWindow): finished (MDONE, mDoneAt, mSetDone),
  * trained, as it happened, and the one row and word Today says about it
  * (MTRAINED, mTrainedAt, mTrainedSaid, mSetTrained, mTrainRow, mTrainWord,
- * mStrengthOn), meals you are not eating (MSKIP, mSkipped, mSetSkip), a
+ * mStrengthOn), meals you are not eating (MSKIP, mSkipped, mSetSkip) and
+ * ones you are having on that day only (MEXTRA, mExtras, mSetExtra), a
  * morning card sent away (MHUSH, mHushed, mSetHush), and where a meal's
  * miss went (MSEND, mSendOf, mSetSend). The longer account is with the
  * code.
@@ -223,6 +224,37 @@
     return !!a && a.indexOf(sk) >= 0;
   }
 
+  /* Meals a day has and the plan does not. Blake, 2027-01: the number of
+     meals is set in Settings and when you start, and "should be able to
+     change ad hoc when wanted"; asked whether a change like that is for the
+     day or for good, "Just that day". The picker's + used to write the new
+     meal into the plan, so one late snack made every day after it a six-meal
+     day, and the way back was in Settings.
+   *
+     Keyed day -> [{ k, n, t, a }]: the key its food is under on the day, its
+     name, its kind, and the key of the meal it was put after. Kept beside
+     the day and not on it, for the reason MSKIP is, and never in the plan
+     (bsc.macroSlots), which is every day. mDaySlots (src/daystore.js) is the
+     plan's meals with these among them, and what everything about one day
+     reads. Synced as part `xm`. */
+  var MEXTRA = (function () {
+    try {
+      var d = JSON.parse(localStorage.getItem('bsc.macroExtra'));
+      if (d && typeof d === 'object' && !Array.isArray(d)) return d;
+    } catch (e) { /* fall through */ }
+    return {};
+  })();
+  function mExtras(k) { return Array.isArray(MEXTRA[k]) ? MEXTRA[k] : []; }
+  // put on with its record, taken off with none
+  function mSetExtra(k, sk, rec) {
+    mFoldDue();
+    var a = mExtras(k).filter(function (x) { return x.k !== sk; });
+    if (rec) a.push({ k: sk, n: rec.n, t: rec.t, a: rec.a || '' });
+    if (a.length) MEXTRA[k] = a; else delete MEXTRA[k];
+    mPut('bsc.macroExtra', MEXTRA);
+    mStamp('xm', k);
+  }
+
   /* A morning card that was sent away, and the advice it was sent away over.
 
      "Leave it" used to add a class that set display:none and nothing else.
@@ -318,5 +350,5 @@
     mStamp('sn', k);
   }
 
-  return { mDoneAt: mDoneAt, mTrainedAt: mTrainedAt, mTrainedSaid: mTrainedSaid, mTrainRow: mTrainRow, mTrainWord: mTrainWord, mStrengthOn: mStrengthOn, mSetTrained: mSetTrained, mSetDone: mSetDone, mSkipped: mSkipped, mHushed: mHushed, mSetHush: mSetHush, mSetSkip: mSetSkip, mSendOf: mSendOf, mSetSend: mSetSend, MDONE: MDONE, MTRAINED: MTRAINED, MSKIP: MSKIP, MHUSH: MHUSH, MSEND: MSEND };
+  return { mDoneAt: mDoneAt, mTrainedAt: mTrainedAt, mTrainedSaid: mTrainedSaid, mTrainRow: mTrainRow, mTrainWord: mTrainWord, mStrengthOn: mStrengthOn, mSetTrained: mSetTrained, mSetDone: mSetDone, mSkipped: mSkipped, mHushed: mHushed, mSetHush: mSetHush, mSetSkip: mSetSkip, mSendOf: mSendOf, mSetSend: mSetSend, MDONE: MDONE, MTRAINED: MTRAINED, MSKIP: MSKIP, MEXTRA: MEXTRA, mExtras: mExtras, mSetExtra: mSetExtra, MHUSH: MHUSH, MSEND: MSEND };
 };

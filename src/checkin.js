@@ -19,7 +19,7 @@
   var keyDate = app.keyDate;
   var mFoldDue = app.mFoldDue;
   var mPut = app.mPut;
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var mServeG = app.mServeG;
   var mStamp = app.mStamp;
   var LIVE = app.LIVE;
@@ -343,7 +343,7 @@
     if (!MDAYS || !LIVE || !LIVE.BY_ID) return { oz: 0, items: [] };
     var day = MDAYS[k];
     if (!plain(day)) return { oz: 0, items: [] };
-    var slots = mReadSlots ? mReadSlots() : { names: {} };
+    var slots = mDaySlots ? mDaySlots(k) : { names: {} };
     var list = [], totalOz = 0;
     Object.keys(day).forEach(function (sk) {
       var arr = day[sk];

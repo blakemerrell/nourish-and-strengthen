@@ -65,7 +65,8 @@
   var mNowSlot = app.mNowSlot;
   var mOneOf = app.mOneOf;
   var mRank = app.mRank;
-  var mReadSlots = app.mReadSlots;
+  var mDayOrder = app.mDayOrder;
+  var mDaySlots = app.mDaySlots;
   var mShelfKey = app.mShelfKey;
   var mSkipped = app.mSkipped;
   var mSlotSecs = app.mSlotSecs;
@@ -118,7 +119,7 @@
        from        'day' when Swap was asked for on the line */
   function dp() { return S.dp || (S.dp = {}); }
 
-  function slotNow() { var sk = S.macroPick.slot; return mReadSlots().list.filter(function (s) { return s.k === sk; })[0] || { k: sk, n: S.macroPick.n || 'Meal' }; }
+  function slotNow() { var sk = S.macroPick.slot; return mDaySlots().list.filter(function (s) { return s.k === sk; })[0] || { k: sk, n: S.macroPick.n || 'Meal' }; }
   // where a food is on the meal: the last of it, which is the one just added
   function plateOf(id) {
     var its = mDay(mViewKey())[S.macroPick.slot] || [];
@@ -188,10 +189,10 @@
   }
 
   function mealsHTML(k, sk) {
-    return mReadSlots().list.map(function (s) {
-      var miss = s.k !== sk && mTlMissed(k, s.k);
-      return '<button type="button" data-dpslot="' + esc(s.k) + '" aria-pressed="' + (s.k === sk) + '"' + (miss ? ' aria-label="' + esc(s.n) + ', nothing logged"' : '') + '>' + esc(s.n) + (miss ? '<i class="dp-miss" aria-hidden="true"></i>' : '') + '</button>';
-    }).join('') + '<button type="button" class="dp-plus" data-dp="meal" aria-expanded="' + !!dp().meal + '" aria-label="Add a meal or snack to your day">+</button>';
+    return mDayOrder(mDaySlots(k).list).map(function (s) {
+      var miss = s.k !== sk && mTlMissed(k, s.k), off = mSkipped(k, s.k) && !live(mDay(k)[s.k]).length;
+      return '<button type="button" data-dpslot="' + esc(s.k) + '" aria-pressed="' + (s.k === sk) + '"' + (off ? ' class="dp-off" aria-label="' + esc(s.n) + ', skipped"' : miss ? ' aria-label="' + esc(s.n) + ', nothing logged"' : '') + '>' + esc(s.n) + (miss ? '<i class="dp-miss" aria-hidden="true"></i>' : '') + '</button>';
+    }).join('') + '<button type="button" class="dp-plus" data-dp="meal" aria-expanded="' + !!dp().meal + '" aria-label="Add or skip a meal, just for this day">+</button>';
   }
   function shelvesHTML() {
     return [['', 'For you'], ['fav', 'Favorites'], ['protein', 'Protein'], ['veg', 'Veg'], ['carb', 'Carbs'], ['fat', 'Fat'], ['recipes', 'Recipes']].concat(S.mpShelf === 'eatout' ? [['eatout', 'Eating out']] : []).map(function (o) {
@@ -311,7 +312,7 @@
 
   function listKey(k, sk) {
     var d = dp();
-    return [k, sk, S.mpShelf, (S.mpQuery || '').trim().toLowerCase(), S.mpSec, S.mpSort, S.mpSpot, S.mpKind, S.mpSwap ? S.mpSwap.i + S.mpSwap.id : '', d.meal ? 1 : 0, d.redo || 0].join('|');
+    return [k, sk, S.mpShelf, (S.mpQuery || '').trim().toLowerCase(), S.mpSec, S.mpSort, S.mpSpot, S.mpKind, S.mpSwap ? S.mpSwap.i + S.mpSwap.id : '', d.meal ? mealFormHTML() : 0, d.redo || 0].join('|');
   }
   // the list as it is first laid out: its rows and its two moving parts are kept up to date in place after (patch)
   function listHTML(k, sk) {
@@ -361,14 +362,26 @@
     var h = hits.map(function (o) { return mDpRow(o.r, mDpX(o.r)); }).join('');       // none, if the one starred food is the one being swapped
     return h ? '<div class="mt-div">Favorites</div>' + h : '';
   }
+  /* The + beside the meals: how many there are, for this day. It used to add
+     to the plan, so a late snack was had every night after; Blake, 2027-01:
+     "Just that day." Both halves of the count are here, one more and one
+     fewer, and a skipped one is put back by the same button. The meals of
+     every day are My plan's, and it says so, since this was once the way. */
   function mealFormHTML() {
-    var has = {}, list = mReadSlots().list;
+    var k = mViewKey(), day = mDay(k), on = k === todayKey() ? 'today' : 'this day', has = {}, list = mDaySlots(k).list;
     list.forEach(function (s) { has[s.n.toLowerCase()] = 1; });
-    return '<h3 class="dp-h">A new meal, after ' + esc(slotNow().n) + '</h3><p class="dp-say">It joins your day, every day. Its share comes out of the others.</p>' +
+    var less = list.filter(function (s) { return !live(day[s.k]).some(function (it) { return it.eaten; }); });
+    return '<h3 class="dp-h">Add a meal, just ' + on + '</h3><p class="dp-say">Your usual meals stay as they are.</p>' +
       '<div class="dp-new"><input type="text" id="dpMealIn" maxlength="28" placeholder="Its name" aria-label="Name of the new meal" autocomplete="off"><button type="button" class="btn-primary" data-dpnew="">Add</button></div>' +
-      '<div class="dp-more">' + [['Wake Up', 's'], ['Breakfast', 'b'], ['Mid-Morning Snack', 's'], ['Lunch', 'l'], ['Afternoon Snack', 's'], ['Dinner', 'd'], ['Evening Snack', 's']].filter(function (o) { return !has[o[0].toLowerCase()]; }).map(function (o) {
+      '<div class="dp-more">' + [['Wake Up', 's'], ['Breakfast', 'b'], ['Morning Snack', 's'], ['Lunch', 'l'], ['Afternoon Snack', 's'], ['Dinner', 'd'], ['Evening Snack', 's']].filter(function (o) { return !has[o[0].toLowerCase()]; }).map(function (o) {
         return '<button type="button" data-dpnew="' + o[0] + '|' + o[1] + '">' + o[0] + '</button>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' +
+      (less.length && list.length > 1 ? '<h3 class="dp-h">Skip one ' + on + '</h3><p class="dp-say">Its share goes to the meals that are left.</p>' +
+        '<div class="dp-less">' + less.map(function (s) {
+          var off = !live(day[s.k]).length && mSkipped(k, s.k), n = live(day[s.k]).length;
+          return '<button type="button" data-mskip="' + esc(s.k) + '"' + (off ? ' class="dp-off"' : '') + '><b>' + esc(s.n) + (n ? '<i>' + n + (n === 1 ? ' food' : ' foods') + ' planned</i>' : '') + '</b><small>' + (off ? 'Put back' : s.only ? 'Take off' : 'Skip') + '</small></button>';
+        }).join('') + '</div>' : '') +
+      '<p class="dp-tip">To change your meals for every day, go to My plan in the Eat menu.</p>';
   }
 
   /* ----------------------------------------------------------- the basket */
@@ -454,7 +467,7 @@
      and clears it (`mine` is set by app.js, mEditDay). */
   function track(k) {
     var d = dp(), ks = {};
-    mReadSlots().list.forEach(function (s) { ks[s.k] = 1; });
+    mDaySlots().list.forEach(function (s) { ks[s.k] = 1; });
     Object.keys(mDay(k)).forEach(function (s) { if (Array.isArray(mDay(k)[s])) ks[s] = 1; });
     var now = mTlSnap(k, Object.keys(ks).sort()), sig = JSON.stringify(now);
     if (d.sig === undefined || !d.last || d.last.k !== k) d.undo = null;
@@ -476,7 +489,7 @@
     if (scan) { part('.dp-for').textContent = 'Adding to ' + nm; if (fresh) settle(sheet); return fresh; }
 
     track(k);
-    var targets = mDayTargets(k), noPlan = !kcalOf(targets), gone = mTlGone(k, sk), M = mMealModel(k, sk, nm, true, mDay(k), targets, mReadSlots());
+    var targets = mDayTargets(k), noPlan = !kcalOf(targets), gone = mTlGone(k, sk), M = mMealModel(k, sk, nm, true, mDay(k), targets, mDaySlots());
     var o = d.open;
     if (o && (o.w === 'bag' ? !(M.items[o.i] && String(M.items[o.i].id) === String(o.id)) : plateOf(o.id) < 0)) d.open = null;
     /* What is over the row you just tapped can change height as it is drawn
@@ -615,7 +628,7 @@
 
   // onto another meal of the day, the sheet staying up
   function mDpMeal(sk) {
-    var s = mReadSlots().list.filter(function (o) { return o.k === sk; })[0], d = dp();
+    var s = mDaySlots().list.filter(function (o) { return o.k === sk; })[0], d = dp();
     if (!s) return;
     S.macroPick.slot = s.k; S.macroPick.n = s.n; S.macroPick.secs = mSlotSecs(s); S.macroPick.w = mSlotW(s);
     S.mpSwap = null; S.mMarks = null; S.mpBasket = {}; S.mpAt = {};

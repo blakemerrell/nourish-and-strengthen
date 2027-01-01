@@ -14,7 +14,7 @@
   'use strict';
 
   // what it reads of the app's, and (LIVE) what the app replaces as it goes: BY_ID
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var mSkipped = app.mSkipped;
   var mViewKey = app.mViewKey;
   var LIVE = app.LIVE;
@@ -84,7 +84,7 @@
     var w = slot ? mSlotW(slot) : 1;
     var sumW = 0, counted = false;
     var dk = mViewKey();
-    mReadSlots().list.forEach(function (s) {
+    mDaySlots().list.forEach(function (s) {
       var isThis = slot && s.k === slot.k;
       /* A skipped meal claims nothing. This is the whole point of the skip:
          an empty meal reserves its share and drags every other meal down to

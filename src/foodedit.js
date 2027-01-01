@@ -41,6 +41,7 @@
   var mItemFluidOz = app.mItemFluidOz;
   var mOpenPicker = app.mOpenPicker;
   var mQuickX = app.mQuickX;
+  var mDaySlots = app.mDaySlots;
   var mReadSlots = app.mReadSlots;
   var mServeG = app.mServeG;
   var mSkipped = app.mSkipped;
@@ -128,7 +129,7 @@
   /* Behind the three dots, in words: what is done to a food now and then. It
      opens in place, under the food, and never covers what it is about. */
   function moreHTML(k, sk, i, it, r, move) {
-    var tag = esc(sk) + ':' + i, m = r.macro || {}, slots = mReadSlots(), here = slotOf(sk), h = '';
+    var tag = esc(sk) + ':' + i, m = r.macro || {}, slots = mDaySlots(), here = slotOf(sk), h = '';
     function b(attrs, t, sub) { h += '<button type="button" ' + attrs + '><span>' + t + (sub ? '<small>' + sub + '</small>' : '') + '</span></button>'; }
     if (move) {
       slots.list.forEach(function (s) {

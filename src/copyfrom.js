@@ -20,7 +20,7 @@
   var mLongDate = app.mLongDate;
   var mPortionText = app.mPortionText;
   var mPretty = app.mPretty;
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var mViewKey = app.mViewKey;
   var todayKey = app.todayKey;
   var LIVE = app.LIVE;
@@ -46,7 +46,7 @@
     });
   }
   function mSlotName(sk) {
-    var slots = mReadSlots(), n = slots.names[sk] || 'Meal';
+    var slots = mDaySlots(), n = slots.names[sk] || 'Meal';
     slots.list.forEach(function (sl) { if (sl.k === sk) n = sl.n; });
     return n;
   }

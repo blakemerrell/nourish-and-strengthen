@@ -88,7 +88,8 @@ still wants. A tap on a food puts it on the meal, at the amount you had last tim
 portion if you never have), and opens its amounts under it: four to tap, or the grams to type.
 *Usual*, *Yesterday* and *Plan it* fill an empty meal in one tap. The foot of the sheet opens the
 meal itself, with Undo, *Balance*, and behind its three dots Replan, Repeat a day, Save as one
-food or as a recipe, and Skip. A food's own three dots have Swap (the same calories of something
+food or as a recipe, and Skip. The + after the last tab adds a meal or skips one for that day
+alone; the meals of every day are in *My plan*. A food's own three dots have Swap (the same calories of something
 else, in the same place), Move, Lock, every day, and the rest. Nothing re-sizes by itself here:
 *Balance* is where that is asked for. What you have starred leads every tab it belongs on, and
 that can be more than one: eggs are on Protein and on Fat, and a dish is on both of the macros it

@@ -49,10 +49,10 @@
   var mEditDay = app.mEditDay;
   var mLatestKey = app.mLatestKey;
   var mMealFitX = app.mMealFitX;
+  var mMealIs = app.mMealIs;
   var mOpenPicker = app.mOpenPicker;
   var mReadSlots = app.mReadSlots;
   var mSkipped = app.mSkipped;
-  var mSlotKind = app.mSlotKind;
   var mSlotsForRecipe = app.mSlotsForRecipe;
   var mToast = app.mToast;
   var openRecipe = app.openRecipe;
@@ -410,7 +410,7 @@
     var dt = calDate(key), dk = dayKey(dt), sk = '', ws;
     S.macroDate = dk === todayKey() ? null : dk;
     goView('macros');
-    mReadSlots().list.forEach(function (s) { if (!sk && mSlotKind(s) === 'd') sk = s.k; });
+    mReadSlots().list.forEach(function (s) { if (!sk && mMealIs(s) === 'd') sk = s.k; });
     ws = mWeekSlots(dk);
     Object.keys(ws).forEach(function (q) { if (ws[q].some(function (w) { return w.m === 'd' || planIsDinner(w); })) { sk = q; mWeekPlace(dk, q, 0); } });
     if (sk) mOpenPicker(sk, 'home');
@@ -446,10 +446,24 @@
     mine.forEach(function (e) { add(e.id, e.x, 'd'); });
     return out;
   }
-  // the meals it could go on, the one it was planned for first
+  /* The meals it could go on, the one it was planned for first. A snack goes
+     on a meal called one before it goes on Wake Up.
+   *
+     When only the recipe can say, its sections do, as they always have; but
+     a meal whose kind is not its name's (mMealIs, src/mealtime.js) draws from
+     sections of somebody's own choosing, and the first meal to have the
+     dish's among them was Wake Up, which got the family's casserole. There
+     the name comes first. */
   function mWeekSlotsFor(w, slots) {
-    var r = LIVE.BY_ID[w.id], first = w.m ? slots.list.filter(function (s) { return mSlotKind(s) === w.m; }) : [];
-    return first.length ? first : mSlotsForRecipe(r, slots);
+    var r = LIVE.BY_ID[w.id], h, first, by = function (m) { return slots.list.filter(function (s) { return mMealIs(s) === m; }); };
+    if (w.m) {
+      first = by(w.m);
+      if (w.m === 's') first = first.filter(function (s) { return /snack/i.test(s.n); }).concat(first.filter(function (s) { return !/snack/i.test(s.n); }));
+      if (first.length) return first;
+    }
+    h = LOVED.home(r);
+    first = h ? by(h).filter(function (s) { return s.t !== h; }) : [];
+    return first.concat(mSlotsForRecipe(r, slots).filter(function (s) { return first.indexOf(s) < 0; }));
   }
   /* The meals still empty on that day, and what the week has for each, at the
      portion that fits: {slot: [{id, x, m}]}. A meal with anything on it has

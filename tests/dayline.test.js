@@ -272,6 +272,45 @@ module.exports = nourish({
     await pg.waitForTimeout(700);
     t.ok('and a tap on it goes back up', await pg.evaluate(() => window.scrollY < 5 && !document.getElementById('macroSlim').classList.contains('on')));
 
+    /* ------------------------------------------ meals only their names place
+       Blake's own day, 2027-01, each meal three hours after the last from
+       eight in the morning: "These meal times are wack. Why?" None of his six
+       had a kind the clock knew. A kind is which recipes a meal draws from,
+       and a meal can be Breakfast without being set to Breakfasts. */
+    const egg = [plate('f:egg', 1, 0)];
+    const named = async (pg, list, h, m) => {
+      const slots = { list: list.map(([n, ty], i) => Object.assign({ k: 'k' + i, n, t: ty }, ty === 'x' ? { secs: ['1-1', '2-3', '1-4'] } : {})), names: {} }, today = {};
+      slots.list.forEach((s) => { slots.names[s.k] = s.n; today[s.k] = egg; });
+      await pg.evaluate((s) => localStorage.setItem('bsc.macroSlots', JSON.stringify(s)), slots);
+      await seed(pg, { h: h || 0, m: m || 16, hist: false, today });
+      return (await line(pg)).filter((x) => /planned$/.test(x)).map((x) => x.replace(' planned', ''));
+    };
+    pg = await open();
+    const HIS = ['Wake Up', 'Breakfast', 'Snacks', 'Lunch', 'Dinner', 'Evening Snack'];
+    const AT = ['6:15 am Wake Up', '7:30 am Breakfast', '10:00 am Snacks', '12:30 pm Lunch', '6:30 pm Dinner', '8:30 pm Evening Snack'];
+    for (const ty of ['x', 's']) {
+      L = await named(pg, HIS.map((n) => [n, ty]));
+      t.ok('six meals ' + (ty === 'x' ? 'with sections of their own' : 'all left on "Snacks & drinks"') + ' are at the times their names say', JSON.stringify(L) === JSON.stringify(AT), JSON.stringify(L));
+    }
+    L = await named(pg, HIS.map((n, i) => [n, ['s', 'b', 's', 'l', 'd', 's'][i]]));
+    t.ok('the same times as with kinds the clock does know', JSON.stringify(L) === JSON.stringify(AT), JSON.stringify(L));
+    const WANT = ['6:15 am Morning snack', '7:30 am Breakfast', '12:30 pm Lunch', '3:30 pm Afternoon snack', '6:30 pm Dinner', '8:30 pm PM snack'];
+    L = await named(pg, ['Morning snack', 'Breakfast', 'Lunch', 'Afternoon snack', 'Dinner', 'PM snack'].map((n) => [n, 's']));
+    t.ok('the day as he would have it: morning snack, breakfast, lunch, afternoon snack, dinner, PM snack', JSON.stringify(L) === JSON.stringify(WANT), JSON.stringify(L));
+    L = await named(pg, ['PM snack', 'Morning snack', 'Breakfast', 'Afternoon snack', 'Lunch', 'Dinner'].map((n) => [n, 's']));
+    t.ok('listed in another order, a name still says when', JSON.stringify(L) === JSON.stringify(WANT), JSON.stringify(L));
+    L = await named(pg, [['Breakfast', 'b'], ['Second breakfast', 's'], ['Lunch', 'l'], ['Pre-Workout', 's'], ['Dinner', 'd']]);
+    t.ok('a second breakfast is after breakfast, and a workout snack stays where it was put', JSON.stringify(L) === JSON.stringify(['7:30 am Breakfast', '10:00 am Second breakfast', '12:30 pm Lunch', '3:30 pm Pre-Workout', '6:30 pm Dinner']), JSON.stringify(L));
+    L = await named(pg, ['Meal 1', 'Meal 2', 'Meal 3', 'Meal 4'].map((n) => [n, 's']));
+    t.ok('meals with nothing to go by are spread over the day, not every three hours', L[0] === '7:30 am Meal 1' && L[3] === '8:30 pm Meal 4', JSON.stringify(L));
+    // and the meal whose turn it is: it was Wake Up from midnight to midnight
+    await named(pg, HIS.map((n) => [n, 'x']), 18, 45);
+    await pg.click('#plusBtn');
+    await pg.waitForTimeout(250);
+    t.ok('+ at a quarter to seven in the evening opens on Dinner', await pg.evaluate(() => (document.querySelector('.dp-meals [aria-pressed="true"]') || {}).textContent) === 'Dinner',
+      await pg.evaluate(() => (document.querySelector('.dp-meals') || {}).textContent));
+    await pg.context().close();
+
     /* --------------------------------------------- it fits, and it is legible */
     for (const [w, h, scheme] of [[320, 640, 'light'], [390, 844, 'dark']]) {
       const p = await open({ width: w, height: h }, { colorScheme: scheme });

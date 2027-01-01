@@ -204,6 +204,26 @@ module.exports = {
     t.ok('and Eat has it at dinner and not at breakfast', await q(p, () => !document.querySelector('[data-tlwk="b"]')));
     await p.context().close();
 
+    /* ---- meals that are only Breakfast and Dinner by name ----
+       Somebody who chose the sections each meal draws from, or left them all
+       on "Snacks & drinks": the family's casserole was going on Wake Up. */
+    for (const ty of ['x', 's']) {
+      const list = [['w', 'Wake Up'], ['m', 'Breakfast'], ['n', 'Snacks'], ['o', 'Lunch'], ['p', 'Dinner'], ['q', 'Evening Snack']].map(([k, n]) => Object.assign({ k, n, t: ty }, ty === 'x' ? { secs: ['1-1', '2-3', '1-4', '1-3'] } : {}));
+      p = await open(null, { 'bsc.macroSlots': { list, names: {} } });
+      await q(p, () => localStorage.setItem('sh.eatLine', '1'));
+      await p.reload();
+      await p.waitForTimeout(200);
+      await q(p, (wk) => {
+        const S = window.Store, one = (x, i) => window.RECIPES.filter((r) => r.book + '-' + r.secNum === x)[i].id;
+        S.addToDay(one('2-3', 0), 'wed', 1); S.setOwn(wk, 'wed', 'b', [{ id: one('1-1', 1), x: 1 }]); S.setOwn(wk, 'wed', 'l', [{ id: one('1-3', 2), x: 1 }]); S.setOwn(wk, 'wed', 's', [{ id: one('1-1', 3), x: 1 }]);
+        window.Hive.go('macros');
+      }, WK);
+      await p.waitForTimeout(200);
+      const on = await q(p, () => [...document.querySelectorAll('.tl-fromwk')].map((g) => (g.querySelector('.tl-hn b') || g.querySelector('b')).textContent.trim()).join());
+      t.ok((ty === 'x' ? 'with sections of your own' : 'with every meal a snack by kind') + ', the week still goes on the meals it was planned for, and a snack on Snacks', on === 'Breakfast,Snacks,Lunch,Dinner', on);
+      await p.context().close();
+    }
+
     /* ---- what Eat makes of it ---- */
     p = await open(null, { 'bsc.pantryNew': {} });
     await q(p, () => localStorage.setItem('sh.eatLine', '1'));

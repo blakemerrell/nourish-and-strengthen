@@ -3057,6 +3057,8 @@
   /* src/mealtime.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
   var MEALTIME = window.HiveParts.mealtime({ mDoneAt: mDoneAt, mReadSlots: mReadSlots, todayKey: todayKey });
+  function mMealIs(s) { return MEALTIME.mMealIs(s); }
+  function mDayOrder(list) { return MEALTIME.mDayOrder(list); }
   function mSlotOpens(list, i) { return MEALTIME.mSlotOpens(list, i); }
   function mNowMins() { return MEALTIME.mNowMins(); }
   function mAddsEaten(k, sk) { return MEALTIME.mAddsEaten(k, sk); }
@@ -3186,7 +3188,7 @@
   var WEEKMEALS = window.HiveParts.weekmeals({
     S: S, LIVE: LIVE, LOVED: LOVED, CAL_DAYS: CAL_DAYS, addOpen: addOpen, calDate: calDate, calIsToday: calIsToday, calPastDay: calPastDay, close: close,
     dayKey: dayKey, fmtNum: fmtNum, goView: goView, keepingFocus: keepingFocus, keyDate: keyDate, mDay: mDay, mEditDay: mEditDay, mLatestKey: mLatestKey,
-    mMealFitX: mMealFitX, mOpenPicker: mOpenPicker, mReadSlots: mReadSlots, mSkipped: mSkipped, mSlotKind: mSlotKind, mSlotsForRecipe: mSlotsForRecipe,
+    mMealFitX: mMealFitX, mMealIs: mMealIs, mOpenPicker: mOpenPicker, mReadSlots: mReadSlots, mSkipped: mSkipped, mSlotsForRecipe: mSlotsForRecipe,
     mToast: mToast, openRecipe: openRecipe, planTwin: planTwin, pwAnswers: pwAnswers, pwIsDinner: pwIsDinner, pwX: pwX, renderPlan: renderPlan, todayKey: todayKey
   });
   function planIsDinner(e) { return WEEKMEALS.planIsDinner(e); }
@@ -3205,7 +3207,7 @@
 
   /* src/dayline.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
-  var DAYLINE = window.HiveParts.dayline({ MDAYS: MDAYS, S: S, dayKey: dayKey, keepingFocus: keepingFocus, keyDate: keyDate, mAddsEaten: mAddsEaten, mDay: mDay, mCloseDay: mCloseDay, mDoneAt: mDoneAt, mFeHTML: mFeHTML, mFeMarks: mFeMarks, mFeShut: mFeShut, mFillDay: mFillDay, mNowSlot: mNowSlot, mOpenTargets: mOpenTargets, renderModal: renderModal, mEditDay: mEditDay, mTlRedraw: mTlRedraw, mNowMins: mNowMins, mReadSlots: mReadSlots, mSetSkip: mSetSkip, mSkipped: mSkipped, mSlotName: mSlotName, mToast: mToast, mViewKey: mViewKey, mWeekPlace: mWeekPlace, mWeekSlots: mWeekSlots, mWriteSlots: mWriteSlots, renderMacros: renderMacros, todayKey: todayKey, LIVE: LIVE });
+  var DAYLINE = window.HiveParts.dayline({ MDAYS: MDAYS, S: S, dayKey: dayKey, keepingFocus: keepingFocus, keyDate: keyDate, mAddsEaten: mAddsEaten, mDay: mDay, mDayOrder: mDayOrder, mMealIs: mMealIs, mCloseDay: mCloseDay, mDoneAt: mDoneAt, mFeHTML: mFeHTML, mFeMarks: mFeMarks, mFeShut: mFeShut, mFillDay: mFillDay, mNowSlot: mNowSlot, mOpenTargets: mOpenTargets, renderModal: renderModal, mEditDay: mEditDay, mTlRedraw: mTlRedraw, mNowMins: mNowMins, mReadSlots: mReadSlots, mSetSkip: mSetSkip, mSkipped: mSkipped, mSlotName: mSlotName, mToast: mToast, mViewKey: mViewKey, mWeekPlace: mWeekPlace, mWeekSlots: mWeekSlots, mWriteSlots: mWriteSlots, renderMacros: renderMacros, todayKey: todayKey, LIVE: LIVE });
   function mTlOn() { return DAYLINE.mTlOn(); }
   function mTlSet(on) { var r = DAYLINE.mTlSet(on); mPlusSync(); return r; }
   function mTlSettle(day, k) { return DAYLINE.mTlSettle(day, k); }

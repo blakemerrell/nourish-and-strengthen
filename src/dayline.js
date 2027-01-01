@@ -32,12 +32,14 @@
   var mAddsEaten = app.mAddsEaten;
   var mCloseDay = app.mCloseDay;
   var mDay = app.mDay;
+  var mDayOrder = app.mDayOrder;
   var mDoneAt = app.mDoneAt;
   var mEditDay = app.mEditDay;
   var mFeHTML = app.mFeHTML;
   var mFeMarks = app.mFeMarks;
   var mFeShut = app.mFeShut;
   var mFillDay = app.mFillDay;
+  var mMealIs = app.mMealIs;
   var mTlRedraw = app.mTlRedraw;
   var mNowMins = app.mNowMins;
   var mOpenTargets = app.mOpenTargets;
@@ -93,15 +95,17 @@
      emptied goes back to its usual time by itself.
    *
      A meal's usual time is `at` on the meal in the plan, set with "Every
-     day" in the toast; without one it is a guess from what kind of meal it
-     is, and a snack sits evenly between the meals either side of it. */
+     day" in the toast; without one it is a guess from which meal it is, by
+     its kind or its name (mMealIs, src/mealtime.js), and a snack sits evenly
+     between the meals either side of it. */
   var SIT = { b: 7 * 60 + 30, l: 12 * 60 + 30, d: 18 * 60 + 30 };
   function mins(v) { return typeof v === 'number' && isFinite(v) && v >= 0 && v < 1440 ? Math.round(v) : null; }
 
   function mTlUsual(list) {
+    list = mDayOrder(list);
     var t = list.map(function (s) {
       var own = mins(s.at);
-      return own !== null ? own : SIT[s.t] !== undefined ? SIT[s.t] : null;
+      return own !== null ? own : SIT[mMealIs(s)] !== undefined ? SIT[mMealIs(s)] : null;
     });
     var out = {}, i = 0;
     while (i < t.length) {
@@ -113,7 +117,7 @@
         var v = a !== null && b !== null && b > a ? a + (b - a) * (j + 1) / (n + 1)   // between two meals, evenly
           : a !== null ? a + 120 * (j + 1)                                            // after the last one
             : b !== null ? b - 75 * (n - j)                                           // before the first
-              : 480 + 180 * j;                                                        // a plan of nothing but snacks
+              : n < 2 ? 480 : 450 + (n > 3 ? 780 : 660) * j / (n - 1);                // Meal 1, Meal 2: spread over the day, half past seven to half past six, or half past eight with four or more
         t[from + j] = Math.max(0, Math.min(1380, Math.round(v / 5) * 5));
       }
     }
@@ -209,13 +213,13 @@
      snack is not a hole in the day. And never for somebody who has yet to
      log anything, who has not missed breakfast, only installed an app. */
   function isHole(k, s, C, us) {
-    if (k > todayKey() || mDoneAt(k) > 0 || !/^[bld]$/.test(s.t)) return false;
+    if (k > todayKey() || mDoneAt(k) > 0 || !/^[bld]$/.test(mMealIs(s))) return false;
     if (live(C.day[s.k]).length || mSkipped(k, s.k)) return false;
     return C.used && goneBy(k, s.k, us, C.slots.list, C.nowSk);
   }
   function goneBy(k, sk, us, list, nowSk) {
     if (k !== todayKey()) return k < todayKey();
-    var ks = list.map(function (x) { return x.k; });
+    var ks = mDayOrder(list).map(function (x) { return x.k; });
     return ks.indexOf(sk) < ks.indexOf(nowSk) || us[sk] + 120 <= mNowMins();
   }
   /* The same, for the picker (src/daypick.js): a meal that has gone by is
@@ -225,7 +229,7 @@
      time it was already telling them it came out 900 under. */
   function mTlGone(k, sk) {
     if (k !== todayKey()) return k < todayKey();
-    var ks = mReadSlots().list.map(function (s) { return s.k; });
+    var ks = mDayOrder(mReadSlots().list).map(function (s) { return s.k; });
     return ks.indexOf(sk) < ks.indexOf(mNowSlot(k));
   }
   function mTlMissed(k, sk) {

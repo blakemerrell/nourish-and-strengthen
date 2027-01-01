@@ -74,7 +74,8 @@ week, so shopping for one does not tick things off in another.
 phone in Settings (*Eat screen*) and off until it is. Faded food is planned, and one tap says it
 was eaten; a meal keeps its time, so lunch caught up at nine at night is still at half past
 twelve, and a meal eaten early moves to now. Tap a time to move a meal, and *Every day* in the
-message makes that its usual time. Calories left counts only what has been eaten, with what is
+message makes that its usual time. Until you say, the time is
+guessed from the meal's kind or its name (Breakfast, Afternoon Snack, PM snack). Calories left counts only what has been eaten, with what is
 planned named beside it. A breakfast, lunch or dinner that went by with nothing on it asks what
 happened: add it, log the usual, or skipped.
 

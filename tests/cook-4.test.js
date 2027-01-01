@@ -1,4 +1,4 @@
-/* Step 4 (Cook): unified Cook sub-nav (Recipes | This week | List + On hand),
+/* Step 4 (Cook): unified Cook sub-nav (Recipes | Week | List | Pantry),
  * single row of quick filter chips + on-demand Filter drawer, + planning on cards,
  * direct Walmart auto-cart on This week & List & Today, and hash routes. */
 
@@ -11,7 +11,7 @@ module.exports = nourish({
     const p = await t.fresh({ viewport: { width: 412, height: 915 } });
     p.on('pageerror', (e) => errs.push(e.message));
 
-    /* 1. Bare index.html starts on Today; <= 2 taps to On hand (Pantry) via Cook */
+    /* 1. Bare index.html starts on Today; <= 2 taps to the Pantry via Cook */
     t.ok('bare index.html starts on Today',
       await p.evaluate(() => !document.getElementById('view-today').classList.contains('hide')));
 
@@ -19,7 +19,7 @@ module.exports = nourish({
     await p.waitForTimeout(200);
     await p.click('#view-browse [data-stepgo="pantry"]');
     await p.waitForTimeout(150);
-    t.ok('Pantry (On hand) is reachable in 2 taps from Today via Cook sub-nav',
+    t.ok('Pantry is reachable in 2 taps from Today via Cook sub-nav',
       await p.evaluate(() => !document.getElementById('view-pantry').classList.contains('hide') &&
         document.querySelector('#view-pantry [data-stepgo="pantry"]').getAttribute('aria-pressed') === 'true'));
 
@@ -45,7 +45,7 @@ module.exports = nourish({
     });
     t.ok('Cook sub-bar keeps 4 visible app tabs, 0 Cook tabs, >=44px targets, 1-row quick chips, and first card near the top on Pixel 9 Pro',
       nav.tabs === 4 && nav.cookTabs === 0 && nav.minH >= 44 && nav.chipCount >= 6 && nav.chipRows === 1 && nav.cardTop < 410 &&
-      nav.labels.slice(0, 3).join('|') === 'Recipes|This week|List' && nav.labels[3] === 'On hand',
+      nav.labels.join('|') === 'Recipes|Week|List|Pantry',
       JSON.stringify(nav));
 
     /* 3. Quick filter chips filter recipes and sync with Filter drawer */
@@ -182,7 +182,7 @@ module.exports = nourish({
     /* 6. Hash routing on load and hashchange */
     await p.evaluate(() => { window.location.hash = '#plan'; });
     await p.waitForTimeout(150);
-    t.ok('hashchange #plan switches to Cook › This week',
+    t.ok('hashchange #plan switches to Cook › Week',
       await p.evaluate(() => !document.getElementById('view-plan').classList.contains('hide')));
 
     for (const [hash, viewId] of [

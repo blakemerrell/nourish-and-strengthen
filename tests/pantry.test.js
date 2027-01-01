@@ -229,7 +229,7 @@ module.exports = {
       buy ? buy.items.join(' | ') : 'no buy list');
 
     // something of your own, which the books have never heard of: typed
-    // into On hand's search, and added from there
+    // into the Pantry's field, and added from there
     await p.evaluate(() => window.Hive.go('pantry')); await p.waitForTimeout(300);
     await p.fill('#kitFind', 'Truffle oil');
     await p.waitForTimeout(200);
@@ -238,8 +238,11 @@ module.exports = {
     await p.reload(); await p.waitForTimeout(700);
     await p.evaluate(() => window.Hive.go('pantry')); await p.waitForTimeout(400);
     const own = await p.evaluate(() => {
-      const g = [...document.querySelectorAll('#view-pantry .kit-grp')].find((x) => (x.querySelector('.kit-gh span') || {}).textContent === 'Yours');
-      return { shelf: !!g, oil: !!g && [...g.querySelectorAll('.kit-pill')].some((b) => b.textContent === 'Truffle oil' && b.getAttribute('aria-pressed') === 'true') };
+      const at = () => [...document.querySelectorAll('#view-pantry .pn-ais')].find((x) => x.querySelector('b').textContent === 'Yours');
+      const was = at();
+      if (was) was.click();
+      const g = at() && at().closest('.pn-ai');
+      return { shelf: !!g, oil: !!g && [...g.querySelectorAll('.pn-it')].some((b) => b.textContent === 'Truffle oil' && b.getAttribute('aria-pressed') === 'true') };
     });
     t.ok('what you add yourself gets a shelf and survives a reload', own.shelf && own.oil, JSON.stringify(own));
 
@@ -282,10 +285,11 @@ module.exports = {
     await tp.waitForTimeout(700);
     await tp.evaluate(() => window.Hive.go('pantry')); await tp.waitForTimeout(400);
     const thumb = await tp.evaluate(() => {
-      const x = document.querySelector('#view-pantry .kit-pill');
+      document.querySelector('#view-pantry .pn-ais').click();
+      const x = document.querySelector('#view-pantry .pn-it');
       return { h: x.getBoundingClientRect().height, seen: getComputedStyle(x).opacity };
     });
-    t.ok('and on a phone a pill is thumb-sized and needs no hovering',
+    t.ok('and on a phone a food is thumb-sized and needs no hovering',
       thumb.h >= 44 && thumb.seen === '1', JSON.stringify(thumb));
     await touch.close();
   },

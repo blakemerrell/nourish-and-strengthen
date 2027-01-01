@@ -55,7 +55,7 @@ module.exports = {
       return document.body.contains(document.getElementById('listBody')) && l;
     }, [pick.id, pick.kl]);
     t.ok('a food bought until now, added to the kitchen, moves off To buy into In your kitchen',
-      g0.buy === 'To buy' && chip && g1 === 'In your kitchen' && !!need, JSON.stringify({ g0, chip, g1 }));
+      g0.buy === 'To buy' && chip && /^In your kitchen/.test(g1) && !!need, JSON.stringify({ g0, chip, g1 }));
 
     /* The kitchen is the household's, and outlives the page. */
     await p.reload();

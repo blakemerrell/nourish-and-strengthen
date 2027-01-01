@@ -1138,6 +1138,7 @@
       if (S.diffF !== 'all' && r.diff !== S.diffF) return false;
       if (S.pantryF === 'base' && missingFor(r).length) return false;
       if (S.pantryF === 'extras' && !missingFor(r).length) return false;
+      if (S.pantryF === 'now' && !window.Shelf.canCook(r)) return false;
       if (S.favOnly && !window.Store.isFav(r.id)) return false;
       if (!cookMatchQuick(r)) return false;
       if (qs && !(rank[r.id] = matchRank(r, qs))) return false;
@@ -1249,10 +1250,9 @@
                 : (order[S.sort] || ''));
     $('browseEmpty').classList.toggle('hide', list.length !== 0);
     /* Your own shelf, and nothing on it covers a whole recipe yet: say where
-       the shelf is, not that the filters are wrong. Named the way the door
-       names it; On hand is reached from Share now, not a Pantry tab. */
-    $('browseEmpty').textContent = S.pantryF === 'base' && !window.Store.opt('store', true)
-      ? 'Nothing on your shelf yet \u2014 tick what you keep on hand, under Share \u203a Your kitchen' : 'Nothing matches those filters.';
+       the shelf is, not that the filters are wrong, by the name on its door. */
+    $('browseEmpty').textContent = S.pantryF === 'now' ? 'Nothing yet with what is in your kitchen. Tick more of it in Pantry.' : S.pantryF === 'base' && !window.Store.opt('store', true)
+      ? 'Nothing on your shelf yet \u2014 tick what you have, in Cook \u203a Pantry' : 'Nothing matches those filters.';
     /* The strip's button says how many filters are on, so "Filters" with two
        set does not read the same as "Filters" with none. Sort counts: a list
        in protein order is not the book, and the reader may have forgotten. */
@@ -2592,22 +2592,17 @@
     var b = e.target.closest('[data-src]');
     if (b) { e.preventDefault(); setFoodSource(b.dataset.src, b.dataset.v); if (S.view === 'list') renderList(); return; }
   });
-  document.addEventListener('input', function (e) {
-    if (e.target && e.target.id === 'kitFind') {
-      S.kitQ = e.target.value;
-      var g = $('kitchenBody'); if (g) g.innerHTML = kitGroupsHTML();
-    }
-  });
 
   // ------------------------------------------------------------ plan steps
   /* Plan, as the order you think in: where the food comes from, what you
      keep on hand, the week's meals, then getting it. Blake: "There's a
      natural flow to this." The first two are set once and remembered for the
      household; the bar is how you get back to them. */
-  var PLAN_STEPS = [['where', 'Where'], ['pantry', 'On hand'], ['plan', 'Meals'], ['list', 'Shop']];
+  var PLAN_STEPS = [['where', 'Where'], ['pantry', 'Pantry'], ['plan', 'Meals'], ['list', 'Shop']];
   function planSetUp() { return window.Store.opt('setup', false); }
   /* The four used to be a step bar across the top of Plan. Now the week is
-     Plan, the list is one tap below it, and Where and On hand are settings,
+     Plan, the list is one tap below it, the Pantry is beside them on Cook's
+     row, and Where is a setting,
      set once from the Sync & sharing sheet; the bar stays hidden. */
   function renderSteps() {
     var bar = $('planSteps');
@@ -2632,17 +2627,6 @@
     if (e.target.closest('[data-near]')) { window.Store.setOpt('near', !window.Store.opt('near', false)); return; }
     var lw = e.target.closest('[data-low]');
     if (lw) { window.Store.setLow(lw.dataset.low, !window.Store.low(lw.dataset.low)); return; }
-    var more = e.target.closest('[data-kitmore]');
-    if (more) { S.kitOpen = S.kitOpen || {}; S.kitOpen[more.dataset.kitmore] = !S.kitOpen[more.dataset.kitmore]; renderPantry(); return; }
-    var pill = e.target.closest('[data-kitpill]');
-    if (pill) {
-      var k = pill.dataset.kitpill, d = (window.PANTRY || {})[k];
-      if (!d && window.Store.pantryOwn()[k]) { window.Store.removePantryItem(k); return; }
-      if (foodSource(k) === 'h') {
-        window.Store.batch(function () { window.Store.setKitchen(k, d && d.sp ? 0 : null); window.Store.setSrc(k, null); });
-      } else setFoodSource(k, 'h');
-      return;
-    }
     var cp = e.target.closest('[data-copyorder]');
     if (cp) {
       /* Name, then how much, with something between: the two spans sit
@@ -3988,7 +3972,7 @@
   }
   var CAMERA = window.HiveParts.camera({ S: S, mBarcodeLookup: mBarcodeLookup, mDecodeFrame: mDecodeFrame, mLookSay: mLookSay, mLookupRows: mLookupRows, mMealNowHTML: mMealNowHTML, mOwnScan: mOwnScan, renderModal: renderModal, LIVE: LIVE });
   function mScanStop() { return CAMERA.mScanStop(); }
-  function mScanStart() { return CAMERA.mScanStart(); }
+  function mScanStart(onGot) { return CAMERA.mScanStart(onGot); }
   function mScanGot(code, typed) { return CAMERA.mScanGot(code, typed); }
   function mNewFoodHTML() { return CAMERA.mNewFoodHTML(); }
   function mNfRefresh() { return CAMERA.mNfRefresh(); }
@@ -4479,7 +4463,7 @@
    */
   var FOCUS_ATTRS = ['data-am', 'data-check', 'data-add', 'data-day', 'data-fav', 'data-why', 'data-td',
     'data-pwq', 'data-pwing', 'data-pwingx', 'data-wmid',
-    'data-src', 'data-srcpick', 'data-weekbuy', 'data-near', 'data-low', 'data-kitmore', 'data-kitpill', 'data-copyorder', 'data-stepgo',
+    'data-src', 'data-srcpick', 'data-weekbuy', 'data-near', 'data-low', 'data-kit', 'data-kitpill', 'data-kitais', 'data-kitone', 'data-kitask', 'data-kitnew', 'data-copyorder', 'data-stepgo',
     'data-cal', 'data-calweek', 'data-calagain', 'data-calfrom', 'data-caltpl', 'data-cookgo', 'data-qchip', 'data-cardadd', 'data-cookday', 'data-cooknext', 'data-cookopen', 'data-cookclose',
     'data-addday', 'data-pswap', 'data-prate', 'data-adf', 'data-adadd', 'data-adsw', 'data-adopen', 'data-pwpick', 'data-pwsee', 'data-pwback', 'data-pwpre', 'data-pwmore', 'data-pwwant', 'data-pwopen', 'data-dayopen', 'data-dsact', 'data-listmark', 'data-fold',
     'data-scale', 'data-units', 'data-sync', 'data-edit', 'data-open', 'data-close', 'data-ed',
@@ -4627,6 +4611,11 @@
     }
     if (S.tdSheet && !S.openId) {
       root.innerHTML = tdSheetHTML();
+      document.body.style.overflow = 'hidden';
+      return;
+    }
+    if (S.kitSheet && !S.openId) {
+      KIT.drawSheet(root);
       document.body.style.overflow = 'hidden';
       return;
     }
@@ -5662,7 +5651,7 @@
           '<div class="sync-list-group">' +
             '<button class="kit-row" data-sync="where"><span><b>Where your staples come from</b><small>' + esc(SRC_WORDS[srcKind()].pick) +
               (window.Store.opt('buy', true) ? '' : ' \u00b7 only what I have') + '</small></span><i aria-hidden="true">\u203a</i></button>' +
-            '<button class="kit-row" data-sync="pantry"><span><b>What you keep on hand</b><small>' + kitItems().filter(function (i) { return i.on; }).length + ' on hand</small></span><i aria-hidden="true">\u203a</i></button>' +
+            '<button class="kit-row" data-sync="pantry"><span><b>What you keep on hand</b><small>' + KIT.count() + ' on hand</small></span><i aria-hidden="true">\u203a</i></button>' +
           '</div>' +
         '</div>' +
 
@@ -6034,28 +6023,22 @@
         '</div></div>';
     }).join('');
   }
-  /* Step 2: what you keep. Your own foods (ones the books never mention)
-     are a shelf of their own; a food the search cannot find can be added. */
-  function kitItems() {
-    var P = window.PANTRY || {}, both = planMode() === 'both', own = window.Store.pantryOwn();
-    var out = Object.keys(P).map(function (k) {
-      return { k: k, l: P[k].l, c: P[k].c || 'Other', on: foodSource(k) === 'h', ext: both && restockSource(k) !== 's' };
-    });
-    Object.keys(own).forEach(function (k) { out.push({ k: k, l: own[k].l, c: 'Yours', on: true, ext: false }); });
-    return out;
-  }
-  function kitGroupsHTML() {
-    var q = String(S.kitQ || '').trim(), items = kitItems(), add = '';
-    if (q.length >= 2 && !items.some(function (i) { return i.l.toLowerCase() === q.toLowerCase(); })) {
-      add = '<div class="kit-grp"><div class="pw-chips"><button class="pw-chip kit-pill kit-new" data-kitnew="' + esc(q) + '">+ Add \u201c' + esc(q) + '\u201d</button></div></div>';
-    }
-    return add + pillGroupsHTML({ items: items, q: q, open: S.kitOpen || {}, attr: 'data-kitpill', more: 'data-kitmore' });
-  }
-  function renderPantry() {
-    var items = kitItems(), n = items.filter(function (i) { return i.on; }).length;
-    if ($('kitNote')) $('kitNote').innerHTML = '<b class="kit-n">' + n + '</b> on hand \u00b7 tap one to change it' +
-      (planMode() === 'both' ? ' \u00b7 a dashed edge is one ' + srcW().the + ' doesn\u2019t carry' : '');
-    if ($('kitchenBody')) $('kitchenBody').innerHTML = kitGroupsHTML();
+  /* What is in the kitchen: src/pantry.js, handed what it reads of the app's. */
+  var KIT = window.HiveParts.pantry({
+    S: S, LIVE: LIVE, buildList: buildList, close: close, keepingFocus: keepingFocus, mBarcodeLookup: mBarcodeLookup,
+    mScanStart: mScanStart, mScanStop: mScanStop, mToast: mToast, pushSheet: pushSheet, rememberOpener: rememberOpener,
+    renderModal: renderModal, showCookable: showCookable
+  });
+  function renderPantry() { KIT.render(); }
+  /* The Pantry's count, tapped: the recipes it counted, and nothing else
+     narrowing them, so the two numbers are the same number. */
+  function showCookable() {
+    S.qy = '';
+    if ($('search')) $('search').value = '';
+    COOK.applyChip('all');
+    S.pantryF = 'now';
+    $('pantrySel').value = 'now';
+    goView('browse');
   }
   /* Step 1, when the storehouse is in it: what yours carries, as the same
      pills. Taking one off sends it to the shop; the book's list is one tap
@@ -6083,8 +6066,8 @@
     ['today', 'browse', 'plan', 'macros', 'train', 'list', 'pantry', 'book', 'where'].forEach(function (v) {
       $('view-' + v).classList.toggle('hide', S.view !== v);
     });
-    /* The book and all of Cook's steps (Recipes, This week, Where, List,
-       On hand) keep the Cook bottom tab lit. */
+    /* The book and all of Cook's steps (Recipes, Week, Where, List,
+       Pantry) keep the Cook bottom tab lit. */
     var inPlan = PLAN_STEPS.some(function (p) { return p[0] === S.view; });
     var lit = (S.view === 'book' || inPlan) ? 'browse' : S.view;
     renderSteps();
@@ -6234,8 +6217,6 @@
       if (c) { window.Store.setPantry(c.dataset.carry, !storeCarries(c.dataset.carry)); return; }
       var cm = e.target.closest('[data-carrymore]');
       if (cm) { S.carryOpen = S.carryOpen || {}; S.carryOpen[cm.dataset.carrymore] = !S.carryOpen[cm.dataset.carrymore]; renderWhere(); return; }
-      var nw = e.target.closest('[data-kitnew]');
-      if (nw) { window.Store.addPantryItem(nw.dataset.kitnew, 'Yours'); S.kitQ = ''; var kf = $('kitFind'); if (kf) kf.value = ''; return; }
       if (e.target.closest('#pantryReset')) {
         ask({ title: srcW().reset,
           body: 'Everything you took off comes back. Foods you added yourself stay.',
@@ -8208,7 +8189,9 @@
     $('listBody').addEventListener('change', function (e) {
       var c = e.target.closest('[data-check]');
       if (!c) return;
-      window.Store.toggleChecked(c.dataset.check);
+      // in the kitchen already, and untaken: it is to be bought again
+      if (c.dataset.has) window.Shelf.setHave(c.dataset.check, false);
+      else window.Shelf.tick(c.dataset.check);
     });
     $('listBody').addEventListener('submit', function (e) {
       var f = e.target.closest('#listQuickForm');
@@ -8224,7 +8207,7 @@
       if (chip) { LIST.addQuickItem(chip.dataset.listchip); return; }
       var del = e.target.closest('[data-delextra]');
       if (del) { window.Store.removeExtra(del.dataset.delextra); return; }
-      if (e.target.closest('[data-uncheckall]')) { window.Store.clearChecked(); return; }
+      if (e.target.closest('[data-uncheckall]')) { window.Shelf.untickAll(); return; }
       if (e.target.closest('[data-sharelist]')) { LIST.shareList(); return; }
       if (e.target.closest('[data-listawake]')) { LIST.toggleWake(); }
     });
@@ -10108,7 +10091,7 @@
       if (e.key === 'Escape' && S.filtPop) { filtersPop(false); return; }
       // Plan's sheets too: Plan my week, a day's dinner, Add to a day stayed up on Escape
       if (e.key === 'Escape' && (S.openId || S.syncOpen || S.macroPick || S.macroTargOpen || S.newFood ||
-        S.keepMeal || S.chartOpen || S.foodOpen || S.mCopyFrom || S.pwOpen || S.daySheet || S.addOpen ||
+        S.keepMeal || S.chartOpen || S.foodOpen || S.mCopyFrom || S.pwOpen || S.daySheet || S.kitSheet || S.addOpen ||
         S.favPick || S.tdSheet || S.mDoneOpen || S.hydOpen || (WGAPI && WGAPI.isOpen && WGAPI.isOpen()))) close();
     });
   }
@@ -10285,6 +10268,7 @@
     S.pwOpen = false;
     S.addOpen = false;
     S.daySheet = null;
+    KIT.shut();
     S.tdSheet = null;
     if (WGAPI.close) WGAPI.close();
     S.mDoneOpen = '';

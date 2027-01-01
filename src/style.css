@@ -923,15 +923,16 @@ select { max-width: 280px; }
 .view > .cook-nav-slot,
 .list-view > .cook-nav-slot { padding: 0 0 12px; }
 .cook-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.cook-seg { flex: 1 1 auto; }
-.cook-seg button { flex: 1 1 auto; min-height: 44px; padding: 8px 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.cook-pantry { flex: none; min-height: 44px; padding: 8px 12px; display: inline-flex; align-items: center; }
-.cook-pantry[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
-.cook-badge {
-  font-size: 0.6875rem; font-variant-numeric: tabular-nums; line-height: 1;
-  padding: 2px 6px; border-radius: 9px; background: var(--paper-soft); color: var(--muted-2);
+/* Recipes, Week, List, Pantry: four words on a line, the one you are on
+   underlined in ochre. A filled segment shouted over the page below it. */
+.cook-tabs { display: flex; flex: 1 1 auto; max-width: 620px; border-bottom: 1px solid var(--line); }
+.cook-tabs button {
+  flex: 1 0 auto; min-height: 46px; margin-bottom: -1px; padding: 2px 6px 0; border: 0; border-bottom: 2px solid transparent; background: none;
+  color: var(--muted); font: 500 1rem/1 var(--sans); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
 }
-.cook-seg button[aria-pressed="true"] .cook-badge { background: rgba(255, 255, 255, 0.22); color: inherit; }
+.cook-tabs button[aria-pressed="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ochre); }
+.cook-tabs button:focus-visible { outline: 2px solid var(--ochre); outline-offset: -3px; }
+.cook-badge { font-size: 0.8125rem; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1; color: var(--muted-2); }
 
 .brw-strip {
   position: sticky; top: var(--topbar-h, 60px); z-index: var(--z-strip);
@@ -6775,7 +6776,99 @@ button.day-item-name { background: none; border: 0; padding: 0; text-align: left
 .kit-gh { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--muted); margin: 0 0 7px; }
 .kit-gh small { letter-spacing: 0; text-transform: none; font-weight: 400; font-size: 0.75rem; }
 .kit-more { min-height: 44px; border: 1px dashed var(--line-firm); background: none; border-radius: 99px; padding: 0 12px; font: inherit; font-size: 0.84375rem; color: var(--muted); cursor: pointer; }
+/* ---------------------------------------------------------------- pantry
+   src/pantry.js. The number first, in the book's own serif, because what a
+   pantry is for is what it can cook; then the field; then the aisles, closed,
+   each saying what is in it. Nothing here is a card but the two things that
+   are asking a question: the set-up, and "Still have these?". */
+.pn-n { display: flex; align-items: baseline; gap: 10px; width: 100%; min-height: 52px; margin: 6px 0 0; padding: 0; border: 0; background: none; text-align: left; color: var(--muted); font: 400 1.0625rem/1.35 var(--sans); }
+button.pn-n { cursor: pointer; }
+.pn-n b { font: 600 2.75rem/1 var(--serif); color: var(--ink); font-variant-numeric: tabular-nums; }
+button.pn-n span { border-bottom: 1px solid var(--line-firm); }
+.pn-hd { margin: 12px 0 0; font: 600 0.875rem/1.3 var(--sans); color: var(--muted); }
+.pn-one { display: flex; gap: 8px; margin: 8px -16px 0; padding: 0 16px 2px; overflow-x: auto; scrollbar-width: none; }
+.pn-one::-webkit-scrollbar { display: none; }
+.pn-one button, .pn-ch { min-height: 44px; padding: 0 14px; border: 1px solid var(--line-firm); border-radius: 999px; background: var(--card); color: var(--ink); font: 500 0.9375rem/1 var(--sans); cursor: pointer; }
+.pn-one button { flex: none; white-space: nowrap; }
+.pn-one em { font-style: normal; font-weight: 600; color: var(--ok-text); }
+.pn-ch[aria-pressed="true"] { background: var(--ochre); border-color: var(--ochre); color: var(--on-ochre); font-weight: 600; }
+.pn-ch.new { border-style: dashed; background: none; }
+.pn-chs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.pn-field { display: flex; align-items: center; margin: 16px 0 4px; border: 1px solid var(--line-firm); border-radius: 14px; background: var(--field); }
+.pn-field:focus-within { border-color: var(--ochre); box-shadow: 0 0 0 1px var(--ochre); }
+.pn-field input { flex: 1; min-width: 0; min-height: 48px; margin: 0; padding: 0 0 0 14px; border: 0; outline: 0; background: none; color: var(--ink); font: 400 1rem/1.2 var(--sans); appearance: none; -webkit-appearance: none; }
+.pn-field input::placeholder { color: var(--muted); opacity: 1; }
+.pn-field input::-webkit-search-cancel-button { display: none; }
+.pn-field button { flex: none; width: 46px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.pn-field svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+.pn-hint { margin: 10px 0 4px; font: 400 0.9375rem/1.45 var(--sans); color: var(--muted); }
+#kitHeard .pw-go { margin-top: 10px; }
+/* One food: a tick and a name, two to a row. The same row in an aisle, in the
+   set-up, under the field and under the scanner. */
+.pn-gr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; margin: 2px 0 6px; }
+.pn-it { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 5px 0; border: 0; border-bottom: 1px solid var(--line-soft); background: none; text-align: left; color: var(--muted); font: 400 1rem/1.2 var(--sans); cursor: pointer; }
+.pn-it i { flex: none; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line-firm); display: grid; place-items: center; }
+.pn-it svg { width: 14px; height: 14px; fill: none; stroke: var(--on-ochre); stroke-width: 3; opacity: 0; }
+.pn-it span { min-width: 0; overflow-wrap: anywhere; }
+.pn-it small, .pn-odd small { display: block; margin-top: 2px; font: 400 0.8125rem/1.3 var(--sans); color: var(--muted); }
+.pn-it[aria-pressed="true"] { color: var(--ink); font-weight: 500; }
+.pn-it[aria-pressed="true"] i { background: var(--ochre); box-shadow: none; }
+.pn-it[aria-pressed="true"] svg { opacity: 1; }
+.pn-more { min-height: 48px; padding: 0; border: 0; background: none; text-align: left; color: var(--ochre-text); font: 600 0.9375rem/1.3 var(--sans); cursor: pointer; }
+/* An aisle, closed: its name, how many, and what they are. */
+#kitchenBody { margin-top: 10px; }
+.pn-ai { border-bottom: 1px solid var(--line-soft); }
+.pn-ais { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; align-items: center; width: 100%; min-height: 64px; padding: 9px 0; border: 0; background: none; text-align: left; color: var(--ink); cursor: pointer; }
+.pn-ais b { font: 600 1.0625rem/1.2 var(--sans); }
+.pn-ais em { font: 400 0.875rem/1 var(--sans); color: var(--muted); font-variant-numeric: tabular-nums; }
+.pn-ais small { grid-column: 1 / -1; font: 400 0.875rem/1.35 var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pn-ais[aria-expanded="true"] { min-height: 52px; }
+.pn-again { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 56px; padding: 0; border: 0; background: none; text-align: left; color: var(--muted); font: 500 0.9375rem/1.3 var(--sans); cursor: pointer; }
+/* The set-up, asked for once: the one picture on the page. */
+.pn-kit { display: block; width: 100%; margin: 8px 0 4px; padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden; text-align: left; color: var(--ink); cursor: pointer; }
+.pn-kit > span:first-child { display: block; height: 176px; isolation: isolate; background: var(--chap-art-img-bg); border-bottom: 1px solid var(--line-soft); }
+.pn-kit img { display: block; width: 100%; height: 100%; object-fit: cover; filter: var(--chap-art-filter); mix-blend-mode: var(--chap-art-blend); }
+.pn-kit > span:last-child { display: block; padding: 14px 16px 16px; }
+.pn-kit b { display: block; font: 600 1.5rem/1.12 var(--serif); }
+.pn-kit em { display: block; margin-top: 6px; font: 400 0.9375rem/1.45 var(--sans); color: var(--muted); }
+.pn-kit i { display: inline-flex; align-items: center; min-height: 46px; margin-top: 12px; padding: 0 20px; border-radius: 12px; background: var(--ink); color: var(--on-ink); font: 600 0.9375rem/1 var(--sans); }
+.pn-ask { margin: 6px 0 12px; padding: 8px 16px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.pn-ask > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pn-ask h2 { margin: 0; font: 600 1.0625rem/1.3 var(--sans); }
+.pn-ask > div:first-child button { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ochre-text); font: 600 0.9375rem/1 var(--sans); cursor: pointer; }
+.pn-ask p { margin: 0; font: 400 0.875rem/1.4 var(--sans); color: var(--muted); }
+.pn-ask .pn-ch { background: none; border-color: var(--line-firm); color: var(--ink); font-weight: 500; }
+.pn-ask .pn-ch.gone { text-decoration: line-through; color: var(--muted); border-style: dashed; }
+/* The aisles and the scanner: a page of their own, the button under a thumb. */
+#modalRoot .pn-scrim { padding: 0; overflow: hidden; }
+#modalRoot .pn-sheet { box-sizing: border-box; display: flex; flex-direction: column; width: 100%; max-width: 560px; height: 100vh; height: 100dvh; min-height: 0; margin: 0 auto; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); overflow: hidden;
+  padding: calc(4px + env(safe-area-inset-top, 0px)) 16px max(14px, env(safe-area-inset-bottom, 0px)); }
+.pn-sheet h2 { margin: 2px 0 0; font: 600 1.5rem/1.15 var(--serif); }
+.pn-sheet h2:focus { outline: 0; }
+.pn-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; }
+.pn-top button { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ochre-text); font: 600 0.9375rem/1 var(--sans); cursor: pointer; }
+.pn-bar { flex: none; height: 5px; margin: 2px 0 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.pn-bar i { display: block; height: 100%; background: var(--ochre); }
+.pn-say { flex: none; margin: 2px 0 6px; font: 400 0.875rem/1.4 var(--sans); color: var(--muted); }
+.pn-bd { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -16px; padding: 0 16px 8px; }
+.pn-ft { flex: none; padding-top: 4px; border-top: 1px solid var(--line-soft); }
+.pn-ft .pn-n { min-height: 46px; margin: 0; } .pn-ft .pn-n b { font-size: 2rem; }
+.pn-ft .pw-go { margin-top: 4px; }
+.pn-scan .scan-wrap { margin: 4px 0 10px; border-radius: 16px; }
+.pn-scan .scan-wrap video { height: 34vh; }
+.pn-scan .scan-x { display: none; }
+.pn-scan .pn-it, .pn-odd { min-height: 58px; }
+.pn-code { flex: none; display: flex; gap: 8px; margin: 2px 0 8px; }
+.pn-code input { flex: 1; min-width: 0; min-height: 46px; padding: 0 12px; border: 1px solid var(--line-firm); border-radius: 12px; background: var(--field); color: var(--ink); font: 400 1rem/1.2 var(--sans); }
+.pn-code button, .pn-odd button { flex: none; min-height: 46px; padding: 0 16px; border: 1px solid var(--line-firm); border-radius: 12px; background: var(--card); color: var(--ink); font: 600 0.9375rem/1 var(--sans); cursor: pointer; }
+.pn-odd { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line-soft); font: 400 1rem/1.25 var(--sans); }
+.pn-odd span { min-width: 0; overflow-wrap: anywhere; }
+.pn-sheet button:focus-visible, .pn-sheet input:focus-visible, #view-pantry button:focus-visible { outline: 2px solid var(--ochre); outline-offset: 2px; }
+@media (max-width: 340px) { .pn-gr { gap: 0 12px; } .pn-it { font-size: 0.9375rem; gap: 8px; } }
 /* Shop */
+.wm-left { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 6px 0; border: 0; background: none; text-align: left; color: var(--muted); font: 400 0.875rem/1.4 var(--sans); cursor: pointer; }
+.wm-left b { font-weight: 600; color: var(--ochre-text); }
+.list-enough-p { margin: 0; padding: 4px 0 8px; font-size: 0.875rem; color: var(--muted); line-height: 1.4; }
 .low-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; }
 .low-p { font-size: 0.78125rem; color: var(--muted); margin: 8px 0 0; }
 .low-pill[aria-pressed="true"] { background: var(--ochre); border-color: var(--ochre); color: var(--on-ochre); }

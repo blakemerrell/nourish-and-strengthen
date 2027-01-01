@@ -1,4 +1,4 @@
-/* Cook: the unified shell across Recipes, This week, List and On hand,
+/* Cook: the unified shell across Recipes, Week, List and Pantry,
  * one horizontal row of quick filter chips on Recipes, quick + planning
  * on cards, direct Walmart cart from This week, and hash routes.
  *
@@ -120,15 +120,19 @@
     var isPlan = S.view === 'plan' || S.view === 'where';
     var isList = S.view === 'list';
     var isPantry = S.view === 'pantry';
+    /* Four words on one line, the same size and the same distance from a
+       thumb. What is in the kitchen used to be a smaller button to one side,
+       called On hand, which read as a setting; it is the fourth thing Cook is
+       about, and is named as the other three are. */
     var html = '<nav class="cook-nav no-print" aria-label="Cook">' +
-      '<div class="seg cook-seg" role="group" aria-label="Cook sections">' +
+      '<div class="cook-tabs" role="group" aria-label="Cook sections">' +
         '<button type="button" data-cookgo="browse" aria-pressed="' + isBrowse + '">Recipes</button>' +
-        '<button type="button" data-cookgo="plan" aria-pressed="' + isPlan + '">This week' +
+        '<button type="button" data-cookgo="plan" aria-pressed="' + isPlan + '">Week' +
           (nights ? '<span class="cook-badge">' + nights + '/7</span>' : '') + '</button>' +
         '<button type="button" data-cookgo="list" aria-pressed="' + isList + '">List' +
           (nBuy ? '<span class="cook-badge">' + nBuy + '</span>' : '') + '</button>' +
+        '<button type="button" data-stepgo="pantry" aria-pressed="' + isPantry + '">Pantry</button>' +
       '</div>' +
-      '<button type="button" class="ghost cook-pantry" data-stepgo="pantry" aria-pressed="' + isPantry + '">On hand</button>' +
     '</nav>';
     for (var i = 0; i < hosts.length; i++) hosts[i].innerHTML = html;
   }
@@ -327,7 +331,7 @@
       ['dinner', 'Dinner', S.quickF === 'dinner'],
       ['under30', 'Under 30 min', S.quickF === 'under30'],
       ['protein', 'High protein', S.quickF === 'protein'],
-      ['pantry', 'From my pantry', S.pantryF === 'base'],
+      ['pantry', 'From my pantry', S.pantryF === 'base' || S.pantryF === 'now'],
       ['fav', '\u2605 Favorites', !!S.favOnly]
     ];
     el.innerHTML = chips.map(function (c) {
@@ -355,7 +359,9 @@
       if ($('favBtn')) $('favBtn').setAttribute('aria-pressed', 'false');
       renderSections();
     } else if (k === 'pantry') {
-      S.pantryF = S.pantryF === 'base' ? 'all' : 'base';
+      /* Once the kitchen has been gone through, "my pantry" is what is in it,
+         and the same count the Pantry gives; until then, the everyday staples. */
+      S.pantryF = S.pantryF === 'base' || S.pantryF === 'now' ? 'all' : window.Store.opt('kitset', false) ? 'now' : 'base';
       if ($('pantrySel')) $('pantrySel').value = S.pantryF;
     } else if (k === 'fav') {
       S.favOnly = !S.favOnly;
@@ -387,10 +393,14 @@
     var L = window.Walmart.lines(items);
     if (!L.cart.length) return '';
     var n = L.cart.reduce(function (t, l) { return t + l.qty; }, 0);
+    /* What the cart is going without because the Pantry has it. Nobody who
+       sends the week from here sees List ask whether there is enough. */
+    var left = window.Shelf.usedUpHere(built).map(function (it) { return it.label; });
     return '<div class="wm-bar plan-wm-bar no-print">' +
       '<a class="wm-btn" href="' + esc(window.Walmart.url(L.cart)) + '" target="_blank" rel="noopener">' +
       window.Walmart.mark + 'Add ' + L.cart.length + (L.cart.length === 1 ? ' item' : ' items') + ' to Walmart cart</a>' +
-      '<div class="wm-sub">Opens Walmart with ' + (n === L.cart.length ? 'them' : n + ' packs') + ' in your cart</div></div>';
+      '<div class="wm-sub">Opens Walmart with ' + (n === L.cart.length ? 'them' : n + ' packs') + ' in your cart</div>' +
+      (left.length ? '<button type="button" class="wm-left" data-cookgo="list">Left out, you have them: ' + esc(left.slice(0, 4).join(', ') + (left.length > 4 ? ' and ' + (left.length - 4) + ' more' : '')) + '. <b>Check</b></button>' : '') + '</div>';
   }
 
   function nextOpenDayKey() {
@@ -644,6 +654,7 @@
     matchQuick: matchQuick,
     renderNav: renderNav,
     renderChips: renderChips,
+    applyChip: applyChip,
     buildChapters: buildChapters,
     chaptersHTML: chaptersHTML,
     drillHeroHTML: drillHeroHTML,

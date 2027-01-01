@@ -150,19 +150,18 @@ module.exports = {
     t.ok('a Foundation food with only Atwater energy is not listed at 0 kcal; the plainest figure wins',
       kc[0] === 150 && kc[1] === 148 && kc[2] === 140, JSON.stringify(kc));
 
-    // ---- your own recipes are in the day's + Add ----------------------------
+    // ---- your own recipes are in the week's search of every recipe -----------
     await e.evaluate(() => window.Store.saveRecipe({ id: 'uownsoup', book: 3, secNum: 1, secName: 'Ours', own: true,
       name: 'Zanzibar pepper soup', ing: ['pepper'], steps: ['simmer'], servings: '4 Servings', servN: 4, time: '30 mins', diff: 'Easy', macro: null, ingp: [] }));
     await e.evaluate(() => window.Hive.go('plan'));
     await e.waitForTimeout(300);
-    /* Today's + Add rather than Thursday's: days gone by have none, and this
-       runs on the real clock, so on a Friday a Thursday button is not there. */
-    await e.click('#planGrid [data-addday]');
+    // the last card in the tray, for whichever day is waiting: this runs on the real clock
+    await e.click('#planTray [data-addday]');
     await e.waitForTimeout(300);
     await e.fill('#adFind', 'zanzibar');
     await e.waitForTimeout(150);
     const found = await e.evaluate(() => [...document.querySelectorAll('#adList .ad-n')].map((x) => x.textContent));
-    t.ok('a recipe of your own is found by the day’s + Add search', found.some((n) => /Zanzibar pepper soup/.test(n)), JSON.stringify(found));
+    t.ok('a recipe of your own is found by the week’s search', found.some((n) => /Zanzibar pepper soup/.test(n)), JSON.stringify(found));
     await e.context().close();
   }
 };

@@ -109,10 +109,12 @@ module.exports = {
       check.usd <= 60 && /~\$\d+/.test(check.sum) && /to buy/.test(check.sum),
       JSON.stringify({ usd: check.usd, sum: check.sum }));
 
-    await p.click('#planGrid [data-pswap][data-day="wed"]');
+    await p.click('#planGrid [data-dayopen][data-day="wed"]');
+    await p.click('[data-dsact="swap"]');
+    await p.click('.ad-sug [data-adadd]');
     await p.waitForTimeout(250);
     const after = await read();
-    t.ok('↻ on the week swaps that one night and nothing else',
+    t.ok('Swap on the week changes that one night and nothing else',
       after[1].id !== picks[1].id && after[0].id === picks[0].id && after[2].id === picks[2].id && after[1].day === 'WED',
       JSON.stringify({ was: picks.map((x) => x.id), now: after.map((x) => x.id) }));
 

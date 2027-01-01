@@ -45,16 +45,20 @@ module.exports = {
       await p.waitForTimeout(200);
       return out;
     };
+    const shared = (a) => !/^me/.test(a);      // the rows about your own plate are weekmeals.test.js's
     const mult = { thu: await sheet('thu'), fri: await sheet('fri') };
     t.ok('the dinner’s sheet says cooked ×2 with leftovers Friday and offers one batch, swap and off; the leftovers night’s offers only open, add and off',
-      /cooked ×2 · leftovers Friday/.test(mult.thu.m) && mult.thu.acts.join() === 'open,swap,single,add,remove' &&
-      /^Leftovers/.test(mult.fri.m) && mult.fri.acts.join() === 'open,add,remove', JSON.stringify(mult));
+      /cooked ×2 · leftovers Friday/.test(mult.thu.m) && mult.thu.acts.filter(shared).join() === 'open,swap,single,add,remove' &&
+      /^Leftovers/.test(mult.fri.m) && mult.fri.acts.filter(shared).join() === 'open,add,remove', JSON.stringify(mult));
+    t.ok('neither can be moved: the two nights go together', mult.thu.acts.concat(mult.fri.acts).indexOf('move') < 0, JSON.stringify(mult));
 
     /* ---- swapping the dinner carries its leftovers night ---- */
-    await p.click('[data-pswap][data-day="thu"]');
+    await p.click('#planGrid [data-dayopen][data-day="thu"]');
+    await p.click('[data-dsact="swap"]');
+    await p.click('.ad-sug [data-adadd]');
     await p.waitForTimeout(250);
     let thu = await day('thu'), fri = await day('fri');
-    t.ok('↻ on a cooked-double dinner: the new one is cooked double and the leftovers night follows it',
+    t.ok('Swap on a cooked-double dinner: the new one is cooked double and the leftovers night follows it',
       thu.length === 1 && thu[0].id !== X && thu[0].x === 2 && !thu[0].lo &&
       fri.length === 1 && fri[0].id === thu[0].id && fri[0].lo, JSON.stringify({ thu, fri }));
 

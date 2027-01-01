@@ -19,7 +19,6 @@
   var MDAYS = app.MDAYS;
   var S = app.S;
   var fmtNum = app.fmtNum;
-  var keyDate = app.keyDate;
   var leaf = app.leaf;
   var mCanFav = app.mCanFav;
   var mClosesIt = app.mClosesIt;
@@ -36,6 +35,7 @@
   var mReadSlots = app.mReadSlots;
   var mSaltNote = app.mSaltNote;
   var mViewKey = app.mViewKey;
+  var mWeekHas = app.mWeekHas;
   var todayKey = app.todayKey;
   var LIVE = app.LIVE;
 
@@ -55,16 +55,10 @@
      touch" was for Store.plan and Store.weeks and this reads Store.day. The
      halves DID touch: manually adding food already offered what the family
      planned. What was missing was the automatic path. */
-  function mFamilyIds(k) {
-    var wd = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][keyDate(k).getDay()];
-    var ids = [];
-    /* The week that day belongs to, now that weeks have dates — not whichever
-       week the Plan tab happens to be showing. */
-    window.Store.dayOf(window.Store.weekIdOf(keyDate(k)), wd).forEach(function (e) {
-      if (LIVE.BY_ID[e.id] && ids.indexOf(e.id) < 0) ids.push(e.id);
-    });
-    return ids;
-  }
+  /* Since the week has had your own breakfasts on it as well, this is what
+     the week says YOU are having: the household's dinner, or the one you are
+     having instead, and the rest of your own (mWeekHas, src/weekmeals.js). */
+  function mFamilyIds(k) { return mWeekHas(k).map(function (w) { return w.id; }); }
 
   /* The three ways to name a piece of food, as the first thing the sheet
      says rather than as modes buried behind each other. Scanning is one tap

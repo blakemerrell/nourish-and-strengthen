@@ -21,7 +21,6 @@
   var mDayTargets = app.mDayTargets;
   var mEditDay = app.mEditDay;
   var mExtOk = app.mExtOk;
-  var mFamilyIds = app.mFamilyIds;
   var mFillRoom = app.mFillRoom;
   var mNever = app.mNever;
   var mRank = app.mRank;
@@ -31,9 +30,10 @@
   var mSlotClosed = app.mSlotClosed;
   var mSlotSecs = app.mSlotSecs;
   var mSlotSpokenFor = app.mSlotSpokenFor;
-  var mSlotsForRecipe = app.mSlotsForRecipe;
   var mTopUp = app.mTopUp;
   var mViewKey = app.mViewKey;
+  var mWeekHas = app.mWeekHas;
+  var mWeekSlotsFor = app.mWeekSlotsFor;
   var renderMacros = app.renderMacros;
   var LIVE = app.LIVE;
 
@@ -208,8 +208,8 @@
          every plate on the day at once, which is the only place that can see
          what the rest of the day came to. */
       var wSlots = mReadSlots();
-      mFamilyIds(mViewKey()).forEach(function (fid) {
-        var r = LIVE.BY_ID[fid];
+      mWeekHas(mViewKey()).forEach(function (w) {
+        var r = LIVE.BY_ID[w.id];
         if (!r || !r.macro) return;                    // no macros, nothing to solve
         if (mOnDay(day, r.id)) return;                 // already there, by any route
         /* Tried on every meal it could go on, not only the first: with one
@@ -219,13 +219,14 @@
            planned for one dinner both go on it, where the second used to be
            dropped because the first had "spoken for" the meal. */
         var placed = false;
-        mSlotsForRecipe(r, wSlots).forEach(function (s) {
+        // the meal it was planned for, when the week says which (src/weekmeals.js)
+        mWeekSlotsFor(w, wSlots).forEach(function (s) {
           if (placed) return;
           var items = day[s.k] || [];
           var ours = items.length && items.every(function (it) { return it.by === 'w' && !it.eaten && !it.l; });
           if (mSlotSpokenFor(day, s) && !ours) return; // that meal is spoken for
           if (mSkipped(mViewKey(), s.k)) return;         // you said you are not eating it
-          (day[s.k] = day[s.k] || []).push({ id: r.id, x: 1, eaten: 0, by: 'w' });
+          (day[s.k] = day[s.k] || []).push({ id: r.id, x: w.x, eaten: 0, by: 'w' });
           placed = true;
         });
       });

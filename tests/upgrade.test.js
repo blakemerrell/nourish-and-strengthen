@@ -242,8 +242,14 @@ module.exports = {
        * One bar of signal, or a deploy half propagated: app.js does not
        * arrive. The install has to fail rather than half-succeed, and the
        * phone has to be left exactly as it was — worker, cache and all — or
-       * the next open with no signal is a blank page. */
-      srv.root = C.out; srv.fail = /^\/src\/app\.js/; srv.log = [];
+       * the next open with no signal is a blank page.
+       *
+       * C's app.js, by its version, and refused for good rather than for
+       * this step. The browser looks for an update of its own a second or
+       * two after a page loads, so C is tried twice, and on the run for #251
+       * the second try was under way as this step ended and app.js was let
+       * through again: C installed, and the next two checks found it there. */
+      srv.root = C.out; srv.fail = new RegExp('^/src/app\\.js\\?v=' + C.version + '$'); srv.log = [];
       st = await p.evaluate(update);
       s = await see();
       t.ok('a build whose scripts do not all arrive does not install',
@@ -251,7 +257,6 @@ module.exports = {
       t.ok('and the phone keeps the build it had, whole, with nothing half-filled beside it',
         s.keys.join(' ') === [wB.ART, wB.CACHE].sort().join(' ') && whole(s, wB) && pictures(s, wB) && s.keys.indexOf(wC.CACHE) < 0,
         JSON.stringify(s.keys));
-      srv.fail = null;
 
       /* ---- a new worker handed the old page ---------------------------
        *
@@ -259,7 +264,10 @@ module.exports = {
        * while after a deploy one request can get the new sw.js and the next
        * the old index.html. Cached together they are a page asking for
        * scripts no cache holds. */
-      srv.root = D.out; srv.from = { '/index.html': B.out }; srv.log = [];
+      srv.root = D.out; srv.from = { '/index.html': B.out };
+      // a second try at C still going is let finish, or update() would follow it and not D
+      await p.waitForFunction(() => navigator.serviceWorker.getRegistration().then((r) => !r.installing), null, { timeout: 20000, polling: 100 });
+      srv.log = [];
       st = await p.evaluate(update);
       s = await see();
       t.ok('a new worker handed the previous build’s page does not install over it',

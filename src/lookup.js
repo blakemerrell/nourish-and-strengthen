@@ -137,7 +137,12 @@
          a plate on the day claiming to be free, and quietly wrong the whole
          day's arithmetic. Missing is not zero, and has to say so. */
       var known = [e.v, pr2.v, fa.v, ca.v].some(function (v) { return typeof v === 'number'; });
-      if (!known) throw new Error('nonutrition');
+      if (!known) {
+        var bare = new Error('nonutrition');
+        // still somebody's tin of paprika: the Pantry's scan wants only the name (src/pantry.js)
+        bare.called = [p.brands, p.product_name].filter(Boolean).join(' ');
+        throw bare;
+      }
       /* To a tenth, as the label prints a gram: whole grams made a drink's
          0.5 g of fat per can none at all per 100 mL (2026-10-11). */
       var num2 = function (v) { return typeof v === 'number' ? Math.round(v * 10) / 10 : 0; };

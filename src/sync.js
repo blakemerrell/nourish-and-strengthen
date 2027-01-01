@@ -507,6 +507,7 @@ window.Store = (function () {
   }
   var view = '';                       // the week on this phone's screen; '' is this week
   function viewing() { return view || weekIdOf(new Date()); }
+  var tickedOf = null, tickedOn = '', tickedAre = [];   // what Store.ticked last made, and of what
   var legacyActive = '';               // the shared "active" week an older version left
 
   function nextOrd() {
@@ -2013,6 +2014,37 @@ window.Store = (function () {
           w.checked = Object.assign({}, w.checked);
           if (on) w.checked[k] = true; else delete w.checked[k];
         });
+      });
+    },
+
+    /* What the lists of last week, this week and next have had ticked off:
+       what has been bought lately, which is what the pantry counts as in the
+       house without anybody saying so twice (src/shelf.js). Next week's too,
+       because a Saturday shop is for the week that starts tomorrow. `l` is
+       the name of a thing added to the list by hand, which has no food key.
+       The same array until a week or the date changes, so a reader that asks
+       it once per ingredient can keep what it made of it. */
+    ticked: function () {
+      var d = new Date(), now = weekIdOf(d);
+      if (tickedOf === state.weeks && tickedOn === now) return tickedAre;
+      var off = function (n) { var x = new Date(d); x.setDate(x.getDate() + n); return weekIdOf(x); };
+      var out = [];
+      [[off(-7), 1], [now, 0], [off(7), 0]].forEach(function (at) {
+        var w = state.weeks[at[0]], c = obj(w && w.checked), ex = obj(w && w.extras);
+        Object.keys(c).forEach(function (k) {
+          if (c[k] === true) out.push({ w: at[0], old: at[1] === 1, k: k, l: ex[k] && ex[k].l ? String(ex[k].l) : '' });
+        });
+      });
+      tickedOf = state.weeks; tickedOn = now; tickedAre = out;
+      return out;
+    },
+    // a tick taken off a week that need not be the one on screen
+    untick: function (weekId, key) {
+      var w = state.weeks[weekId], k = encodeKey(key);
+      if (!w || !WEEK_ID.test(weekId) || !KEY_OK.test(k) || !w.checked || !w.checked[k]) return;
+      var u = {}; u['weeks.' + weekId + '.checked.' + k] = DEL;
+      push(plain(u), function () {
+        editWeek(weekId, function (x) { x.checked = Object.assign({}, x.checked); delete x.checked[k]; });
       });
     },
 

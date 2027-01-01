@@ -80,6 +80,7 @@ var CORE = [
   './src/door.js?v=0',
   './src/today.js?v=0',
   './src/shelf.js?v=0',
+  './src/pantry.js?v=0',
   './src/walmart.js?v=0',
   './src/list.js?v=0',
   './src/book.js?v=0',

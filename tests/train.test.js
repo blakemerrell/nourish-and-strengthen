@@ -1662,7 +1662,7 @@ module.exports = {
         noBookTab: !t.querySelector('.tab[data-view="book"]'),
       };
     });
-    t.ok('the bottom tabs are Today, Cook (owning Recipes, Book, Plan, List and On hand), Eat and Train', r.labels === 'Today|Cook|Eat|Train', r.labels);
+    t.ok('the bottom tabs are Today, Cook (owning Recipes, Book, Week, List and Pantry), Eat and Train', r.labels === 'Today|Cook|Eat|Train', r.labels);
     t.ok('and every one fits cleanly at the bottom on a 360px screen', r.atBottom && r.off === 0, JSON.stringify(r));
     t.ok('and the book is no longer a tab', r.noBookTab);
     await p.click('.tab[data-view="browse"]');   // the book's button is on Recipes; the app opens on Today

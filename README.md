@@ -643,7 +643,8 @@ index.html            the app
 src/style.css         all the styling
 src/theme.js          light or dark, decided before the stylesheet draws anything
 src/app.js            browse, plan, list, print, Nourish — being split, a part at a time, into files of its own:
-src/shelf.js          what a household has in and what it must go out for
+src/shelf.js          what a household has in and what it must go out for, and what a tick on the list puts in the pantry
+src/pantry.js         Cook's Pantry: what it can cook, the nine aisles and going through them, saying, typing and scanning food in
 src/walmart.js        the shopping list sent to a Walmart cart
 src/list.js           the shopping list: added up, grouped by where it comes from
 src/book.js           the printed book: covers, contents, recipe pages, fitted to the paper
@@ -722,7 +723,7 @@ src/mealtools.js      one meal: its portions balanced, and kept as a food of you
 src/sync.js           saving, and sharing between devices
 src/train.js          the Strengthen tab: the block, the logger, records and the review
 src/today.js          Today: the one screen a busy person opens, each card a door into its tab
-src/cook.js           Cook: shared sub-nav, quick filter chips, card + planning, Walmart on This week, hash routes
+src/cook.js           Cook: shared sub-nav, quick filter chips, card + planning, Walmart on Week, hash routes
 src/door.js           the front door: a few questions, once, on a phone that has never opened the app
 src/config.js         the only file you edit for sharing (see SETUP.md)
 src/boot.js           registers the service worker, reloads onto a new build once nothing is being edited, and keeps the browser's install offer

@@ -72,7 +72,8 @@ module.exports = {
     t.ok('Done goes back to the week, and the set-up card is gone for good',
       await p.evaluate(() => !document.querySelector('.setup-card') && window.Store.opt('setup', false) && !document.getElementById('view-plan').classList.contains('hide')));
 
-    /* On hand, from the Sync & sharing sheet. */
+    /* The Pantry, from the Sync & sharing sheet: it is one of Cook's four now,
+       and the setting is still a way to it. */
     await p.click('#syncBtn');
     await p.waitForTimeout(250);
     const rows = await p.evaluate(() => [...document.querySelectorAll('button.kit-row')].map((b) => b.dataset.sync + ':' + b.querySelector('small').textContent));
@@ -80,28 +81,27 @@ module.exports = {
     await p.click('button.kit-row[data-sync="pantry"]');
     await p.waitForTimeout(400);
     t.ok('tapping one closes the sheet and opens it', await p.evaluate(() => !document.querySelector('.sync-sheet') && !document.getElementById('view-pantry').classList.contains('hide') &&
-      document.querySelector('#view-pantry .step-k').textContent === 'Settings · what you keep'));
+      document.querySelector('#view-pantry .cook-tabs [aria-pressed="true"]').textContent === 'Pantry'));
     const more = await p.evaluate(() => {
-      const m = document.querySelector('#view-pantry [data-kitmore]');
-      const g = m.closest('.kit-grp');
-      return { c: m.dataset.kitmore, before: g.querySelectorAll('.kit-pill').length, says: m.textContent };
+      document.querySelectorAll('#view-pantry .pn-ais')[3].click();
+      return { closed: document.querySelectorAll('#view-pantry .pn-ais[aria-expanded="false"]').length, before: document.querySelectorAll('#view-pantry .pn-it').length, says: document.querySelector('#view-pantry [data-kit="more"]').textContent };
     });
-    await p.click('[data-kitmore="' + more.c + '"]');
+    await p.click('#view-pantry [data-kit="more"]');
     await p.waitForTimeout(200);
-    const after = await p.evaluate((c) => [...document.querySelectorAll('#view-pantry .kit-grp')].find((g) => g.querySelector('.kit-gh span').textContent === c).querySelectorAll('.kit-pill').length, more.c);
-    t.ok('each shelf shows a few, and +N more opens the rest', after === more.before + Number(more.says.replace(/\D/g, '')), JSON.stringify({ more, after }));
+    const after = await p.evaluate(() => document.querySelectorAll('#view-pantry .pn-it').length);
+    t.ok('the aisles are closed but the one tapped, which shows a dozen, and N more opens the rest', more.closed === 8 && more.before === 12 && after === 12 + Number(more.says.replace(/\D/g, '')), JSON.stringify({ more, after }));
     const pill = await p.evaluate(() => {
-      const b = [...document.querySelectorAll('#view-pantry .kit-pill[data-kitpill]')].find((x) => x.getAttribute('aria-pressed') === 'false' && window.PANTRY[x.dataset.kitpill].s);
+      const b = [...document.querySelectorAll('#view-pantry .pn-it[data-kitpill]')].find((x) => x.getAttribute('aria-pressed') === 'false' && window.PANTRY[x.dataset.kitpill].s);
       return b.dataset.kitpill;
     });
     await p.click('[data-kitpill="' + pill + '"]');
     await p.waitForTimeout(200);
     const on = await p.evaluate((k) => ({ k: window.Store.kitchen(k), pressed: document.querySelector('[data-kitpill="' + k + '"]').getAttribute('aria-pressed') }), pill);
-    t.ok('tapping a pill puts that food in the kitchen', on.k === 1 && on.pressed === 'true', JSON.stringify(on));
+    t.ok('tapping a food puts it in the kitchen', on.k === 1 && on.pressed === 'true', JSON.stringify(on));
 
-    await p.click('#view-pantry [data-stepgo="plan"]');
+    await p.click('#view-pantry [data-cookgo="plan"]');
     await p.waitForTimeout(250);
-    t.ok('Done goes back to the week', await p.evaluate(() => !document.getElementById('view-plan').classList.contains('hide')));
+    t.ok('Week is a tap away', await p.evaluate(() => !document.getElementById('view-plan').classList.contains('hide')));
 
     /* The list */
     await p.click('#planNext [data-stepgo="list"]');

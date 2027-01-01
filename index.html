@@ -124,6 +124,7 @@
       <select id="pantrySel" aria-label="Staples">
         <option value="all">Everything</option>
         <option value="base">Just my staples</option>
+        <option value="now">I can cook it now</option>
         <option value="extras">Needs a shop</option>
       </select>
       <select id="sortSel" aria-label="Order">
@@ -387,16 +388,19 @@
 <section id="view-pantry" class="hide" role="tabpanel" aria-labelledby="tab-browse">
   <div class="view">
     <div class="cook-nav-slot no-print" data-cooknav></div>
-    <!-- Every step opens the same way: its label, a title, one status line,
-         then its controls. -->
-    <header class="step-head">
-      <div class="step-k">Settings &middot; what you keep</div>
-      <h1 class="step-h">What do you keep on hand?</h1>
-      <p class="step-sub" id="kitNote"></p>
-      <div class="step-tools"><input class="pw-find" id="kitFind" type="search" placeholder="Find or add a food&hellip;" autocomplete="off" aria-label="Find or add a food"></div>
-    </header>
+    <h1 class="sr-only">Pantry</h1>
+    <!-- What it can cook, or the card that sets it up; then one field for
+         saying, typing or scanning a food; then the aisles (src/pantry.js).
+         The field is here rather than drawn, so a redraw never takes the
+         keyboard away mid-word. -->
+    <div id="kitTop"></div>
+    <form class="pn-field no-print" id="kitForm">
+      <input id="kitFind" type="search" enterkeyhint="done" placeholder="Try eggs, rice and black beans" autocomplete="off" aria-label="Say or type what you have">
+      <button type="button" data-kit="mic" aria-label="Say what you have"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+      <button type="button" data-kit="scan" aria-label="Scan barcodes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14M6.5 5v14M9.5 5v14M13.5 5v14M16 5v14M21 5v14"/></svg></button>
+    </form>
+    <div id="kitHeard"></div>
     <div id="kitchenBody"></div>
-    <div class="step-next no-print"><button class="pw-go" data-stepgo="plan">Done</button></div>
   </div>
 </section>
 
@@ -444,7 +448,7 @@
 </main>
 
 <!-- Four-tab bottom navigation: Today · Cook · Eat · Train.
-     Cook owns Recipes, the printed Book, This week, Where, List and On hand. -->
+     Cook owns Recipes, the printed Book, Week, Where, List and Pantry. -->
 <nav class="bottom-tabs no-print" aria-label="Views">
   <div class="tabs" role="tablist" aria-label="Views">
     <button class="tab" role="tab" id="tab-today" aria-controls="view-today" data-view="today" aria-selected="false" tabindex="-1">
@@ -488,6 +492,7 @@
 <script src="src/today.js?v=0"></script>
 <!-- the parts app.js uses, each a file of its own: before app.js -->
 <script src="src/shelf.js?v=0"></script>
+<script src="src/pantry.js?v=0"></script>
 <script src="src/walmart.js?v=0"></script>
 <script src="src/list.js?v=0"></script>
 <script src="src/book.js?v=0"></script>

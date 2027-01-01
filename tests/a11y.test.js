@@ -385,13 +385,14 @@ module.exports = {
       t.ok('on the recipe sheet, ' + what + ' can be hit with a thumb', rs.length >= 1 && rs.every((r) => r.hit), report(rs) || JSON.stringify(rs));
     }
     await q.keyboard.press('Escape');
-    // the pantry's pills (On hand)
+    // the pantry's foods, in an aisle opened
     await q.click('.tab[data-view="browse"]');
     await q.click('#view-browse [data-stepgo="pantry"]');
     await q.waitForTimeout(200);
-    await q.evaluate(() => { const e = document.querySelector('#view-pantry .kit-pill'); if (e) e.scrollIntoView({ block: 'center' }); });
-    rs = await reach('#view-pantry .kit-pill', true);
-    t.ok('a pantry pill can be hit with a thumb', rs.length >= 3 && rs.every((r) => r.hit), report(rs) || rs.length + ' measured');
+    await q.click('#view-pantry .pn-ais');
+    await q.evaluate(() => { const e = document.querySelector('#view-pantry .pn-it'); if (e) e.scrollIntoView({ block: 'center' }); });
+    rs = await reach('#view-pantry .pn-it', true);
+    t.ok('a pantry food can be hit with a thumb', rs.length >= 3 && rs.every((r) => r.hit), report(rs) || rs.length + ' measured');
     await tctx.close();
   },
 };

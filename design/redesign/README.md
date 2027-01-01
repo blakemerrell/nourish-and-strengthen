@@ -65,7 +65,7 @@ Enforced by `tests/redesign-invariants.test.js` and audit gates across every ste
    - Keep the **6-column set row**: `Set | Previous + Live Colored Plate Stack (plCell / stackHTML) | lb | Reps | Spare (Target RIR via rqSel) | ✓`. Never collapse set rows to 3 columns and never remove Target RIR (card cue or per-set `Spare` selector) or the inline barbell plate stack.
    - Keep the **inline divider line + centered rest timer pill** (`.tr-rdiv` / `.tr-rdiv-b`) between working sets. Tapping the pill may offer `−30s / +30s / Skip`; **Step `2d` (floating bottom rest bar) is dropped**.
 3. **Cook → Shopping List → Automatic Walmart Cart (`src/walmart.js`, `src/list.js`, `src/today.js`) stays front-and-center:**
-   - Keep the full Recipes / `Plan my week` → `buildList()` gram aggregation (`In your kitchen` subtraction + `From the storehouse` split) → `Mark what I have` → `Check the products ›` (`sh.wm` item-# overrides) → **Pinned `#0053E2` blue + `#FFC220` yellow spark `Add N items to Walmart cart`** (`walmart.com/sc/cart/addToCart?items=ID_QTY,...`) across **Today**, **Cook › This week**, and **Cook › List**. Never bury Walmart under `⋯`.
+   - Keep the full Recipes / `Plan my week` → `buildList()` gram aggregation (`In your kitchen` subtraction + `From the storehouse` split) → `Mark what I have` → `Check the products ›` (`sh.wm` item-# overrides) → **Pinned `#0053E2` blue + `#FFC220` yellow spark `Add N items to Walmart cart`** (`walmart.com/sc/cart/addToCart?items=ID_QTY,...`) across **Today**, **Cook › Week**, and **Cook › List**. Never bury Walmart under `⋯`.
 4. **Eat / Nourish logging & pin semantics (`src/myday.js`, `src/mydayparts.js`, `src/picksheet.js`):**
    - **Smart `eaten` split (2026-11-21 — Invisible Power pass)**: manual user adds (picker, `"What did you eat?"`, `"You usually have"` chips, barcode / custom food, saved meal log, Repeat a day) on today or past days count as **`eaten: 1` immediately** (no redundant checkboxes on manually logged meals, while remaining editable until the day closes); **Fill**, **Autofill**, **Everyday pins**, **Week dinners**, and **future days (`k > today`)** stay planned **`eaten: 0`** with per-row checkboxes until ticked.
    - Calm Eat cards keep each populated meal's 4 colored macro pills while removing card-level clutter (empty-card 4-button expansion wall, card-header `⚖` and `⊘`, superscript score leaves, shut-line droplets); `Autofill`, `Repeat a day`, and `Skip today` live cleanly inside the meal sheet `⋯`.
@@ -131,7 +131,7 @@ ships last.
 - Four boxes for this week above the collapsible full-block calendar (`#194`), one sentence about effort, one Start button.
 
 ### Step 4 — Cook
-- Recipes, Plan, List and Pantry become one **Cook** tab (`Recipes | This week | List` + `Pantry` access within 2 taps), one row of filter chips + Filter sheet, **100% preserving `src/walmart.js` + `src/list.js` auto-cart & hash redirects**.
+- Recipes, Plan, List and Pantry become one **Cook** tab (`Recipes | Week | List | Pantry`, four equal words since 2026-12), one row of filter chips + Filter sheet, **100% preserving `src/walmart.js` + `src/list.js` auto-cart & hash redirects**.
 
 ### Step 5 — Today
 - Cards for morning weigh-in (old `2c`), next workout + Start, today's macros (`current / goal` + `left`) + Log food, tonight's dinner, and Shopping (`Add N items to Walmart cart` + `Open list`).
@@ -167,7 +167,10 @@ Split ownership by file so agents work in parallel without merge collisions:
 | 5 Today (includes 2c weigh-in) | Done | Antigravity | #217 |
 | 6 4-tab bottom bar (Look 1 kept) | Done | Antigravity | #223 |
 | 7a Eat as a timeline, behind a switch | Done | Claude | #245 |
-| 7b One + button (press and slide to scan, speak or type), the new picker and the one food editor | In review | Claude | `claude/gallant-rubin-mbsbh7` |
+| 7b One + button (press and slide to scan, speak or type), the new picker and the one food editor | Done | Claude | #246, and a starred food leads on every tab #247 |
+| 8a Cook › Pantry: a typical kitchen gone through by aisle, said, typed, scanned, and filled by ticking the list; Cook's four equal tabs | In review | Claude | `claude/gallant-rubin-mbsbh7` |
+| 8b Cook › Recipes: one at a time as cards, and a short list for each meal | Next | Claude | |
+| 8c Cook › Week: a meal at a time, placed by hand or planned from the lists, and your own beside what is shared | After 8b | Claude | |
 | 7c Plan screen: rebalance and clear | After 7b | Claude | |
 | 7d Coach: vegetables first, carbs around the workout, workout on the line | After 7c | Claude | |
 | 7e Yesterday, tomorrow and a first day | After 7d | Claude | |

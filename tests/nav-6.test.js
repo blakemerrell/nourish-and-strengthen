@@ -1,6 +1,6 @@
 /* Step 6: 4-tab bottom navigation (Today · Cook · Eat · Train), Look 1
  * Warm Editorial tokens in light and dark, slim utility topbar with Share,
- * Cook active state across Recipes / This week / List / On hand / Book,
+ * Cook active state across Recipes / Week / List / Pantry / Book,
  * bottom clearance above sticky footers, live-workout hiding, and all legacy
  * hash redirects. */
 
@@ -56,7 +56,7 @@ module.exports = nourish({
       bar.info.slice(1).every((x) => x.sel === 'false' && x.idx === -1),
       JSON.stringify(bar));
 
-    /* 2. Cook stays lit across Recipes, Book, This week, Where, List, On hand;
+    /* 2. Cook stays lit across Recipes, Book, Week, Where, List, Pantry;
           week browsing persists inside Cook steps and resets on leaving */
     await p.click('.tab[data-view="browse"]');
     await p.waitForTimeout(150);
@@ -84,7 +84,7 @@ module.exports = nourish({
       thisWk: window.Store.thisWeek(),
       bookOpen: !document.getElementById('view-book').classList.contains('hide'),
     }));
-    t.ok('Cook keeps aria-selected across This week/List/On hand/Where/Book, keeps browsed week across Cook steps, and resets week when leaving to Recipes',
+    t.ok('Cook keeps aria-selected across Week/List/Pantry/Where/Book, keeps browsed week across Cook steps, and resets week when leaving to Recipes',
       nextWk !== bookAndReset.thisWk &&
       ['list', 'pantry', 'where', 'plan'].every((k) => cookSubLit[k].lit === 'browse' && cookSubLit[k].wk === nextWk) &&
       bookAndReset.bookOpen && bookAndReset.lit === 'browse' && bookAndReset.wk === bookAndReset.thisWk,

@@ -71,10 +71,6 @@ module.exports = {
     t.ok('choosing a food bank is two household switches the rules already allow',
       opts.store && opts.fb && !opts.big && opts.kind === 'fb' && s.picks.join() === 'sh:false,fb:true,big:false,own:false', JSON.stringify(opts));
     t.ok('and what it carries is called what it is', s.carries === 'What your food bank carries' && s.find === 'Find a food the food bank carries', JSON.stringify(s));
-    await p.evaluate(() => window.Hive.go('pantry'));
-    await p.waitForTimeout(250);
-    const legend = await p.evaluate(() => document.getElementById('kitNote').textContent);
-    t.ok('On hand says the dashed edge is one the food bank doesn’t carry', /one the food bank doesn’t carry/.test(legend), legend);
     l = await shop();
     t.ok('the list: From the food bank, Copy the list, Have · Food bank · Buy',
       l.groups.includes('From the food bank') && /from the food bank/.test(l.count) && l.copy === 'Copy the list' &&
@@ -108,8 +104,8 @@ module.exports = {
       shown: !document.getElementById('browseEmpty').classList.contains('hide'),
     }));
     t.ok('I keep my own: Recipes’ filter is worded for your shelf, and with nothing on it says where to tick what you keep',
-      shelf.filter === 'Everything|Only what\'s on my shelf|Needs a shop' && /^0 recipes/.test(shelf.count) && shelf.shown &&
-      shelf.empty === 'Nothing on your shelf yet — tick what you keep on hand, under Share › Your kitchen', JSON.stringify(shelf));
+      shelf.filter === 'Everything|Only what\'s on my shelf|I can cook it now|Needs a shop' && /^0 recipes/.test(shelf.count) && shelf.shown &&
+      shelf.empty === 'Nothing on your shelf yet — tick what you have, in Cook › Pantry', JSON.stringify(shelf));
     await pick('all');
     await p.waitForTimeout(200);
     l = await shop();
@@ -139,7 +135,7 @@ module.exports = {
       book: window.__secNote['2-9'],
     }));
     t.ok('the collection is built on staples that keep', /staples that keep/.test(rec.blurb) && !/storehouse/i.test(rec.blurb), rec.blurb);
-    t.ok('the filter says Just my staples', rec.filter === 'Everything|Just my staples|Needs a shop', rec.filter);
+    t.ok('the filter says Just my staples', rec.filter === 'Everything|Just my staples|I can cook it now|Needs a shop', rec.filter);
     t.ok('and the printed books say nothing of the storehouse either', !/storehouse|bishop/i.test(rec.book), rec.book);
 
     t.ok('no page errors', errs.length === 0, errs.join(' | '));

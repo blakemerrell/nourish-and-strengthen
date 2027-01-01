@@ -231,6 +231,31 @@ module.exports = {
       !!tick && Object.keys(tick.data)[0] === 'weeks.' + WK + '.checked.milk', JSON.stringify(writesFrom(n)).slice(0, 400));
     await Q.ctx.close();
 
+    // ---- one kitchen, two phones ------------------------------------------
+    /* Ticked at the shop on one phone, in the pantry on both, without either
+       being told: what was bought is read from the list's own ticks
+       (src/shelf.js). And the going through of a whole aisle is one write,
+       not forty. */
+    SRV.db[HP] = seedHouse();
+    const S1 = await phone({ house: CODE }), S2 = await phone({ house: CODE });
+    const has = (x, k) => x.p.evaluate((k) => window.Shelf.have(k), k);
+    t.ok('before the shop neither phone has the beef', !(await has(S1, 'ground_beef')) && !(await has(S2, 'ground_beef')));
+    await S1.p.evaluate(() => { window.Shelf.tick('ground_beef'); window.Shelf.tick('salsa'); });
+    await S1.p.waitForTimeout(150); await poke(S2.p);
+    t.ok('ticked on one, it is in the kitchen on the other', await has(S2, 'ground_beef') && await has(S2, 'salsa'), JSON.stringify(SRV.db[HP].weeks[WK].checked));
+    t.ok('the salsa as a thing that is kept, the beef only as this week’s shopping', SRV.db[HP].kitchen && SRV.db[HP].kitchen.salsa === 1 && !('ground_beef' in SRV.db[HP].kitchen), JSON.stringify(SRV.db[HP].kitchen));
+    await S2.p.evaluate(() => window.Shelf.setHave('ground_beef', false));
+    await S2.p.waitForTimeout(150); await poke(S1.p);
+    t.ok('and said to be gone on that one, it is gone on both, and on the list again', !(await has(S1, 'ground_beef')) && !(await S1.p.evaluate(() => window.Store.isChecked('ground_beef'))), JSON.stringify(SRV.db[HP].weeks[WK].checked));
+    await S1.p.evaluate(() => window.Hive.go('pantry'));
+    await S1.p.click('[data-kit="setup"]');
+    n = since();
+    await S1.p.click('[data-kit="next"]');
+    await S1.p.waitForTimeout(200);
+    w = writesFrom(n);
+    t.ok('an aisle gone through goes up as one write, a food at a time inside it', w.length === 1 && w[0].data['kitchen.chicken_breast'] === 1 && !('kitchen' in w[0].data), JSON.stringify(w).slice(0, 400));
+    await S1.ctx.close(); await S2.ctx.close();
+
     // ---- deleting a recipe takes it off its days, and only those --------
     SRV.db[HP] = seedHouse();
     const D = await phone({ house: CODE });

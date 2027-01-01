@@ -2,7 +2,8 @@
  * grouped by where each thing comes from (to buy, the storehouse pick-up,
  * already in the kitchen), To buy in aisles, with the staples that have run
  * out, and the Walmart button pinned to the foot of the screen while To buy
- * is on it. Where a line comes from is changed under Mark what I have.
+ * is on it. Where a line comes from is changed under Mark what I have, and a
+ * tick puts the food in the pantry (src/shelf.js, tick).
  *
  * A part of app.js in a file of its own. app.js calls HiveParts.list(app)
  * once, as it starts, handing over the few things of its own the list reads
@@ -104,6 +105,19 @@
       var from = restockSource(k);
       if (!bucket[k]) bucket[k] = { key: k, g: d.wm ? d.wm[1] : 0, unit: s.u, per: s.p, lad: s.d, label: s.l, c: d.c || '', meals: [] };
       bucket[k].src = from; bucket[k].extra = from === 'b'; bucket[k].low = true;
+      // one thing to cook more with, added from the Pantry, was never there to run out
+      bucket[k].want = window.Store.kitchen(k) !== 1 && !(d.sp && foodSource(k) === 'h');
+    });
+    /* A food that has been ticked is in the pantry now (src/shelf.js, tick),
+       and it has not left the list for it: it stays under the heading it was
+       ticked beneath, in Bought, where it can be unticked. That holds for one
+       no recipe is asking for any more, too. Its tick is what says it is in
+       the house, and dropping the dinner does not put the chicken back. */
+    if (!given) Object.keys(window.Store.state.checked || {}).forEach(function (k) {
+      var s = SHOP[k], d = (window.PANTRY || {})[k];
+      if (!s || !d || s.s || !window.Store.isChecked(k)) return;
+      if (!bucket[k]) bucket[k] = { key: k, src: 'h', g: 0, unit: s.u, per: s.p, lad: s.d, label: s.l, c: d.c || '', meals: [] };
+      if (bucket[k].src === 'h') { bucket[k].src = restockSource(k); bucket[k].extra = bucket[k].src === 'b'; }
     });
     /* Quick-added household items stored on the active week sit beside
        recipe ingredients in To buy, auto-filed by aisle. */
@@ -128,7 +142,7 @@
       items.forEach(function (b) {
         if (b.custom) return;
         b.qty = b.g ? shopQty(b.g, b.unit, b.per, b.lad) : '';
-        if (b.low) b.qty = (b.qty ? b.qty + ' \u00b7 ' : '') + 'ran out';
+        if (b.low && !b.want) b.qty = (b.qty ? b.qty + ' \u00b7 ' : '') + 'ran out';
       });
       return { title: title, src: want, items: items };
     };
@@ -226,7 +240,7 @@
     })[0];
     if (matchKey) {
       if (window.Store.isChecked(matchKey)) {
-        window.Store.toggleChecked(matchKey);
+        window.Shelf.tick(matchKey);
         if (mToast) mToast('Moved ' + esc(extras[matchKey].l) + ' back to To buy.');
       } else if (mToast) {
         mToast(esc(extras[matchKey].l) + ' is already on your list.');
@@ -363,6 +377,9 @@
     var mark = !!S.listMark;
     var line = function (it) {
       var on = window.Store.isChecked(it.key), food = !!(window.PANTRY || {})[it.key];
+      /* Under Already in your kitchen the tick means what it does in the
+         Pantry: it is there. Taken off, it goes back to being bought. */
+      var has = it.src === 'h' && food;
       var store = window.Store.opt('store', true), opts = [['h', 'Have'], ['s', srcW().name], ['b', 'Buy']].filter(function (o) { return o[0] !== 's' || store; });
       var seg = !mark || !food ? '' :
         '<span class="src-seg no-print" role="group" aria-label="Where ' + esc(it.label) + ' comes from">' + opts.map(function (o) {
@@ -370,14 +387,15 @@
         }).join('') + '</span>';
       var del = !mark && it.custom
         ? '<button type="button" class="list-del no-print" data-delextra="' + esc(it.key) + '" aria-label="Remove ' + esc(it.label) + '">&times;</button>'
-        : '';
+        : !mark && it.want && !on && !it.meals.length
+          ? '<button type="button" class="list-del no-print" data-low="' + esc(it.key) + '" aria-label="Remove ' + esc(it.label) + '">&times;</button>' : '';
       var sub = it.custom
         ? '<small class="list-for list-for-added">Added</small>'
         : (it.meals && it.meals.length
             ? '<small class="list-for">' + esc(it.meals.slice(0, 2).join(' \u00b7 ') + (it.meals.length > 2 ? ' + ' + (it.meals.length - 2) + ' more' : '')) + '</small>'
             : '');
-      return '<div class="list-line' + (it.src === 'h' ? ' have' : '') + (it.custom ? ' custom' : '') + '"><div class="list-line-body"><label class="list-row' + (on ? ' done' : '') + '">' +
-        '<input type="checkbox" data-check="' + esc(it.key) + '"' + (on ? ' checked' : '') + '>' +
+      return '<div class="list-line' + (it.src === 'h' ? ' have' : '') + (it.custom ? ' custom' : '') + '"><div class="list-line-body"><label class="list-row' + (on && !has ? ' done' : '') + '">' +
+        '<input type="checkbox" data-check="' + esc(it.key) + '"' + (has ? ' data-has="1" checked' : on ? ' checked' : '') + '>' +
         '<span>' + esc(it.label) + '</span>' +
         '<span class="qty">' + esc(it.qty) + '</span>' +
       '</label>' + sub + '</div>' + del + seg + '</div>';
@@ -403,7 +421,7 @@
         var cartOpen = S.listFold.incart !== false;
         body = byAisle(todo).map(aisleHTML).join('') +
           (done.length ? '<details class="list-cart-box" data-fold="incart"' + (cartOpen ? ' open' : '') + '>' +
-            '<summary class="list-cart-h"><span>In cart</span><small>' + done.length + '</small></summary>' +
+            '<summary class="list-cart-h"><span>Bought, now in your pantry</span><small>' + done.length + '</small></summary>' +
             rows(done) +
             '<div class="list-cart-foot no-print"><button type="button" class="nut-ask" data-uncheckall="1">Uncheck all</button></div>' +
           '</details>' : '');
@@ -417,7 +435,7 @@
     var pct = nBuy ? Math.round((nBuyDone / nBuy) * 100) : 0;
     var prog = nBuy && !mark
       ? '<div class="list-prog no-print">' +
-          '<div class="list-prog-m"><span><b>' + nBuyLeft + '</b> left to get' + (nBuyDone ? ' \u00b7 ' + nBuyDone + ' in cart' : '') + '</span>' +
+          '<div class="list-prog-m"><span><b>' + nBuyLeft + '</b> left to get' + (nBuyDone ? ' \u00b7 ' + nBuyDone + ' bought' : '') + '</span>' +
             (usd >= 0.5 ? '<span>~' + pwMoney(usd) + ' est.</span>' : '') + '</div>' +
           '<div class="list-prog-track"><div class="list-prog-fill" style="width:' + pct + '%"></div></div>' +
         '</div>'
@@ -432,8 +450,17 @@
           '<button type="button" class="list-pill" data-listawake="1" aria-pressed="' + (!!S.listAwake) + '">' +
             (S.listAwake ? 'Awake on' : 'Keep awake') + '</button>' +
         '</div>';
+    /* Said to be in the kitchen, needed this week, and used up in the using
+       (src/shelf.js, usedUpHere). Not folded away with the flour and the
+       salt: said out loud, with how much the week wants, and one tap buys
+       more. */
+    var some = mark ? [] : window.Shelf.usedUpHere(built);
+    if (some.length) have = { title: have.title, src: 'h', items: have.items.filter(function (it) { return some.indexOf(it) < 0; }) };
+    var enough = some.length ? '<div class="list-group where-h list-enough"><div class="list-group-title">In your kitchen. Enough for the week?</div>' +
+      '<p class="list-enough-p no-print">This is what the week needs. Untick what you need to buy.</p>' + rows(some) + '</div>' : '';
+    if (have && !have.items.length) have = null;
     $('listBody').classList.toggle('marking', mark);
-    $('listBody').innerHTML = quick + prog + tools + built.groups.filter(function (g) { return g.src !== 'h'; }).map(group).join('') +
+    $('listBody').innerHTML = quick + prog + tools + built.groups.filter(function (g) { return g.src !== 'h'; }).map(group).join('') + enough +
       (have ? fold('have', 'Already in your kitchen', have.items.length + (have.items.length === 1 ? ' thing' : ' things'), group(have), S.listFold.have || mark) : '');
     /* Anything run out? The kitchen's staples, folded by shelf, one tap
        each — and the whole shelf under Settings for the rest. */
@@ -452,7 +479,7 @@
             return '<button class="pw-chip low-pill" data-low="' + esc(k) + '" aria-pressed="' + window.Store.low(k) + '">' + esc(P[k].l) + '</button>';
           }).join('') + '</div></details>';
       }).join('') +
-      '<button class="nut-ask" data-stepgo="pantry">All your staples, under Settings</button></div>', S.listFold.low) : '';
+      '<button class="nut-ask" data-stepgo="pantry">See the whole pantry</button></div>', S.listFold.low) : '';
     if ($('listNext')) $('listNext').innerHTML = '<button class="plan-next plan-back" data-stepgo="plan"><b>Back to the week</b></button>';
   }
   /* The folds remember themselves across redraws (a tick redraws the list). */

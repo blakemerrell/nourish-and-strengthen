@@ -70,7 +70,12 @@
     if (el) el.innerHTML = '';
   }
 
-  function mScanStart() {
+  /* `onGot` is the Pantry's (src/pantry.js): a bag of shopping is scanned one
+     packet after another, so there the lens stays open and each number is
+     handed over as it is read. The same packet is in front of it for a second
+     or two and would be read sixty times, so a number counts once until it
+     has been out of sight for a moment. */
+  function mScanStart(onGot) {
     var root = $('scanRoot');
     if (!root) return;                  // the sheet moved on before we got here
     mScanStop();                        // one lens at a time, never a second over the first
@@ -82,6 +87,13 @@
       '<div class="scan-say" id="scanSay">Hold the barcode across the line</div>' +
       '<button class="ghost scan-x" data-scan="stop">Stop</button>' +
       '</div>';
+    var last = '', lastAt = 0;
+    var hit = function (code) {
+      if (!onGot) { mScanGot(code); return; }
+      var now = Date.now(), again = code === last && now - lastAt < 2500;
+      last = code; lastAt = now;
+      if (!again) onGot(code);
+    };
     var vid = $('scanVid');
     var canvas = document.createElement('canvas');
     var ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -113,12 +125,12 @@
         var found = null;
         if (det) {
           det.detect(canvas).then(function (list) {
-            if (list && list.length) mScanGot(list[0].rawValue);
+            if (list && list.length && mCam && mCam.gen === gen) hit(list[0].rawValue);
           }, function () { det = null; });
         } else {
           try { found = mDecodeFrame(ctx.getImageData(0, 0, w, h).data, w, h); }
           catch (e) { found = null; }
-          if (found) mScanGot(found);
+          if (found) hit(found);
         }
       };
       tick();

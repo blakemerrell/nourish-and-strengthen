@@ -176,12 +176,12 @@ module.exports = {
     const filterWords = () => p.evaluate(() =>
       [...document.querySelectorAll('#pantrySel option')].map((o) => o.textContent));
     t.ok('the filter talks about your staples until you change your shelf',
-      (await filterWords()).join('|') === 'Everything|Just my staples|Needs a shop',
+      (await filterWords()).join('|') === 'Everything|Just my staples|I can cook it now|Needs a shop',
       (await filterWords()).join(' | '));
     await p.evaluate(() => window.Store.setPantry('cottage_cheese', false));
     await p.waitForTimeout(400);
     t.ok('and about your shelf once you have one',
-      (await filterWords()).join('|') === "Everything|Only what's on my shelf|Needs a shop",
+      (await filterWords()).join('|') === "Everything|Only what's on my shelf|I can cook it now|Needs a shop",
       (await filterWords()).join(' | '));
     await p.evaluate(() => window.Store.resetPantry());
     await p.waitForTimeout(400);

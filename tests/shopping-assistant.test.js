@@ -108,14 +108,15 @@ module.exports = {
         fillW: fill ? parseFloat(fill.style.width) : 0,
       };
     });
-    t.ok('checking items moves them into an open In cart drawer and advances progress bar',
-      cart.hasBox && cart.open && cart.count === 2 && /2 in cart/.test(cart.progText) && cart.fillW > 0, JSON.stringify(cart));
+    t.ok('checking items moves them into an open Bought drawer and advances progress bar',
+      cart.hasBox && cart.open && cart.count === 2 && /2 bought/.test(cart.progText) && cart.fillW > 0, JSON.stringify(cart));
 
     await p.click('#listBody [data-uncheckall="1"]');
     await p.waitForTimeout(150);
     t.ok('Uncheck all restores all ticked items back to active aisles',
       await p.evaluate(() => !document.querySelector('#listBody .list-cart-box') &&
-        document.querySelectorAll('#listBody input[data-check]:checked').length === 0));
+        // a food already in the kitchen is ticked because it is there, and stays so
+        document.querySelectorAll('#listBody input[data-check]:checked:not([data-has])').length === 0));
 
     /* 4. Keep awake & Share list */
     await p.evaluate(() => {

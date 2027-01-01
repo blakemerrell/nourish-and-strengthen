@@ -52,6 +52,7 @@
   var mMealIs = app.mMealIs;
   var mOpenPicker = app.mOpenPicker;
   var mDaySlots = app.mDaySlots;
+  var mSetSkip = app.mSetSkip;
   var mSkipped = app.mSkipped;
   var mSlotsForRecipe = app.mSlotsForRecipe;
   var mToast = app.mToast;
@@ -123,6 +124,7 @@
   }
   function putOn(r, key, x, servings) {
     var k = mealFor(r), wk = wkId();
+    yes(key, r.id);
     if (k === 'd') { window.Store.addToDay(r.id, key, x || pwX(r, pwAnswers().ppl), false, asDinner(r)); return; }
     window.Store.setOwn(wk, key, k, ownOn(wk, key, k).concat({ id: r.id, x: servings || 1 }));
   }
@@ -260,6 +262,7 @@
     if (!d) { mToast('Every day has a ' + one(k) + '. Tap a day to change it.'); return; }
     var was = snap(wk, k, [d]);
     S.wkAim = null;
+    yes(d, r.id);
     if (k === 'd') window.Store.addToDay(r.id, d, pwX(r, pwAnswers().ppl), false, asDinner(r));
     else window.Store.setOwn(wk, d, k, ownOn(wk, d, k).concat({ id: r.id, x: 1 }));
     redraw();
@@ -273,6 +276,7 @@
     S.wkHand = null;
     if (!H || to === H.day) { redraw(); return; }
     var k = H.k, wk = H.wk, was = snap(wk, k, [H.day, to]), r = LIVE.BY_ID[H.id];
+    yes(to, H.id);
     St.batch(function () {
       if (k === 'd') {
         var e = St.dayOf(wk, H.day).filter(function (x) { return sameId(x.id, H.id); })[0];
@@ -420,6 +424,7 @@
      yours, or a dinner that is only yours. */
   function picked(r, A) {
     var wk = wkId(), St = window.Store, k = A.k, was = snap(wk, k, [A.day]), cur = ownOn(wk, A.day, k), nu = { id: r.id, x: 1 }, sh;
+    yes(A.day, r.id);
     if (A.mode === 'me') {
       St.setOwn(wk, A.day, 'd', [nu]);
       sh = sharedOn(wk, A.day, 'd').filter(planIsDinner)[0];
@@ -465,13 +470,34 @@
     first = h ? by(h).filter(function (s) { return s.t !== h; }) : [];
     return first.concat(mSlotsForRecipe(r, slots).filter(function (s) { return first.indexOf(s) < 0; }));
   }
+  /* A dish of the week's you took off the day yourself. Blake, 2027-01-01:
+     "Tried to remove item from breakfast and it didn't go away." Its dots had
+     put it on the day, Remove had taken it off, and the meal, empty again,
+     showed what the week had for it: the same oats. So a no is kept, beside
+     the meals you skipped that day ('w:' and the dish, mSetSkip), where it
+     reaches your other phone and Undo as a skip does. It is Eat's alone: the
+     week and its shopping stand, and a shared dinner is still everybody
+     else's. Called after the dish has gone, whichever button took it; one
+     only moved to another meal is still on the day and is no such thing. */
+  function mWeekNo(k, id) { return mSkipped(k, 'w:' + id); }
+  function mWeekOff(k, id) {
+    var day = mDay(k);
+    if (mWeekNo(k, id) || !mWeekHas(k).some(function (w) { return sameId(w.id, id); })) return;
+    if (Object.keys(day).some(function (sk) { return (day[sk] || []).some(function (it) { return sameId(it.id, id); }); })) return;
+    mSetSkip(k, 'w:' + id, true);
+  }
+  // put on that day of the week again, by hand, it is a yes again
+  function yes(key, id) {
+    var k = dayKey(calDate(key));
+    if (mWeekNo(k, id)) mSetSkip(k, 'w:' + id, false);
+  }
   /* The meals still empty on that day, and what the week has for each, at the
      portion that fits: {slot: [{id, x, m}]}. A meal with anything on it has
-     been answered, and so has one you skipped. */
+     been answered, and so has one you skipped, or a dish you took off. */
   function mWeekSlots(k) {
     var out = {}, day = mDay(k), slots;
     var on = mWeekHas(k).filter(function (w) {
-      return LIVE.BY_ID[w.id].macro && !Object.keys(day).some(function (sk) { return (day[sk] || []).some(function (it) { return sameId(it.id, w.id); }); });
+      return LIVE.BY_ID[w.id].macro && !mWeekNo(k, w.id) && !Object.keys(day).some(function (sk) { return (day[sk] || []).some(function (it) { return sameId(it.id, w.id); }); });
     });
     if (!on.length) return out;
     slots = mDaySlots(k);
@@ -522,5 +548,5 @@
 
   return { planIsDinner: planIsDinner, mealFor: mealFor, rowsOn: rowsOn, asDinner: asDinner, putOn: putOn, isOn: isOn, takeOff: takeOff, ownBuys: ownBuys,
     tabsHTML: tabsHTML, gridHTML: gridHTML, trayHTML: trayHTML, ownSheetHTML: ownSheetHTML, meRows: meRows, act: act, picked: picked,
-    mWeekHas: mWeekHas, mWeekSlotsFor: mWeekSlotsFor, mWeekSlots: mWeekSlots, mWeekPlace: mWeekPlace };
+    mWeekHas: mWeekHas, mWeekSlotsFor: mWeekSlotsFor, mWeekSlots: mWeekSlots, mWeekPlace: mWeekPlace, mWeekNo: mWeekNo, mWeekOff: mWeekOff, yes: yes };
 };

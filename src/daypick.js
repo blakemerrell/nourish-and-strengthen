@@ -78,6 +78,7 @@
   var mTlOn = app.mTlOn;
   var mTlSaid = app.mTlSaid;
   var mTlSnap = app.mTlSnap;
+  var mWeekOff = app.mWeekOff;
   var mTlUsualMeal = app.mTlUsualMeal;
   var mTlWhen = app.mTlWhen;
   var mTryAgain = app.mTryAgain;
@@ -610,6 +611,7 @@
       if (was.at !== undefined) p.at = was.at;
       day[sk].splice(sw.i, 1, p);
     });
+    mWeekOff(k, sw.id);
     if (d.from === 'day') {
       S.tlOpen = k + '|' + sk; S.mAmt = k + '|' + sk + ':' + sw.i;
       renderMacros(); close();

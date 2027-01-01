@@ -55,7 +55,8 @@ or take it off. *Plan by budget, time or protein* asks a few questions first.
 Dinner is the household's. Breakfast, lunch and snacks are each person's own, and so is a
 dinner marked *Just me*; the one shopping list buys for everybody. Nothing of it is written
 on your day in Eat until you say you ate it: a meal still empty shows what the week has for
-it, faded, and a tap logs it.
+it, faded and sized to what the meal has left, and a tap logs it. Its dots change or remove it;
+removed, it stays off that day in Eat, and the week and its shopping list are as they were.
 
 Move between weeks with the arrows or a swipe, or see the month. Each week has its own
 shopping list. *Cook this again* puts a past week, or one saved as a template, on the empty

@@ -48,6 +48,7 @@
   var mTlEat = app.mTlEat;
   var mTlOn = app.mTlOn;
   var mTlSnap = app.mTlSnap;
+  var mWeekOff = app.mWeekOff;
   var mTlSaid = app.mTlSaid;
   var mViewKey = app.mViewKey;
   var mXFromDial = app.mXFromDial;
@@ -204,7 +205,9 @@
     if (act === 'rm' || act === 'inst') {
       u = mTlSnap(k, [sk]);
       var out = act === 'rm' ? i : Number(bits[2]);
+      var gone = (mDay(k)[sk] || [])[out];
       mEditDay(k, function (day) { (day[sk] || []).splice(out, 1); });
+      if (gone) mWeekOff(k, gone.id);             // or your week would show it again (src/weekmeals.js)
       S.mAmt = ''; mFeShut();
       if (where === 'day') S.tlOpen = k + '|' + sk;
       redraw();

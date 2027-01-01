@@ -2,7 +2,8 @@
  * day log's window (mPruneWindow): finished (MDONE, mDoneAt, mSetDone),
  * trained, as it happened, and the one row and word Today says about it
  * (MTRAINED, mTrainedAt, mTrainedSaid, mSetTrained, mTrainRow, mTrainWord,
- * mStrengthOn), meals you are not eating (MSKIP, mSkipped, mSetSkip) and
+ * mStrengthOn), meals you are not eating and dishes of the week's you took
+ * off (MSKIP, mSkipped, mSetSkip; mWeekOff in src/weekmeals.js) and
  * ones you are having on that day only (MEXTRA, mExtras, mSetExtra), a
  * morning card sent away (MHUSH, mHushed, mSetHush), and where a meal's
  * miss went (MSEND, mSendOf, mSetSend). The longer account is with the

@@ -1892,7 +1892,7 @@
       var lo = ad.dataset.lo === '1';
       if (A.k !== 'd' || A.mode === 'me') WEEKMEALS.picked(r, A);
       else if (A.mode === 'swap') planSwapTo(A.old, A.day, r);
-      else window.Store.addToDay(r.id, A.day, lo ? 1 : pwX(r, pwAnswers().ppl), lo, WEEKMEALS.asDinner(r));
+      else { WEEKMEALS.yes(A.day, r.id); window.Store.addToDay(r.id, A.day, lo ? 1 : pwX(r, pwAnswers().ppl), lo, WEEKMEALS.asDinner(r)); }
       S.wkAim = null;
       close();
       if (S.view === 'plan') renderPlan();
@@ -3187,7 +3187,7 @@
     renderModal: renderModal, secArt: secArt, timeMins: timeMins
   });
   /* The week by meal: src/weekmeals.js, handed what it reads of the app's. */
-  var WEEKMEALS = window.HiveParts.weekmeals({
+  var WEEKMEALS = window.HiveParts.weekmeals({ mSetSkip: mSetSkip,
     S: S, LIVE: LIVE, LOVED: LOVED, CAL_DAYS: CAL_DAYS, addOpen: addOpen, calDate: calDate, calIsToday: calIsToday, calPastDay: calPastDay, close: close,
     dayKey: dayKey, fmtNum: fmtNum, goView: goView, keepingFocus: keepingFocus, keyDate: keyDate, mDay: mDay, mEditDay: mEditDay, mLatestKey: mLatestKey,
     mMealFitX: mMealFitX, mMealIs: mMealIs, mOpenPicker: mOpenPicker, mDaySlots: mDaySlots, mSkipped: mSkipped, mSlotsForRecipe: mSlotsForRecipe,
@@ -3197,6 +3197,8 @@
   function mWeekHas(k) { return WEEKMEALS.mWeekHas(k); }
   function mWeekSlotsFor(w, slots) { return WEEKMEALS.mWeekSlotsFor(w, slots); }
   function mWeekSlots(k) { return WEEKMEALS.mWeekSlots(k); }
+  function mWeekNo(k, id) { return WEEKMEALS.mWeekNo(k, id); }
+  function mWeekOff(k, id) { return WEEKMEALS.mWeekOff(k, id); }
   function mWeekPlace(k, sk, eaten) { return WEEKMEALS.mWeekPlace(k, sk, eaten); }
   var MBATCHG = DAYSTORE.MBATCHG;
   var MDAYS = DAYSTORE.MDAYS;
@@ -3209,7 +3211,7 @@
 
   /* src/dayline.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
-  var DAYLINE = window.HiveParts.dayline({ MDAYS: MDAYS, S: S, dayKey: dayKey, keepingFocus: keepingFocus, keyDate: keyDate, mAddsEaten: mAddsEaten, mDay: mDay, mDayOrder: mDayOrder, mMealIs: mMealIs, mCloseDay: mCloseDay, mDoneAt: mDoneAt, mFeHTML: mFeHTML, mFeMarks: mFeMarks, mFeShut: mFeShut, mFillDay: mFillDay, mNowSlot: mNowSlot, mOpenTargets: mOpenTargets, renderModal: renderModal, mEditDay: mEditDay, mTlRedraw: mTlRedraw, mNowMins: mNowMins, mDaySlots: mDaySlots, mReadSlots: mReadSlots, mSetSkip: mSetSkip, mSkipped: mSkipped, mSlotName: mSlotName, mToast: mToast, mViewKey: mViewKey, mWeekPlace: mWeekPlace, mWeekSlots: mWeekSlots, mWriteSlots: mWriteSlots, renderMacros: renderMacros, todayKey: todayKey, LIVE: LIVE });
+  var DAYLINE = window.HiveParts.dayline({ mWeekHas: mWeekHas, MDAYS: MDAYS, S: S, dayKey: dayKey, keepingFocus: keepingFocus, keyDate: keyDate, mAddsEaten: mAddsEaten, mDay: mDay, mDayOrder: mDayOrder, mMealIs: mMealIs, mCloseDay: mCloseDay, mDoneAt: mDoneAt, mFeHTML: mFeHTML, mFeMarks: mFeMarks, mFeShut: mFeShut, mFillDay: mFillDay, mNowSlot: mNowSlot, mOpenTargets: mOpenTargets, renderModal: renderModal, mEditDay: mEditDay, mTlRedraw: mTlRedraw, mNowMins: mNowMins, mDaySlots: mDaySlots, mReadSlots: mReadSlots, mSetSkip: mSetSkip, mSkipped: mSkipped, mSlotName: mSlotName, mToast: mToast, mViewKey: mViewKey, mWeekPlace: mWeekPlace, mWeekSlots: mWeekSlots, mWriteSlots: mWriteSlots, renderMacros: renderMacros, todayKey: todayKey, LIVE: LIVE });
   function mTlOn() { return DAYLINE.mTlOn(); }
   function mTlSet(on) { var r = DAYLINE.mTlSet(on); mPlusSync(); return r; }
   function mTlSettle(day, k) { return DAYLINE.mTlSettle(day, k); }
@@ -3746,7 +3748,7 @@
 
   /* src/foodedit.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
-  var FOODEDIT = window.HiveParts.foodedit({ S: S, keepingFocus: keepingFocus, mBatchStrip: mBatchStrip, mCanFav: mCanFav, mDay: mDay, mDialEst: mDialEst, mDialFromX: mDialFromX, mDialG: mDialG, mDialUnit: mDialUnit, mDoneAt: mDoneAt, mDpSwap: mDpSwap, mEditDay: mEditDay, mIsFav: mIsFav, mItemFluidOz: mItemFluidOz, mOpenPicker: mOpenPicker, mQuickX: mQuickX, mDaySlots: mDaySlots, mReadSlots: mReadSlots, mServeG: mServeG, mSkipped: mSkipped, mTlEat: mTlEat, mTlOn: mTlOn, mTlSaid: mTlSaid, mTlSnap: mTlSnap, mViewKey: mViewKey, mXFromDial: mXFromDial, renderMacros: renderMacros, renderModal: renderModal, todayKey: todayKey, LIVE: LIVE });
+  var FOODEDIT = window.HiveParts.foodedit({ mWeekOff: mWeekOff, S: S, keepingFocus: keepingFocus, mBatchStrip: mBatchStrip, mCanFav: mCanFav, mDay: mDay, mDialEst: mDialEst, mDialFromX: mDialFromX, mDialG: mDialG, mDialUnit: mDialUnit, mDoneAt: mDoneAt, mDpSwap: mDpSwap, mEditDay: mEditDay, mIsFav: mIsFav, mItemFluidOz: mItemFluidOz, mOpenPicker: mOpenPicker, mQuickX: mQuickX, mDaySlots: mDaySlots, mReadSlots: mReadSlots, mServeG: mServeG, mSkipped: mSkipped, mTlEat: mTlEat, mTlOn: mTlOn, mTlSaid: mTlSaid, mTlSnap: mTlSnap, mViewKey: mViewKey, mXFromDial: mXFromDial, renderMacros: renderMacros, renderModal: renderModal, todayKey: todayKey, LIVE: LIVE });
   function mFeHTML(k, sk, i, where) { return FOODEDIT.mFeHTML(k, sk, i, where); }
   function mFeMarks(sk, it) { return FOODEDIT.mFeMarks(sk, it); }
   function mFeLead(r) { return FOODEDIT.mFeLead(r); }
@@ -3925,7 +3927,7 @@
 
   /* src/daypick.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
-  var DAYPICK = window.HiveParts.daypick({ MDAYS: MDAYS, S: S, amtOf: amtOf, close: close, dayKey: dayKey, idOf: idOf, kcalOf: kcalOf, keepingFocus: keepingFocus, keyDate: keyDate, mAddsEaten: mAddsEaten, mComboFor: mComboFor, mComboGap: mComboGap, mCopyItems: mCopyItems, mDay: mDay, mDayTargets: mDayTargets, mEditDay: mEditDay, mFavStapleList: mFavStapleList, mFeHTML: mFeHTML, mFeLead: mFeLead, mFeMarks: mFeMarks, mFeShut: mFeShut, mIsFav: mIsFav, mLongDate: mLongDate, mMealFitX: mMealFitX, mMealModel: mMealModel, mMealPool: mMealPool, mMealRecipe: mMealRecipe, mNever: mNever, mNowSlot: mNowSlot, mOneOf: mOneOf, mRank: mRank, mDayOrder: mDayOrder, mDaySlots: mDaySlots, mShelfKey: mShelfKey, mSkipped: mSkipped, mSlotSecs: mSlotSecs, mSlotW: mSlotW, mTidyX: mTidyX, mTlBack: mTlBack, mTlGone: mTlGone, mTlMissed: mTlMissed, mTlOn: mTlOn, mTlSaid: mTlSaid, mTlSnap: mTlSnap, mTlUsualMeal: mTlUsualMeal, mTlWhen: mTlWhen, mTryAgain: mTryAgain, mUsualOf: mUsualOf, mViewKey: mViewKey, mWideOpen: mWideOpen, mpHomeBodyHTML: mpHomeBodyHTML, mpIcon: mpIcon, mpKnownIds: mpKnownIds, mpLastXs: mpLastXs, mpSavedMeals: mpSavedMeals, mpSpotsHTML: mpSpotsHTML, renderMacros: renderMacros, renderModal: renderModal, todayKey: todayKey, LIVE: LIVE });
+  var DAYPICK = window.HiveParts.daypick({ mWeekOff: mWeekOff, MDAYS: MDAYS, S: S, amtOf: amtOf, close: close, dayKey: dayKey, idOf: idOf, kcalOf: kcalOf, keepingFocus: keepingFocus, keyDate: keyDate, mAddsEaten: mAddsEaten, mComboFor: mComboFor, mComboGap: mComboGap, mCopyItems: mCopyItems, mDay: mDay, mDayTargets: mDayTargets, mEditDay: mEditDay, mFavStapleList: mFavStapleList, mFeHTML: mFeHTML, mFeLead: mFeLead, mFeMarks: mFeMarks, mFeShut: mFeShut, mIsFav: mIsFav, mLongDate: mLongDate, mMealFitX: mMealFitX, mMealModel: mMealModel, mMealPool: mMealPool, mMealRecipe: mMealRecipe, mNever: mNever, mNowSlot: mNowSlot, mOneOf: mOneOf, mRank: mRank, mDayOrder: mDayOrder, mDaySlots: mDaySlots, mShelfKey: mShelfKey, mSkipped: mSkipped, mSlotSecs: mSlotSecs, mSlotW: mSlotW, mTidyX: mTidyX, mTlBack: mTlBack, mTlGone: mTlGone, mTlMissed: mTlMissed, mTlOn: mTlOn, mTlSaid: mTlSaid, mTlSnap: mTlSnap, mTlUsualMeal: mTlUsualMeal, mTlWhen: mTlWhen, mTryAgain: mTryAgain, mUsualOf: mUsualOf, mViewKey: mViewKey, mWideOpen: mWideOpen, mpHomeBodyHTML: mpHomeBodyHTML, mpIcon: mpIcon, mpKnownIds: mpKnownIds, mpLastXs: mpLastXs, mpSavedMeals: mpSavedMeals, mpSpotsHTML: mpSpotsHTML, renderMacros: renderMacros, renderModal: renderModal, todayKey: todayKey, LIVE: LIVE });
   function mDpUp() { return DAYPICK.mDpUp(); }
   function mDpRow(r, x) { return DAYPICK.mDpRow(r, x); }
   function mDpX(r) { return DAYPICK.mDpX(r); }
@@ -4117,7 +4119,7 @@
 
   /* src/fillday.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
-  var FILLDAY = window.HiveParts.fillday({ MDAYS: MDAYS, dayKey: dayKey, fmtNum: fmtNum, keyDate: keyDate, mBalanceDay: mBalanceDay, mDayTargets: mDayTargets, mEditDay: mEditDay, mExtOk: mExtOk, mFillRoom: mFillRoom, mNever: mNever, mRank: mRank, mDaySlots: mDaySlots, mSideUp: mSideUp, mSkipped: mSkipped, mSlotClosed: mSlotClosed, mSlotSecs: mSlotSecs, mSlotSpokenFor: mSlotSpokenFor, mTopUp: mTopUp, mViewKey: mViewKey, mWeekHas: mWeekHas, mWeekSlotsFor: mWeekSlotsFor, renderMacros: renderMacros, LIVE: LIVE });
+  var FILLDAY = window.HiveParts.fillday({ mWeekNo: mWeekNo, MDAYS: MDAYS, dayKey: dayKey, fmtNum: fmtNum, keyDate: keyDate, mBalanceDay: mBalanceDay, mDayTargets: mDayTargets, mEditDay: mEditDay, mExtOk: mExtOk, mFillRoom: mFillRoom, mNever: mNever, mRank: mRank, mDaySlots: mDaySlots, mSideUp: mSideUp, mSkipped: mSkipped, mSlotClosed: mSlotClosed, mSlotSecs: mSlotSecs, mSlotSpokenFor: mSlotSpokenFor, mTopUp: mTopUp, mViewKey: mViewKey, mWeekHas: mWeekHas, mWeekSlotsFor: mWeekSlotsFor, renderMacros: renderMacros, LIVE: LIVE });
   function mOnDay(day, id) { return FILLDAY.mOnDay(day, id); }
   function mNearIds(k) { return FILLDAY.mNearIds(k); }
   function mCookScale(x, servN) { return FILLDAY.mCookScale(x, servN); }
@@ -4167,7 +4169,7 @@
   /* src/pool.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
   var M_ALL_SECS = null;
-  var POOL = window.HiveParts.pool({ MTRY_WIDE: MTRY_WIDE, M_WDAYS: M_WDAYS, S: S, dayKey: dayKey, kcalOf: kcalOf, keepingFocus: keepingFocus, keyDate: keyDate, mDay: mDay, mDayTargets: mDayTargets, mDoneAt: mDoneAt, mEarliestKey: mEarliestKey, mEditDay: mEditDay, mLatestKey: mLatestKey, mNearIds: mNearIds, mNever: mNever, mOnDay: mOnDay, mRank: mRank, mReadProfileRaw: mReadProfileRaw, mDaySlots: mDaySlots, mSlotSecs: mSlotSecs, mTotals: mTotals, mVerdict: mVerdict, mViewKey: mViewKey, renderMacros: renderMacros, todayKey: todayKey, LIVE: LIVE });
+  var POOL = window.HiveParts.pool({ mWeekOff: mWeekOff, MTRY_WIDE: MTRY_WIDE, M_WDAYS: M_WDAYS, S: S, dayKey: dayKey, kcalOf: kcalOf, keepingFocus: keepingFocus, keyDate: keyDate, mDay: mDay, mDayTargets: mDayTargets, mDoneAt: mDoneAt, mEarliestKey: mEarliestKey, mEditDay: mEditDay, mLatestKey: mLatestKey, mNearIds: mNearIds, mNever: mNever, mOnDay: mOnDay, mRank: mRank, mReadProfileRaw: mReadProfileRaw, mDaySlots: mDaySlots, mSlotSecs: mSlotSecs, mTotals: mTotals, mVerdict: mVerdict, mViewKey: mViewKey, renderMacros: renderMacros, todayKey: todayKey, LIVE: LIVE });
   function mExtOk() { return POOL.mExtOk(); }
   function mMealPool(slot, wide) { return POOL.mMealPool(slot, wide); }
   function mWideOpen(sk) { return POOL.mWideOpen(sk); }
@@ -7127,6 +7129,7 @@
             Array.prototype.splice.apply(earr, [eidx, 1].concat(newItems));
           });
           if (exSnap) {
+            mWeekOff(evk, exItem.id);              // its foods stand in for it, and go without it coming back
             S.mLastExplode = { k: evk, sk: esk, snap: exSnap };
             mToast((mTlOn() ? 'Split ' : 'Exploded ') + esc(exRec.name) + ' into ' + newItems.length + ' foods.', '1', 'data-mexplodeundo');
           }
@@ -7267,10 +7270,11 @@
         S.mMenu = '';
         // the plates after it move up a place, so no line is left open on the wrong one
         S.mAmt = '';
-        var dp = del.dataset.mdel.split(':');
+        var dp = del.dataset.mdel.split(':'), dgone = (mDay(mViewKey())[dp[0]] || [])[Number(dp[1])];
         mEditDay(mViewKey(), function (day) {
           (day[dp[0]] || []).splice(Number(dp[1]), 1);
         });
+        if (dgone) mWeekOff(mViewKey(), dgone.id);
         mpForget(dp[0], Number(dp[1]));
         var dwas = mRefitMeal(mViewKey(), dp[0]);
         if (S.macroPick && S.macroPick.slot === dp[0]) S.mMarks = { k: mViewKey(), sk: dp[0], was: dwas, fresh: {}, snap: null };
@@ -9352,6 +9356,7 @@
         var pat = mpPlateAt(pk, psk, pid);
         if (held !== undefined && pat >= 0) {
           mEditDay(pk, function (day) { (day[psk] || []).splice(pat, 1); });
+          mWeekOff(pk, pid);
           mpForget(psk, pat);
           delete S.mpBasket[pid];
           S.mMarks = { k: pk, sk: psk, was: mRefitMeal(pk, psk), fresh: {}, snap: null };
@@ -9367,6 +9372,7 @@
             } else { list.push(plate); at2 = list.length - 1; }
           });
           swappedFrom = !!swap;
+          if (swap) mWeekOff(pk, swap.id);
           S.mpSwap = null;
           S.mpAt[pid] = at2;
           S.mpBasket[pid] = px;

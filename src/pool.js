@@ -37,6 +37,7 @@
   var mTotals = app.mTotals;
   var mVerdict = app.mVerdict;
   var mViewKey = app.mViewKey;
+  var mWeekOff = app.mWeekOff;
   var renderMacros = app.renderMacros;
   var todayKey = app.todayKey;
   var LIVE = app.LIVE;
@@ -213,7 +214,7 @@
     slots.list.forEach(function (sl) { if (sl.k === sk) srec = sl; });
     if (!srec) return;
     var pins = (srec.pins || []).map(function (pn) { return pn.id; });
-    var cursorKey = k + ':' + sk;
+    var cursorKey = k + ':' + sk, out = [];
 
     mEditDay(k, function (day) {
       var had = (day[sk] || []).length;
@@ -269,7 +270,9 @@
       /* The machine's pick, marked as the machine's: without `by` it read as
          placed by hand, and Fill never sized it again. */
       day[sk].push({ id: pick.r.id, x: pick.x, eaten: 0, by: 'f' });
+      out = dropped;
     });
+    out.forEach(function (id) { mWeekOff(k, id); });       // swapped for another, so your week does not offer it again
     keepingFocus(renderMacros);
   }
 

@@ -33,6 +33,7 @@
   var mTopUp = app.mTopUp;
   var mViewKey = app.mViewKey;
   var mWeekHas = app.mWeekHas;
+  var mWeekNo = app.mWeekNo;
   var mWeekSlotsFor = app.mWeekSlotsFor;
   var renderMacros = app.renderMacros;
   var LIVE = app.LIVE;
@@ -211,6 +212,7 @@
       mWeekHas(mViewKey()).forEach(function (w) {
         var r = LIVE.BY_ID[w.id];
         if (!r || !r.macro) return;                    // no macros, nothing to solve
+        if (mWeekNo(mViewKey(), r.id)) return;         // you took it off this day
         if (mOnDay(day, r.id)) return;                 // already there, by any route
         /* Tried on every meal it could go on, not only the first: with one
            candidate, a Batch Prep container was dropped because lunch had a
@@ -242,7 +244,7 @@
           /* What the neighbouring days have not already used — but only while
              that leaves something to choose from. A meal left empty to avoid a
              repeat is a worse answer than the repeat. */
-          inSec = inSec.filter(function (r) { return (!r.ext || mExtOk()) && !mNever(r.id); });
+          inSec = inSec.filter(function (r) { return (!r.ext || mExtOk()) && !mNever(r.id) && !mWeekNo(mViewKey(), r.id); });
           var fresh = inSec.filter(function (r) { return !near[r.id]; });
           var pool = fresh.length ? fresh : inSec;
           var ranked = mRank(pool, day, targets, s).filter(function (e) { return e.score !== null; });

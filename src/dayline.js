@@ -53,6 +53,7 @@
   var mViewKey = app.mViewKey;
   var mWeekPlace = app.mWeekPlace;
   var mWeekSlots = app.mWeekSlots;
+  var mWeekHas = app.mWeekHas;
   var mWriteSlots = app.mWriteSlots;
   var renderMacros = app.renderMacros;
   var renderModal = app.renderModal;
@@ -336,9 +337,12 @@
       if (g.kind === 'week') {
         /* On your week and not on your day: faded, as planned food is, and
            one tap is "I ate it". On a day to come the tap puts it there, to
-           be changed; so do its dots today. */
-        var wi = week[g.sk], wk = sumOf(wi), what = namesOf(wi), inW = '<i class="tl-dot"></i><span class="tl-hn"><span class="tl-hr"><b class="serif">' + nm + '</b><span class="tl-k num">' + fmt(wk.kcal) + '<small> kcal</small></span></span>' +
-          '<span class="tl-sum">' + what + '</span><span class="tl-wk">On your week</span></span>';
+           be changed; so do its dots today. Its amount is said, as one tap
+           logs it: a jar of oats fitted to the 15 g of carbs left read "87
+           kcal" and nothing about being a quarter of one (Blake's, 2027-01). */
+        var wi = week[g.sk], wk = sumOf(wi), part = function (it) { var a = C.amt(LIVE.BY_ID[it.id], it.x); return [esc(LIVE.BY_ID[it.id].name), esc(a.k || a.g)]; },
+          what = wi.map(function (it) { return part(it).join(', '); }).join('; '), inW = '<i class="tl-dot"></i><span class="tl-hn"><span class="tl-hr"><b class="serif">' + nm + '</b><span class="tl-k num">' + fmt(wk.kcal) + '<small> kcal</small></span></span>' +
+          '<span class="tl-sum">' + wi.map(function (it) { var q = part(it); return q[0] + ' <small class="num">' + q[1] + '</small>'; }).join(', ') + '</span><span class="tl-wk">On your week</span></span>';
         h += '<section class="tl-g tl-plan tl-fromwk' + (after ? ' tl-after' : '') + '"' + pad() + '><div class="tl-gh"><span class="tl-t num">' + clock(g.t) + '</span>' +
           '<button type="button" class="tl-gb" ' + (ahead ? 'data-tlwkopen' : 'data-tlwk') + '="' + sk + '" aria-label="' + nm + ', from your week: ' + what + ', ' + fmt(wk.kcal) + ' calories. Tap ' + (ahead ? 'to put it on this day' : 'when you\u2019ve eaten it') + '">' + inW + '</button>' +
           (ahead ? '' : '<button type="button" class="tl-more" data-tlwkopen="' + sk + '" aria-label="Change ' + nm + '">' + I_DOTS + '</button>') + '</div></section>';
@@ -424,6 +428,8 @@
   function snap(k, sks) {
     var day = mDay(k), u = { k: k, was: {}, skip: {} };
     sks.forEach(function (sk) { u.was[sk] = JSON.stringify(day[sk] || []); u.skip[sk] = mSkipped(k, sk); });
+    // and which of the week's dishes you had taken off (mWeekOff, src/weekmeals.js)
+    mWeekHas(k).forEach(function (w) { u.skip['w:' + w.id] = mSkipped(k, 'w:' + w.id); });
     return u;
   }
   // and put back: the foods and the skips as they stood

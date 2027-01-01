@@ -44,8 +44,9 @@
   var keepingFocus = app.keepingFocus;
   var keyDate = app.keyDate;
   var mAddsEaten = app.mAddsEaten;
-  var mComboFor = app.mComboFor;
-  var mComboGap = app.mComboGap;
+  var mCoach = app.mCoach;
+  var mHasVeg = app.mHasVeg;
+  var mMealIs = app.mMealIs;
   var mCopyItems = app.mCopyItems;
   var mDay = app.mDay;
   var mDayTargets = app.mDayTargets;
@@ -239,10 +240,14 @@
   }
 
   /* ---------------------------------------------------------- what would fit
-     Three, sized to what the meal has left: dishes and foods for an empty
-     meal, and once something is on it the foods that close the gap. One you
-     have taken keeps its place and the others change in theirs, so nothing
-     moves under a thumb; and there are always two left to choose from. */
+     Three, sized to what the meal has left, in the order a coach would build
+     the plate (mCoach, src/coach.js): a dish while the meal is empty, then
+     protein, a vegetable at lunch and dinner, carbs, and fat only when those
+     are there. It was the three foods nearest the gap by numbers, which at
+     breakfast could be salmon, and never once a vegetable: one closes
+     nothing. What the meal still needs is said over them. One you have taken
+     keeps its place and the others change in theirs, so nothing moves under a
+     thumb; and there are always two left to choose from. */
   function fits(k, sk, M) {
     var d = dp(), sig = k + '|' + sk + '|' + JSON.stringify(mDay(k)[sk] || []);
     if (d.fit && d.fit.sig === sig) return d.fit.list;
@@ -256,22 +261,33 @@
       // sized to the gap, and never past two ordinary portions: nobody means to be told to eat 11 ounces of salmon
       pool.push({ id: r.id, x: mTidyX(r, Math.min(x, r.food ? 2 * mOneOf(r) : 2)) });
     };
-    if (want - M.sub.kcal > 60) {
-      var gap = live(M.items).length ? mComboGap(k) : null;
-      if (gap && gap.p + gap.f + gap.c >= 10) (mComboFor(gap, { p: 0, f: 0, c: 0 }, sk) || []).forEach(function (o) { put(o.r, o.x); });
-      if (pool.length < 3) {
-        mRank(mMealPool(slotNow(), mWideOpen(sk)), mDay(k), mDayTargets(k), slotNow()).some(function (e) {
-          if (e.score !== null) put(e.r, mMealFitX(sk, e.r) || e.x);
-          return pool.length >= 4;
-        });
-      }
+    var its = live(M.items), gap = { kcal: want - M.sub.kcal }, T = mDayTargets(k), tot = 0, c;
+    ['p', 'f', 'c'].forEach(function (q) { gap[q] = Math.max(0, (M.aim ? M.aim[q] || 0 : 0) - M.sub[q]); });
+    Object.keys(mDay(k)).forEach(function (s2) { if (Array.isArray(mDay(k)[s2])) tot += sumK(live(mDay(k)[s2])); });
+    var dishes = function (n) {
+      mRank(mMealPool(slotNow(), mWideOpen(sk)), mDay(k), T, slotNow()).some(function (e) {
+        if (pool.length >= n) return true;
+        if (e.score !== null) put(e.r, mMealFitX(sk, e.r) || e.x);
+        return false;
+      });
+    };
+    /* The dish for an empty meal is the best of the six nearest that has its
+       vegetable in it, at the meals that take one, or else the nearest. */
+    if (!its.length && gap.kcal >= 80) {
+      dishes(6);
+      var six = pool, green = /^[ld]$/.test(mMealIs(slotNow())) ? six.filter(function (r) { return mHasVeg(r); }) : [];
+      pool = green.concat(six).slice(0, 1);
+      six.forEach(function (r) { if (pool.indexOf(r) < 0) delete skip[r.id]; });
     }
+    c = mCoach(k, slotNow(), its, gap, kcalOf(T) - tot, function (id) { return !!(skip[id] || taken[id] || plateOf(id) >= 0); });
+    c.list.forEach(function (o) { put(LIVE.BY_ID[o.id], o.x); });
+    if (!c.full && pool.length < 3) dishes(3);
     for (var n = 0; n < Math.max(3, had.length); n++) {
       if (had[n] && taken[had[n].id]) out.push(had[n]);
       else if (pool.length) out.push(pool.shift());
     }
     if (pool.length && out.length - Object.keys(taken).length < 2) out.push(pool.shift());
-    d.fit = { sig: sig, k: k, sk: sk, list: out };
+    d.fit = { sig: sig, k: k, sk: sk, list: out, say: c.say };
     return out;
   }
   function fitHTML(k, sk, M, noPlan, gone) {
@@ -279,7 +295,7 @@
     var nm = esc(M.name);
     if (!live(M.items).length && mSkipped(k, sk)) return '<h3 class="dp-h">' + nm + ' is skipped</h3><p class="dp-say">Add something and it is back.</p>';
     var list = fits(k, sk, M), over = M.sub.kcal - (M.aim.kcal || kcalOf(M.aim)), open = list.some(function (o) { return plateOf(o.id) < 0; });
-    return '<h3 class="dp-h">' + (over > 50 ? nm + ' is ' + fmt(over) + ' kcal over its share' : open ? 'Good for ' + nm : nm + ' is set') + '</h3>' + rows(list);
+    return '<h3 class="dp-h">' + (over > 50 ? nm + ' is ' + fmt(over) + ' kcal over its share' : open ? 'Good for ' + nm : nm + ' is set') + '</h3>' + (over <= 50 && open && dp().fit.say ? '<p class="dp-say">' + esc(dp().fit.say) + '</p>' : '') + rows(list);
   }
 
   /* What you have at this meal, then anything you had lately: pins, habits

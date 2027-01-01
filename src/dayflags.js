@@ -351,5 +351,5 @@
     mStamp('sn', k);
   }
 
-  return { mDoneAt: mDoneAt, mTrainedAt: mTrainedAt, mTrainedSaid: mTrainedSaid, mTrainRow: mTrainRow, mTrainWord: mTrainWord, mStrengthOn: mStrengthOn, mSetTrained: mSetTrained, mSetDone: mSetDone, mSkipped: mSkipped, mHushed: mHushed, mSetHush: mSetHush, mSetSkip: mSetSkip, mSendOf: mSendOf, mSetSend: mSetSend, MDONE: MDONE, MTRAINED: MTRAINED, MSKIP: MSKIP, MEXTRA: MEXTRA, mExtras: mExtras, mSetExtra: mSetExtra, MHUSH: MHUSH, MSEND: MSEND };
+  return { mDoneAt: mDoneAt, mTrainedAt: mTrainedAt, mTrainedSaid: mTrainedSaid, mTrainRow: mTrainRow, mTrainWord: mTrainWord, mSessionsOn: mSessionsOn, mStrengthOn: mStrengthOn, mSetTrained: mSetTrained, mSetDone: mSetDone, mSkipped: mSkipped, mHushed: mHushed, mSetHush: mSetHush, mSetSkip: mSetSkip, mSendOf: mSendOf, mSetSend: mSetSend, MDONE: MDONE, MTRAINED: MTRAINED, MSKIP: MSKIP, MEXTRA: MEXTRA, mExtras: mExtras, mSetExtra: mSetExtra, MHUSH: MHUSH, MSEND: MSEND };
 };

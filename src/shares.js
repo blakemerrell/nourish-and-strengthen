@@ -23,6 +23,9 @@
   var mSlotW = app.mSlotW;
   var mTotals = app.mTotals;
   var mViewKey = app.mViewKey;
+  var mWoMove = app.mWoMove;
+  var mWoOn = app.mWoOn;
+  var mWoPlan = app.mWoPlan;
   var LIVE = app.LIVE;
 
   /* The order a shrinking day gives way in, and what a gram of each costs.
@@ -64,16 +67,16 @@
      to come is owed nought of them — and three meals printing 0/0 is true and
      useless. The pill says so in a word instead. */
   function mMealAsk(sk, targets, slots, adjust) {
-    var plan = mMealShare(sk, targets, slots);
+    var plan = mMealShare(sk, targets, slots), vk = mViewKey(), day = mDay(vk);
     if (!plan) return null;
     var done = mMealDone(sk);
     /* Behind you, so its share is the plain one — see the note on `past`. */
     if (done) {
-      var was = mMealShare(sk, targets, slots, true) || plan;
+      var was = mWoOn(mMealShare(sk, targets, slots, true) || plan, mWoPlan(vk, sk, slots, targets, true));
       return { now: was, plan: was, done: true, spent: {} };
     }
+    plan = mWoOn(plan, mWoPlan(vk, sk, slots, targets));
 
-    var vk = mViewKey(), day = mDay(vk);
     var eaten = mTotals(day).eaten;
     /* Only what FINISHED meals ate comes off the day before it is shared out.
        A plate ticked on a meal still open is that meal's own food: it is
@@ -161,6 +164,12 @@
          day has nothing eaten and is not "spent", it is just beginning. */
       spent[m] = left[m] <= 0 && eaten.kcal > 0;
     });
+    /* And then, with the Timeline on, the carbs moved toward the workout and
+       the fat away from it (mWoMove, src/coach.js). After the split and not
+       in it, so the note on mPlaceLeft still holds: what the meals gain and
+       what they give up come to nothing between them, and every meal's
+       calories are what they were. */
+    now = mWoOn(now, mWoMove(vk, share.w, left)[sk]);
     return { now: now, plan: plan, done: false, spent: spent,
       capped: !!share.capped[sk], unplaced: share.unplaced };
   }

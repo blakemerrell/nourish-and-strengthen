@@ -22,6 +22,9 @@
  *     before it looks at anything else.
  *   - each meal is solved for its own protein, fat and carbs as well as the
  *     day's (`mix`, src/balance.js), in portions somebody would serve.
+ *   - a lunch or a dinner it chose has a vegetable before the amounts are
+ *     worked out, and the meals either side of the day's workout have more of
+ *     its carbs (src/coach.js, step 7d).
  *
  * Only with the Timeline on (mTlOn): the cards keep Fill, Rebalance and Sweep
  * exactly as they were.
@@ -74,8 +77,16 @@
   var mTlSaid = app.mTlSaid;
   var mTlSnap = app.mTlSnap;
   var mTlUsualMeal = app.mTlUsualMeal;
+  var mTlTimes = app.mTlTimes;
   var mTlWhen = app.mTlWhen;
   var mTopUp = app.mTopUp;
+  var mVegFor = app.mVegFor;
+  var mHasVeg = app.mHasVeg;
+  var mWoAt = app.mWoAt;
+  var mWoMove = app.mWoMove;
+  var mWoOn = app.mWoOn;
+  var mWoRow = app.mWoRow;
+  var mWoSide = app.mWoSide;
   var mViewKey = app.mViewKey;
   var mWeekHas = app.mWeekHas;
   var mWeekNo = app.mWeekNo;
@@ -144,7 +155,8 @@
     var pins = (s.pins || []).map(function (p) { return String(p.id); }), rest = live(its).filter(function (it) { return pins.indexOf(String(it.id)) < 0; });
     return rest.length > 0 && rest.every(function (it) { return !it.eaten && !it.l && (it.by === 'f' || it.by === 'w'); });
   }
-  function mayMove(sk, it) { return loose(it) && (it.nu ? !it.as : !!S.pd.size[sk]); }
+  // a vegetable is there for itself: one ordinary helping, and the rest is sized around it
+  function mayMove(sk, it) { return loose(it) && (it.nu ? !it.as && it.why !== 'veg' : !!S.pd.size[sk]); }
 
   /* What each of these meals should come to, and the day with them.
    *
@@ -168,7 +180,7 @@
     Object.keys(day).forEach(function (sk) {
       live(day[sk]).forEach(function (it) { if (ks.indexOf(sk) < 0) add(out, it); else if (!mayMove(sk, it)) add(mine, it); });
     });
-    var budget = Math.max(mine.kcal, TK * (1 - held) - out.kcal), left = {}, W = {}, aim = { p: out.p, f: out.f, c: out.c };
+    var budget = Math.max(mine.kcal, TK * (1 - held) - out.kcal), left = {}, W = {}, aim = { p: out.p, f: out.f, c: out.c }, parts = {}, moved;
     [['p', 4], ['f', 9], ['c', 4]].forEach(function (d) {
       var room = Math.max(0, T[d[0]] * (1 - held) - out[d[0]]);
       left[d[0]] = Math.min(room, budget / d[1]);
@@ -177,9 +189,13 @@
     ks.forEach(function (sk) {
       if (!w[sk]) return;
       var part = w[sk] / sw, kc = kcalOf(left) * part, top = TK * w[sk] / all * MOST, sc = kc > top ? top / kc : 1, o = { p: left.p * part * sc, f: left.f * part * sc, c: left.c * part * sc };
+      parts[sk] = part * sc;
       W[sk] = { k: sk, want: kc * sc, wantP: 0, mix: o };
       ['p', 'f', 'c'].forEach(function (q) { aim[q] += o[q]; });
     });
+    // carbs toward the workout and fat away from it, calories as they were (mWoMove, src/coach.js); `aim` is the day, so it does not change
+    moved = mWoMove(k, parts, left);
+    Object.keys(W).forEach(function (sk) { W[sk].mix = mWoOn(W[sk].mix, moved[sk]); });
     return { by: W, aim: aim, room: function (sk) { return W[sk] ? W[sk].want - sumOf((day[sk] || []).filter(function (it) { return !mayMove(sk, it); })).kcal : 0; } };
   }
 
@@ -237,6 +253,18 @@
     ks.forEach(function (sk) { day[sk] = (day[sk] || []).filter(function (it) { return !(it.nu && it.why); }); });
     ks = ks.filter(function (sk) { return day[sk].some(function (it) { return mayMove(sk, it); }); });
     if (!ks.length) return;
+    /* Vegetables first. Blake: "Make suggestions think like a coach, starting
+       with vegetables." A lunch or dinner the plan chose gets one unless the
+       dish has a helping of them in it. Before the amounts, so the dish and
+       anything beside it are sized to what the vegetable leaves. Not beside
+       what you usually have, or yesterday's: those come as they were. */
+    slotsOf(S.pd.k).forEach(function (s) {
+      var its = day[s.k] || [], v;
+      if (ks.indexOf(s.k) < 0 || !/^[ld]$/.test(mMealIs(s)) || live(its).some(mHasVeg)) return;
+      if (!its.some(function (it) { return it.nu && (it.by === 'f' || it.by === 'w'); })) return;
+      v = mVegFor(day, s, near);
+      if (v) put(day, s.k, v.id, v.x, { by: 'f', why: 'veg' });
+    });
     Object.keys(day).forEach(function (sk) {
       if (ks.indexOf(sk) < 0) day[sk].forEach(function (it) { if (!it.l) { it.l = 1; held.push(it); } });
     });
@@ -245,7 +273,8 @@
        beef and tortillas beside it: sizing is what it says it is. */
     var may = function (r, slot, why) {
       var its = day[slot.k] || [];
-      return its.some(function (it) { return it.nu && !it.as && !it.why; }) && !its.some(function (it) { return it.why && it.i === undefined; }) && beside(r, slot, why);
+      return its.some(function (it) { return it.nu && !it.as && !it.why; }) && !its.some(function (it) { return it.why && it.why !== 'veg' && it.i === undefined; }) &&
+        !(why === 'fib' && its.some(function (it) { return it.why === 'veg'; })) && beside(r, slot, why);
     };
     var go = function () {
       free = [];
@@ -327,7 +356,7 @@
   function offBy(st) {
     var o = { p: 0, f: 0, c: 0 }, adds = 0;
     Object.keys(st.day).forEach(function (sk) {
-      live(st.day[sk]).forEach(function (it) { var m = macOf(it); o.p += (m.p || 0) * it.x; o.f += (m.f || 0) * it.x; o.c += (m.c || 0) * it.x; if (it.why) adds++; });
+      live(st.day[sk]).forEach(function (it) { var m = macOf(it); o.p += (m.p || 0) * it.x; o.f += (m.f || 0) * it.x; o.c += (m.c || 0) * it.x; if (it.why && it.why !== 'veg') adds++; });
     });
     if (!st.aim) return 0;
     var far = function (a, b) { return 4 * Math.abs(a.p - b.p) + 9 * Math.abs(a.f - b.f) + 4 * Math.abs(a.c - b.c); }, mix = 0;
@@ -392,7 +421,7 @@
      were looking at. */
   function now() {
     var z = S.pd, k = z.k;
-    var sig = JSON.stringify([mDay(k), mDayTargets(k), mWeekHas(k), slotsOf(k).map(function (s) { return [s, mSkipped(k, s.k)]; })]);
+    var sig = JSON.stringify([mDay(k), mDayTargets(k), mWoAt(k), mWeekHas(k), slotsOf(k).map(function (s) { return [s, mSkipped(k, s.k)]; })]);
     if (z.sig !== sig) { z.sig = sig; z.by = {}; }
     return z.by[z.from] || (z.by[z.from] = draft(z.from));
   }
@@ -482,7 +511,7 @@
     if (z.from === 'mine' && (put || appPicked(s, mine))) btn = '<button type="button" class="pd-b" data-pdre="' + sk + '" aria-label="Replan ' + nm + '">Replan</button>';
     else if (!put && mine.some(loose)) btn = '<button type="button" class="pd-b" data-pdsize="' + sk + '" aria-label="' + (z.size[s.k] ? 'Keep ' + nm + ' as it was' : 'Size ' + nm + ' to fit') + '">' + (z.size[s.k] ? 'Keep as it was' : 'Size to fit') + '</button>';
     if (!put && mine.length) note = !z.size[s.k] ? 'Already planned, so it stays.' : its.some(function (it) { return it.nu || it.x !== it.was; }) ? 'Your plan, sized to what\u2019s left.' : 'Your plan. These amounts are already the closest fit.';
-    return '<section class="pd-m"><div class="pd-h"><span class="pd-w"><b class="serif">' + nm + '</b><small class="num">' + mTlWhen(k, s.k) + ' \u00b7 ' + fmt(sum.kcal) + ' kcal \u00b7 ' + fmt(sum.p) + ' g protein</small></span>' + btn + '</div>' +
+    return '<section class="pd-m"><div class="pd-h"><span class="pd-w"><b class="serif">' + nm + '</b><small class="num">' + mTlWhen(k, s.k) + ' \u00b7 ' + fmt(sum.kcal) + ' kcal \u00b7 ' + fmt(sum.p) + ' g protein' + (mWoSide(k, s.k) ? ' \u00b7 <span class="pd-c">' + fmt(sum.c) + ' g carbs</span>' : '') + '</small></span>' + btn + '</div>' +
       its.map(function (it) {
         var r = LIVE.BY_ID[it.id], a = amtOf(r, it.x), why = it.eaten ? 'eaten' : it.nu && it.why ? WHY[it.why] : '';
         return '<div class="pd-f"><span>' + esc(r.name) + (why ? ' <small>' + why + '</small>' : '') + '</span><span class="num">' + esc(a.k || a.g) + (a.k && a.g ? '<small>' + esc(a.g) + '</small>' : '') + '</span></div>';
@@ -494,7 +523,14 @@
     var all = [], open = openMeals(k, mDay(k)).length, own = sizable(k, mDay(k)), tot, title = titleOf(k, began), n = changed(st).length;
     Object.keys(st.day).forEach(function (sk) { all = all.concat(live(st.day[sk])); });
     tot = sumOf(all);
-    var rows = slotsOf(k).map(function (s) { return mealHTML(k, s, st); }).join('');
+    /* The workout, among the meals at its own time. Under the last of them
+       when it is later than them all, and not alone with nothing to plan. */
+    var wo = mWoAt(k), at = mTlTimes(k), rows = slotsOf(k).map(function (s) {
+      var h = mealHTML(k, s, st);
+      if (h && wo !== null && at[s.k] >= wo) { h = mWoRow(k) + h; wo = null; }
+      return h;
+    }).join('');
+    if (rows && wo !== null) rows += mWoRow(k);
     return '<div class="scrim no-print dp-scrim" data-close="1"><div class="sheet pd-sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '" tabindex="-1">' +
       '<div class="dp-top"><i class="dp-grab" aria-hidden="true"></i><div class="pd-t"><b class="serif">' + esc(title) + '</b><small>' + (began && k === todayKey() ? 'What you\u2019ve eaten stays as it is' : esc(mLongDate(k))) + '</small></div>' +
         '<div class="dp-gs" role="group" aria-label="The day with this plan">' + mDpGauges({ items: all, sub: tot, aim: T }, false, k < todayKey()) + '</div>' +

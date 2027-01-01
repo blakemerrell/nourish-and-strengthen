@@ -14466,6 +14466,40 @@
       return ix().list.filter(function (wo) { return (wo.dk || dayKey(new Date(wo.st))) === k; })
         .map(function (wo) { return { n: wo.n || 'Workout', st: wo.st, en: wo.en || 0, sets: setsOf(wo) }; });
     },
+    /* When you usually start, in minutes after midnight, for the workout on
+       Nourish's line (src/coach.js): the middle one of the last workouts on
+       that weekday (0 is Monday) once there are three in ten weeks, or of
+       your last nine whatever the day. The middle and not the average: one
+       session at six in the morning is not a reason to say half past two. A
+       start at noon to the second is one the app made up for a day filled in
+       later, and says nothing. null with none to go by. Kept on the index,
+       which is built again when a workout changes: the line asks often. */
+    usualStart: function (wd) {
+      var x = ix(), at = x.startAt || (x.startAt = {});
+      if (at[wd] !== undefined) return at[wd];
+      var from = Date.now() - 70 * DAY_MS, own = [], all = [];
+      x.list.forEach(function (wo) {
+        var d = new Date(wo.st), noon = new Date(wo.st);
+        noon.setHours(12, 0, 0, 0);
+        if (wo.st === noon.getTime()) return;
+        all.push(d.getHours() * 60 + d.getMinutes());
+        if (wo.st > from && (d.getDay() + 6) % 7 === wd) own.push(all[all.length - 1]);
+      });
+      var l = (own.length >= 3 ? own : all.slice(-9)).sort(function (a, b) { return a - b; });
+      return (at[wd] = l.length ? Math.round(l[Math.floor((l.length - 1) / 2)] / 5) * 5 : null);
+    },
+    /* The workout going on now, by name and start, or null. */
+    lifting: function () { return LIVE ? { n: LIVE.n || 'Workout', st: LIVE.st } : null; },
+    /* The block's next session, without the rest of what Today is given:
+       its name, its minutes, and in how many days it is due (null when no
+       days are picked that fit the block). null with none, or an easy one. */
+    nextUp: function () {
+      var ms = active(), nx = ms && nextSlot(ms);
+      if (!ms || !nx || isEz(ms, nx.d)) return null;
+      var day = ms.days[nx.d];
+      return { n: dayName(day) || 'Workout', due: dueIn(ms, nx),
+        mins: day && day.s && day.s.length ? Math.round(estDay(day.cc ? day : { s: day.s }) / 5) * 5 : 0 };
+    },
     /* A day's lifting in numbers, for Nourish's workout tile and its day
        card (Blake, 2026-10-30: "Workout lifting day I feel should show some
        interesting stats from my workout today"). The last workout saved on

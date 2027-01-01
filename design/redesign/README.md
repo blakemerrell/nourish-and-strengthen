@@ -100,6 +100,14 @@ Mockup he tried and approved: https://claude.ai/artifact/BKpwk8tjSRQJDn1RxW8WFL
   around each food; here that is Balance, and it is asked for.
 - **Plan / Replan** is the one name for the app choosing food (it was Fill,
   Autofill and Try another).
+- **The workout is on the line and carbs move around it** ("Put your workout on
+  the timeline and move carbs around it. Sounds good"). Meals keep their
+  calories and the day keeps its totals; only carbs and fat trade places.
+  *Not lifting today* makes it a rest day, by the rule the app already had for
+  a workout missed, which the mockup did not show.
+- **Suggestions think like a coach** ("starting with vegetables. Good. I like
+  that"): protein, a vegetable, carbs, then fat, and one vegetable on a lunch
+  or dinner the app plans.
 
 ## The plan, in order
 
@@ -173,7 +181,7 @@ Split ownership by file so agents work in parallel without merge collisions:
 | 8c Cook › Week: a meal at a time, placed by hand or planned from the lists, and your own beside what is shared | Done | Claude | #250 |
 | 8d Eat: a meal is at the time its name says, and one more or one fewer just for a day | Done | Claude | #250 |
 | 7c Plan screen: looked over before it goes on the day, with Replan, size to fit, rebalance and clear | Done | Claude | #252 |
-| 7d Coach: vegetables first, carbs around the workout, workout on the line | After 7c | Claude | |
+| 7d Coach: vegetables first, carbs around the workout, workout on the line | In review | Claude | |
 | 7e Yesterday, tomorrow and a first day | After 7d | Claude | |
 
 ## Decisions from Blake, 2026-11-20 (these override the 2026-11-19 list where they differ)

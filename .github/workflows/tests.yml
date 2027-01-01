@@ -78,7 +78,12 @@ jobs:
     # not support chromium on ubuntu26.04-x64"), so every run failed before a
     # test began. Move it on with Playwright, not before.
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Was 30, and the suite grew into it: 23 minutes in mid-December 2026, 29
+    # on the last day of the year, and the next run was cut off on the last of
+    # its 110 files with nothing failed, which GitHub calls "cancelled". This
+    # is for a run that hangs, so it wants to be well clear of one that is
+    # only slow.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

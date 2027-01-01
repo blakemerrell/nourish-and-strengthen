@@ -218,6 +218,7 @@ module.exports = {
     await d.reload();
     await d.evaluate(() => document.fonts.ready);
     await d.click('.tab[data-view="browse"]');   // these colours are Recipes' cards and bar
+    await d.click('[data-books="1"]');
     await d.waitForTimeout(200);
     const lum = (c) => {
       // resolved colours come back as oklch(), rgb() or color(srgb); lightness is enough here
@@ -373,6 +374,7 @@ module.exports = {
     // the recipe sheet: the star, the pencil, cups/grams and the scale
     await q.click('.tab[data-view="browse"]');
     await q.evaluate(() => {
+      var bk = document.querySelector('[data-books="1"]'); if (bk) bk.click();
       var ch = document.querySelector('#grid .chap-card'); if (ch) ch.click();
       document.querySelector('[data-open]').click();
     });

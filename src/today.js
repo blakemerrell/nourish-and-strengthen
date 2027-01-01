@@ -78,7 +78,7 @@
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
   function cookedCard(t) {
-    var say = t.rating === 2 ? ' \u00b7 \u2605 favourite' : t.rating === 1 ? ' \u00b7 good' : t.rating === -1 ? ' \u00b7 not again' : '';
+    var say = t.rating === 2 ? ' \u00b7 \u2605 loved' : t.rating === 1 ? ' \u00b7 good' : t.rating === -1 ? ' \u00b7 not again' : '';
     return card('tonight', 'Dinner cooked', '<button class="td-doneline td-donebtn" data-td="rate" data-id="' + esc(t.id) + '" data-day="' + esc(t.day) + '">' +
       esc(t.name) + say + '</button>', '', '', true);
   }

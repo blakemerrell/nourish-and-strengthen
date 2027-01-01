@@ -23,7 +23,7 @@ module.exports = {
     const DIR = path.join(t.root, 'print');
 
     const p = await t.fresh();
-    await p.click('.tab[data-view="browse"]'); await p.click('#bookBtn');
+    await p.click('.tab[data-view="browse"]'); await p.click('#bookBtn:visible, [data-lvgo="bookBtn"]:visible');
 
     const settle = async () => {
       let last = -1, still = 0;

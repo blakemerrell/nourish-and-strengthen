@@ -60,6 +60,7 @@
     get MHUSH() { return MHUSH; },
     get MINTAKE() { return MINTAKE; },
     get MNEVER() { return MNEVER; },
+    get MLOVE() { return LOVED.MLOVE; },
     get mClkSent() { return mClkSent; },
     set mClkSent(v) { mClkSent = v; },
     get mDirty() { return mDirty; },
@@ -250,9 +251,11 @@
      store. Everything else — a book recipe, a food out of the reference
      table — is kept in the household's favourites, which is a list of ids
      and has never cared what kind of id it is given. */
+  /* A recipe's star says which meals it is loved for, and whose list that is
+     (src/loved.js): the household's dinners, or your own breakfasts. */
   function mIsFav(r) {
     if (r.food && String(r.id).indexOf('f:my:') === 0) return !!r.fav;
-    return window.Store.isFav(r.id);
+    return r.food ? window.Store.isFav(r.id) : LOVED.loved(r);
   }
 
   /* Everything can be kept.
@@ -273,7 +276,7 @@
   }
 
   function mToggleFav(r) {
-    if (!r.food) { window.Store.toggleFav(r.id); return; }
+    if (!r.food) { LOVED.toggle(r); return; }
     var key = String(r.id).indexOf('f:my:') === 0 ? String(r.id).slice(5) : '';
     /* A table food is kept the way a recipe is: in the household's list, so
        it syncs, and so the fit scorer's favourite bonus reaches it. */
@@ -896,6 +899,10 @@
     bookF: 'all', secF: 'all', diffF: 'all', pantryF: 'all',
     favOnly: false, qy: '', sort: 'book', quickF: '', openId: null, scale: 1, printSet: 'all',
     filtPop: false, browseAll: false,
+    /* Cook's first page (src/loved.js): the meal whose list is showing, the
+       cards or a recipe's menu while they are up, the recipe whose meals are
+       being changed, and whether the books are open in its place. */
+    lvMeal: 'd', loveSheet: null, lvKeep: null, books: false,
     chapGroup: (function () {
       try { return localStorage.getItem('sh.chapGroup') === 'meal' ? 'meal' : 'book'; }
       catch (e) { return 'book'; }
@@ -1139,7 +1146,7 @@
       if (S.pantryF === 'base' && missingFor(r).length) return false;
       if (S.pantryF === 'extras' && !missingFor(r).length) return false;
       if (S.pantryF === 'now' && !window.Shelf.canCook(r)) return false;
-      if (S.favOnly && !window.Store.isFav(r.id)) return false;
+      if (S.favOnly && !mIsFav(r)) return false;
       if (!cookMatchQuick(r)) return false;
       if (qs && !(rank[r.id] = matchRank(r, qs))) return false;
       return true;
@@ -1243,6 +1250,11 @@
     var chapters = COOK.buildChapters(list);
     var inChapters = !S.browseAll && !qs && S.secF === 'all' && S.diffF === 'all' &&
       S.pantryF === 'all' && !S.favOnly && !S.quickF && S.sort === 'book' && chapters.length > 1;
+    /* Nothing asked for and nothing opened: the recipes you love, and the
+       books one tap away. The heading, its count and the quick filters belong
+       to the books and to a search, and are put away with them. */
+    var atHome = inChapters && !S.books && S.bookF === 'all';   // one book asked for is that book's chapters
+    $('view-browse').classList.toggle('lv-home', atHome);
     var loose = qs ? list.filter(function (r) { return matchRank(r, qs) === 1; }).length : 0;
     $('browseCount').textContent = list.length + (list.length === 1 ? ' recipe' : ' recipes') +
       (inChapters ? ' \u00b7 ' + chapters.length + ' chapters'
@@ -1264,8 +1276,10 @@
     grid.classList.toggle('grid-chaps', inChapters);
     var onWeek = COOK.weekIds();
 
-    if (inChapters) {
-      grid.innerHTML = COOK.chaptersHTML(list, onWeek);
+    if (atHome) {
+      grid.innerHTML = LOVED.homeHTML(KIT.invite());
+    } else if (inChapters) {
+      grid.innerHTML = COOK.chaptersHTML(list);
     } else {
       /* Section headings down the grid.
        *
@@ -1304,7 +1318,7 @@
             ((APP_SEC_NOTE[lastSec] || SEC_NOTE[lastSec]) ? '<span class="grid-sec-s">' + esc(APP_SEC_NOTE[lastSec] || SEC_NOTE[lastSec]) + '</span>' : '') +
           '</div>';
         }
-        var fav = window.Store.isFav(r.id);
+        var fav = mIsFav(r);
         var chip = r.score === null
           ? '<span class="chip plain">' + esc(diffLabel(r.diff)) + '</span>'
           : leaf(r.score);
@@ -1404,14 +1418,14 @@
   /* Which day of the plan's week is today, Monday 0. The week has no dates,
      but the days before today are the ones that have been eaten. */
   /* Drawn, not emoji: the same thin ink line as the rest of the app's
-     icons. Star comes back often, thumb up a little more often, thumb down
-     never — and once one is chosen, the row says so. */
+     icons. The star puts it on your dinners, the thumb down means never
+     again, and once one is chosen the row says so. There was a thumb up
+     between them, Good; two ways of liking a dinner was one too many. */
   var RATE_ICON = {
     2: '<path d="M8 1.9l1.85 3.8 4.2.6-3.05 2.95.72 4.17L8 11.45l-3.72 1.97.72-4.17L1.95 6.3l4.2-.6z"/>',
-    1: '<path d="M5.2 7.2v6.6M5.2 7.2 8 2.4c1.1 0 1.9.9 1.6 2.1L9.2 6.2h3.3c.9 0 1.6.9 1.3 1.8l-1.1 4.6c-.2.7-.8 1.2-1.5 1.2H5.2M2.2 7.2h3v6.6h-3z"/>',
     '-1': '<g transform="rotate(180 8 8)"><path d="M5.2 7.2v6.6M5.2 7.2 8 2.4c1.1 0 1.9.9 1.6 2.1L9.2 6.2h3.3c.9 0 1.6.9 1.3 1.8l-1.1 4.6c-.2.7-.8 1.2-1.5 1.2H5.2M2.2 7.2h3v6.6h-3z"/></g>'
   };
-  var RATE_BTN = [[2, 'Favourite', 'comes back often'], [1, 'Good', 'comes back a little more'], [-1, 'Not again', 'never suggested again']];
+  var RATE_BTN = [[2, 'Love it', 'on your dinners'], [-1, 'Not again', 'never suggested again']];
   function rateHTML(id, rt) {
     var on = RATE_BTN.filter(function (b) { return b[0] === rt; })[0];
     return '<div class="day-rate no-print" role="group" aria-label="How was it?">' + RATE_BTN.map(function (b) {
@@ -1434,7 +1448,7 @@
     var ents = planEntries(), built = buildList(ents), cost = listUsd(built);
     var nList = built.groups.reduce(function (n, g) { return n + g.items.length; }, 0);
     var favs = 0;
-    DAYS.forEach(function (d) { window.Store.day(d[0]).forEach(function (e) { if (window.Store.rating(e.id) === 2) favs++; }); });
+    DAYS.forEach(function (d) { window.Store.day(d[0]).forEach(function (e) { if (LOVED.rated(e.id) === 2) favs++; }); });
     if ($('planSetup')) $('planSetup').innerHTML = planSetUp() ? '' :
       '<div class="setup-card"><b>Where do your staples come from?</b><span>Common pantry staples, a food bank, a big shop or your own shelf. Set it once; it decides which dinners are suggested and how the list is split.</span>' +
       '<button class="pw-go" data-stepgo="where">Set it once</button></div>';
@@ -1451,9 +1465,9 @@
       var key = d[0], dt = calDate(key), gone = calPastDay(key), now = calIsToday(key);
       var list = window.Store.day(key).filter(function (e) { return BY_ID[e.id]; });
       var items = list.map(function (e) {
-        var r = BY_ID[e.id], rt = window.Store.rating(r.id), din = pwIsDinner(r), twin = e.lo ? null : planTwin(e.id, key);
+        var r = BY_ID[e.id], rt = LOVED.rated(r.id), din = pwIsDinner(r), twin = e.lo ? null : planTwin(e.id, key);
         var meta = e.lo ? '' : [r.time || '', e.x !== 1 ? 'cooked \u00d7' + fmtNum(e.x) : '', twin ? 'leftovers ' + calDayName(twin.d) : '',
-          (gone || now) && rt ? (rt === 2 ? '\u2605 favourite' : rt === 1 ? 'good' : 'not again') : ''].filter(Boolean).join(' \u00b7 ');
+          (gone || now) && rt ? (rt === 2 ? '\u2605 loved' : rt === 1 ? 'good' : 'not again') : ''].filter(Boolean).join(' \u00b7 ');
         var nw = S.pwNew && S.pwNew[key + '|' + e.id];
         return '<div class="day-item' + (e.lo ? ' lo' : '') + (din ? '' : ' mini') + (nw ? ' new' : '') + '" style="--pc:' + (din ? PROT_VAR[pwProt(r)] : 'transparent') + '">' +
           '<button class="day-item-name" data-dayopen="' + esc(String(e.id)) + '" data-day="' + key + '" aria-label="' + esc(r.name) + ', ' + d[1] + '">' + esc(r.name) +
@@ -1678,7 +1692,7 @@
           '<button class="sheet-x" data-close="1" aria-label="Close">&times;</button></div>' +
         '<div class="dsh-body"><h2 class="dsh-h">' + esc(r.name) + '</h2><p class="dsh-m">' + esc(meta) + '</p>' +
         (din && !e.lo ? pwPlateHTML(r, pwFitNorm(a.fit, plans), plans) : '') +
-        ((gone || now) && !e.lo ? '<div class="dsh-rate"><div class="dsh-rl">How was it?</div>' + rateHTML(e.id, window.Store.rating(e.id)) + '</div>' : '') +
+        ((gone || now) && !e.lo ? '<div class="dsh-rate"><div class="dsh-rl">How was it?</div>' + rateHTML(e.id, LOVED.rated(e.id)) + '</div>' : '') +
         '<div class="dsh-rows">' +
         row('open', 'Open the recipe', '') +
         (gone || !prv || calGone(prv) ? '' : row('cook', 'Cook it ' + calDayName(prv.d), 'Double, so ' + calDayName(key) + ' is its leftovers \u00b7 the list follows')) +
@@ -1693,8 +1707,7 @@
     if (!S.daySheet || S.openId || !e.target.closest) return;
     var rt = e.target.closest('[data-prate]');
     if (rt) {
-      var rid = idOf(rt.dataset.prate), v = Number(rt.dataset.v);
-      window.Store.setRating(rid, window.Store.rating(rid) === v ? 0 : v);
+      LOVED.rate(idOf(rt.dataset.prate), Number(rt.dataset.v));
       renderModal();
       return;
     }
@@ -1744,7 +1757,7 @@
     var R = RECIPES;   // with your edits laid over, and your own recipes after
     if (f === 'dinner') return R.filter(pwIsDinner);
     if (AD_SECS[f]) return R.filter(function (r) { return AD_SECS[f].indexOf(r.book + '-' + r.secNum) >= 0; });
-    if (f === 'fav') return R.filter(function (r) { return window.Store.isFav(r.id) || window.Store.rating(r.id) === 2; });
+    if (f === 'fav') return R.filter(mIsFav);
     if (f === 'before') {
       var seen = pwRecent(52);
       return R.filter(function (r) { return seen[String(r.id)]; });
@@ -2177,7 +2190,7 @@
         if (!it.k || it.k === 'water' || it.k === 'free' || it.o) return;
         hn++; if (!itemNeedsBuying(it)) hv++;
       });
-      var rt = window.Store.rating(r.id), liked = rt === 2 ? 2 : rt === 1 ? 0.8 : 0;
+      var rt = LOVED.rated(r.id), liked = rt === 2 ? 2 : rt === 1 ? 0.8 : 0;
       return { r: r, x: x, inc: inc,
         fits: base + inc <= a.bud * (picks.length + 1) / Math.max(1, a.days.length, picks.length + 1) + 0.01,
         score: inc - shared * 0.8 + same * same * 3 - (hn ? hv / hn : 0) * 3 - liked + Math.random() * 2.5 };
@@ -3125,6 +3138,14 @@
   function mWhyStrip(it, tag) { return DAYSTORE.mWhyStrip(it, tag); }
   function mReplacePlate(k, sk, idx) { return DAYSTORE.mReplacePlate(k, sk, idx); }
   var MNEVER = DAYSTORE.MNEVER;
+  /* The recipes you love and for which meals: src/loved.js, handed what it
+     reads of the app's. Made here, before anything asks it about a star. */
+  var LOVED = window.HiveParts.loved({
+    S: S, LIVE: LIVE, MEAL_SECS: MEAL_SECS, close: close, keepingFocus: keepingFocus, mFoldDue: mFoldDue, mNever: mNever, mPut: mPut,
+    mSetNever: mSetNever, mStamp: mStamp, mToast: mToast, modeAllows: modeAllows, openQuickAdd: openQuickAdd, openRecipe: openRecipe,
+    pushSheet: pushSheet, pwIsDinner: pwIsDinner, pwMain: pwMain, rememberOpener: rememberOpener, renderBrowse: renderBrowse,
+    renderModal: renderModal, secArt: secArt, timeMins: timeMins
+  });
   var MBATCHG = DAYSTORE.MBATCHG;
   var MDAYS = DAYSTORE.MDAYS;
 
@@ -4133,6 +4154,7 @@
     fillCounts: fillCounts,
     leaf: leaf,
     liftHTML: liftHTML,
+    mIsFav: mIsFav,
     macroLine: macroLine,
     makerHTML: makerHTML,
     no: no,
@@ -4195,6 +4217,8 @@
     restoreOpener: restoreOpener
   });
   function cookMatchQuick(r) { return COOK.matchQuick(r); }
+  function secArt(secName) { return COOK.secArt(secName); }
+  function openQuickAdd(id) { COOK.openQuickAdd(id); }
 
   /* src/fold.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
@@ -4614,6 +4638,11 @@
       document.body.style.overflow = 'hidden';
       return;
     }
+    if (S.loveSheet && !S.openId) {
+      LOVED.drawSheet(root);
+      document.body.style.overflow = 'hidden';
+      return;
+    }
     if (S.kitSheet && !S.openId) {
       KIT.drawSheet(root);
       document.body.style.overflow = 'hidden';
@@ -4778,7 +4807,7 @@
     document.body.style.overflow = 'hidden';
 
     var f = S.scale;
-    var fav = window.Store.isFav(r.id);
+    var fav = mIsFav(r);
     /* fmtNum for every size, not just the halves: a recipe opened from the
        Macros day can arrive at 2½× or ⅝×, and "2.5×" beside quantities
        printed in fraction glyphs read as two different apps. */
@@ -4797,6 +4826,7 @@
         '<div class="sheet-meta"><span>' + esc(r.time) + '</span><span>' + esc(diffLabel(r.diff)) + '</span>' +
           '<span>' + esc(r.macro ? r.macro.kcal + ' kcal · ' + r.macro.p + 'g protein' : 'No nutrition data') + '</span>' +
         '</div>' +
+        LOVED.recipeHTML(r) +
         nutritionHTML(r) +
         '<div class="sheet-h-row">' +
           /* Both options shown, not just the current one. A single pill reading
@@ -4854,8 +4884,7 @@
              row that the seven days wrapped onto a second line on a phone, and
              the days are the thing this row is for. */
           '<button class="iconbtn" data-fav="' + esc(r.id) + '" aria-pressed="' + fav + '" ' +
-            'title="' + (fav ? 'Saved to favorites' : 'Save to favorites') + '" ' +
-            'aria-label="' + (fav ? 'Saved to favorites' : 'Save to favorites') + '">' +
+            'title="Love it" aria-label="Love it">' +
             (fav ? '★' : '☆') + '</button>' +
           '<button class="iconbtn" data-edit="' + esc(r.id) + '" title="Edit this recipe" ' +
             'aria-label="Edit this recipe">✎</button>' +
@@ -6140,7 +6169,8 @@
     });
     if (window.Store.pruneChecked(live)) return;   // the store will call back
 
-    $('favCount').textContent = window.Store.state.favs.length ? '(' + window.Store.state.favs.length + ')' : '';
+    var nFav = RECIPES.filter(mIsFav).length;
+    $('favCount').textContent = nFav ? '(' + nFav + ')' : '';
     renderWeeks();          // the week strip and the print menu, whichever tab is up
     renderSyncBadge();
     renderView();
@@ -6165,6 +6195,7 @@
       b.addEventListener('click', function () {
         COOK.closeQuickAdd(true);
         if (b.dataset.view !== 'macros') S.mUsualOpen = '';
+        if (b.dataset.view === 'browse' && S.view === 'browse') COOK.firstPage();
         S.view = b.dataset.view;
         try { localStorage.setItem('sh.view', S.view); viewSeen(); } catch (e) { /* private mode */ }
         renderView();
@@ -8324,7 +8355,7 @@
       if (act) { editorAction(act.dataset.ed); return; }
 
       var fav = e.target.closest('[data-fav]');
-      if (fav) { window.Store.toggleFav(idOf(fav.dataset.fav)); return; }
+      if (fav) { var favR = BY_ID[fav.dataset.fav]; if (favR) LOVED.star(favR); return; }
 
       var add = e.target.closest('[data-add]');
       if (add) {
@@ -10091,7 +10122,7 @@
       if (e.key === 'Escape' && S.filtPop) { filtersPop(false); return; }
       // Plan's sheets too: Plan my week, a day's dinner, Add to a day stayed up on Escape
       if (e.key === 'Escape' && (S.openId || S.syncOpen || S.macroPick || S.macroTargOpen || S.newFood ||
-        S.keepMeal || S.chartOpen || S.foodOpen || S.mCopyFrom || S.pwOpen || S.daySheet || S.kitSheet || S.addOpen ||
+        S.keepMeal || S.chartOpen || S.foodOpen || S.mCopyFrom || S.pwOpen || S.daySheet || S.kitSheet || S.loveSheet || S.addOpen ||
         S.favPick || S.tdSheet || S.mDoneOpen || S.hydOpen || (WGAPI && WGAPI.isOpen && WGAPI.isOpen()))) close();
     });
   }
@@ -10198,9 +10229,9 @@
       S.mpMode = 'meal';
       renderModal();
       if (S.view === 'macros') renderMacros();
-    } else if (st && ((st.pw && S.pwOpen) || (st.ad && S.addOpen) || (st.ds && S.daySheet) || (st.td && S.tdSheet))) {
-      /* Back from a recipe opened over Plan my week's list, + Add or a day's
-         sheet lands on that sheet, not on the page under all of them. */
+    } else if (st && ((st.pw && S.pwOpen) || (st.ad && S.addOpen) || (st.ds && S.daySheet) || (st.td && S.tdSheet) || (st.lv && S.loveSheet))) {
+      /* Back from a recipe opened over Plan my week's list, + Add, a day's
+         sheet or the cards lands on that sheet, not on the page under all of them. */
       depth = Math.max(0, depth - 1);
       S.openId = null;
       renderModal();
@@ -10247,6 +10278,8 @@
       history.back();
       return;
     }
+    // a recipe looked at from the cards, closed: the card is still waiting
+    if (S.loveSheet && S.openId && depth > 1 && !popping) { history.back(); return; }
     if (S.favPick && (mOverFav() || S.mFavBackPending) && depth > 1 && !popping) {
       history.back();
       return;
@@ -10269,6 +10302,8 @@
     S.addOpen = false;
     S.daySheet = null;
     KIT.shut();
+    LOVED.shut();
+    S.lvKeep = null;
     S.tdSheet = null;
     if (WGAPI.close) WGAPI.close();
     S.mDoneOpen = '';
@@ -10486,7 +10521,7 @@
       date: now,
       help: window.Door ? window.Door.help() : { d: true, e: true, w: true },
       tonight: t ? { id: String(t.id), day: dk, name: r.name, time: r.time || '', x: t.x, lo: !!t.lo, twin: !!planTwin(t.id, dk),
-        cooked: window.Store.cooked(dk), rating: window.Store.rating(t.id), plate: t.lo ? null : tonightPlate(t.id, tk) } : null,
+        cooked: window.Store.cooked(dk), rating: LOVED.rated(t.id), plate: t.lo ? null : tonightPlate(t.id, tk) } : null,
       weigh: showWeigh ? todayWeigh(tk) : null,
       vitals: todayVitals(tk),
       next: next,
@@ -10534,16 +10569,16 @@
     if (T.k === 'rate') {
       var r = BY_ID[T.id];
       if (!r) return '';
-      var rt = window.Store.rating(T.id), ate = false, dd = mDay(T.tk);
+      var rt = LOVED.rated(T.id), ate = false, dd = mDay(T.tk);
       Object.keys(dd).forEach(function (sk) { (dd[sk] || []).forEach(function (it) { if (String(it.id) === String(T.id) && it.eaten) ate = true; }); });
       kick = 'Dinner cooked';
       body = '<h2 class="dsh-h">' + esc(r.name) + '</h2>' +
         (ate ? '<p class="dsh-m">Your dinner is ticked eaten in Eat.</p>' : '') +
         '<div class="dsh-rl">How was it?</div><div class="td-rates" role="group" aria-label="How was it?">' +
-        [[2, '\u2605', 'Favourite'], [1, '\ud83d\udc4d', 'Good'], [-1, '\ud83d\udc4e', 'Not again']].map(function (o) {
+        [[2, '\u2605', 'Love it'], [-1, '\ud83d\udc4e', 'Not again']].map(function (o) {
           return '<button class="td-rate" data-tdrate="' + o[0] + '" aria-pressed="' + (rt === o[0]) + '"><span aria-hidden="true">' + o[1] + '</span>' + o[2] + '</button>';
         }).join('') + '</div>' +
-        '<p class="pw-note">Favourites come back more often in Plan my week; Not again never does.</p>' +
+        '<p class="pw-note">Love it puts it on your dinners, and Plan my week brings it back. Not again never does.</p>' +
         (window.Store.house ? '<p class="td-shared">Your household sees \u201cDinner cooked\u201d on their Today too.</p>' : '') +
         '<div class="dsh-rows">' + tdRow('uncook', 'Not cooked after all', '') + '</div>' +
         '<button class="btn-primary td-done-btn" data-close="1">Done</button>';
@@ -10582,7 +10617,7 @@
     var T = S.tdSheet, rt = e.target.closest('[data-tdrate]');
     if (rt) {
       var v = Number(rt.dataset.tdrate);
-      window.Store.setRating(T.id, window.Store.rating(T.id) === v ? 0 : v);
+      LOVED.rate(T.id, v);
       renderModal();
       return;
     }

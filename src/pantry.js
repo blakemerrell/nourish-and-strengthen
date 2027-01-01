@@ -310,6 +310,8 @@
         return '<button type="button" data-kitone="' + esc(x[0]) + '" aria-pressed="' + on + '">' + esc(label(x[0])) + ' <em>' + (on ? 'on your list' : '+' + x[1]) + '</em></button>';
       }).join('') + '</div>' : '');
   }
+  // the set-up's card, for Cook's first page to open on; nothing once it is done
+  function invite() { return setUp() ? '' : topHTML(); }
   function askHTML() {
     var a = setUp() ? asking() : [];
     if (!a.length) return '';
@@ -622,5 +624,5 @@
     addAll();
   });
 
-  return { render: render, drawSheet: drawSheet, shut: shut, count: count };
+  return { render: render, invite: invite, drawSheet: drawSheet, shut: shut, count: count };
 };

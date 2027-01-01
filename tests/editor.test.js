@@ -12,7 +12,7 @@ const ROLLS = {
 };
 
 async function write(p, r) {
-  await p.click('#newRecipe');
+  await p.click('#newRecipe:visible, [data-lvgo="newRecipe"]:visible');
   await p.waitForSelector('.ed-sheet');
   await p.fill('#edName', r.name);
   await p.fill('#edServings', r.servings);
@@ -112,6 +112,7 @@ module.exports = {
     await p.click('[data-book="1"]');
     await p.click('#filtersDone');
     await p.waitForTimeout(200);
+    if (await p.$('[data-books="1"]')) await p.click('[data-books="1"]');   // the books, from Cook's first page
     await p.click('[data-browseall]');
     await p.waitForTimeout(150);
     await p.click('#grid .card >> nth=0');
@@ -154,7 +155,7 @@ module.exports = {
     t.ok('your recipe survives a reload',
       (await p.evaluate(() => Object.keys(window.Store.state.mine).length)) === 1);
 
-    await p.click('.tab[data-view="browse"]'); await p.click('#bookBtn');
+    await p.click('.tab[data-view="browse"]'); await p.click('#bookBtn:visible, [data-lvgo="bookBtn"]:visible');
     await p.click('[data-print="3"]');
     await p.waitForTimeout(1500);
     const own = await p.evaluate(() => ({
@@ -172,7 +173,7 @@ module.exports = {
 
     // ---- refusals ----------------------------------------------------------
     await p.click('.tab[data-view="browse"]');
-    await p.click('#newRecipe');
+    await p.click('#newRecipe:visible, [data-lvgo="newRecipe"]:visible');
     await p.waitForSelector('.ed-sheet');
     await p.click('[data-ed="save"]');
     await p.waitForTimeout(200);

@@ -76,7 +76,7 @@ module.exports = nourish({
     }
     await p.click('#view-plan [data-cookgo="browse"]');
     await p.waitForTimeout(150);
-    await p.click('#bookBtn');
+    await p.click('#bookBtn:visible, [data-lvgo="bookBtn"]:visible');
     await p.waitForTimeout(200);
     const bookAndReset = await p.evaluate(() => ({
       lit: document.querySelector('.tab[aria-selected="true"]').dataset.view,

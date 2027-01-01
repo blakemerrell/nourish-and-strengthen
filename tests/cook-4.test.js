@@ -29,6 +29,7 @@ module.exports = nourish({
     await p.evaluate(() => {
       const sx = document.getElementById('shareHintX');
       if (sx && sx.offsetParent) sx.click();
+      document.querySelector('[data-books="1"]').click();   // the quick chips are the books', and a search's
     });
     await p.waitForTimeout(100);
     const nav = await p.evaluate(() => {
@@ -85,6 +86,7 @@ module.exports = nourish({
         document.querySelectorAll('#grid .card').length === 0)));
 
     /* 4. Recipe card + quick-plan flow, Tab trap, Escape, and nav badges */
+    if (await p.$('[data-books="1"]')) await p.click('[data-books="1"]');   // the books, from Cook's first page
     await p.click('#grid .chap-card >> nth=0');
     await p.waitForTimeout(150);
     const cardGeom = await p.evaluate(() => {

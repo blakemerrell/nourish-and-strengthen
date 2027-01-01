@@ -210,7 +210,7 @@ function stampPageCounts(made) {
   /* the book left the tab row (c57d39a); it opens from Recipes now, and the
      app opens on Today, so Recipes first or the button is never on screen */
   await page.click('.tab[data-view="browse"]');
-  await page.click('#bookBtn');
+  await page.click('#bookBtn:visible, [data-lvgo="bookBtn"]:visible');
 
   const made = {};
   const changed = [];

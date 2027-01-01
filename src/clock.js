@@ -102,7 +102,7 @@
     var now = mNow();
     ['t', 'pr', 'sl', 'mf', 'nv', 'bg', 'dk'].forEach(function (k) { MSTAMPS[k] = now; });
     [['d', LIVE.MDAYS], ['dn', LIVE.MDONE], ['sp', LIVE.MSKIP], ['sn', LIVE.MSEND], ['w', LIVE.MWEIGHTS],
-      ['tn', LIVE.MTRAINED], ['am', LIVE.MAM]].forEach(function (pair) {
+      ['tn', LIVE.MTRAINED], ['am', LIVE.MAM], ['lv', LIVE.MLOVE]].forEach(function (pair) {
       var part = pair[0];
       var map = (MSTAMPS[part] && typeof MSTAMPS[part] === 'object') ? MSTAMPS[part] : {};
       MSTAMPS[part] = map;
@@ -152,7 +152,7 @@
       'bsc.macroProfile', 'bsc.macroSlots', 'bsc.myFoods', 'bsc.myOwner',
       'bsc.macroDone', 'bsc.macroSkip', 'bsc.macroSend', 'bsc.macroTrained',
       'bsc.macroHush', 'bsc.macroIntake', 'bsc.macroDayT', 'bsc.macroNever', 'bsc.macroBatchG',
-      'bsc.macroCoachSeen', 'bsc.macroAm', 'bsc.macroDrinks'].forEach(function (k) {
+      'bsc.macroCoachSeen', 'bsc.macroAm', 'bsc.macroDrinks', 'bsc.mealLists'].forEach(function (k) {
       try { localStorage.removeItem(k); } catch (e) { /* private mode */ }
     });
     Object.keys(LIVE.MDAYS).forEach(function (k) { delete LIVE.MDAYS[k]; });
@@ -160,6 +160,7 @@
     Object.keys(LIVE.MINTAKE).forEach(function (k) { delete LIVE.MINTAKE[k]; });
     Object.keys(LIVE.MDAYT).forEach(function (k) { delete LIVE.MDAYT[k]; });
     Object.keys(LIVE.MNEVER).forEach(function (k) { delete LIVE.MNEVER[k]; });
+    Object.keys(LIVE.MLOVE).forEach(function (k) { delete LIVE.MLOVE[k]; });
     Object.keys(LIVE.MBATCHG).forEach(function (k) { delete LIVE.MBATCHG[k]; });
     Object.keys(MSTAMPS).forEach(function (k) { delete MSTAMPS[k]; });
     Object.keys(LIVE.MDONE).forEach(function (k) { delete LIVE.MDONE[k]; });

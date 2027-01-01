@@ -1666,7 +1666,7 @@ module.exports = {
     t.ok('and every one fits cleanly at the bottom on a 360px screen', r.atBottom && r.off === 0, JSON.stringify(r));
     t.ok('and the book is no longer a tab', r.noBookTab);
     await p.click('.tab[data-view="browse"]');   // the book's button is on Recipes; the app opens on Today
-    await p.click('#bookBtn');
+    await p.click('#bookBtn:visible, [data-lvgo="bookBtn"]:visible');
     await p.waitForTimeout(300);
     r = await p.evaluate(() => ({ book: !document.getElementById('view-book').classList.contains('hide'),
       lit: document.querySelector('.tab[aria-selected="true"]').dataset.view }));

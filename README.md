@@ -20,10 +20,18 @@ To put it on your phones, see **Putting it online** below.
 
 ## What is in it
 
-**Recipes** — all 271 of them, filtered by book, section, effort, whether they need
-anything beyond standard storehouse items, or your favorites, and ordered by book,
-healthiest first, most protein or quickest. Search covers dish names, ingredients
-and section names. Tap a card for the full recipe, where you can
+**The recipes you love** — Cook opens on a short list for each meal: Breakfast, Lunch,
+Dinner and Snacks, what you can cook now at the top and what the rest still need under
+their names. *Find more dinners* deals recipes one card at a time, starting with what your
+kitchen can nearly make: right (or *Love it*) puts one on the list, left (or *Not for me*)
+means it is never suggested again, and the meals under the picture say where it goes. The
+star on any recipe does the same. Dinner is one list for the household, because one dinner
+is cooked; breakfast, lunch and snacks are each person's own, and follow your sign-in.
+
+**The books** — one tap further: every recipe, by chapter, filtered by book, section, effort,
+whether they need anything beyond standard storehouse items, or the ones you love, and
+ordered by book, healthiest first, most protein or quickest. Search covers dish names,
+ingredients and section names. Tap a card for the full recipe, where you can
 scale the ingredients from ¼× to 8× (fractions come out as fractions, not decimals).
 
 **Write a recipe** — yours go in a third volume, *Ours*, which does not exist until
@@ -645,6 +653,7 @@ src/theme.js          light or dark, decided before the stylesheet draws anythin
 src/app.js            browse, plan, list, print, Nourish — being split, a part at a time, into files of its own:
 src/shelf.js          what a household has in and what it must go out for, and what a tick on the list puts in the pantry
 src/pantry.js         Cook's Pantry: what it can cook, the nine aisles and going through them, saying, typing and scanning food in
+src/loved.js          the recipes you love and for which meals: Cook's first page (a list for each meal), the cards that fill them, and the star everywhere else
 src/walmart.js        the shopping list sent to a Walmart cart
 src/list.js           the shopping list: added up, grouped by where it comes from
 src/book.js           the printed book: covers, contents, recipe pages, fitted to the paper

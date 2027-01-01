@@ -121,7 +121,7 @@ module.exports = {
     await p.waitForTimeout(250);
     const asked = await p.evaluate(() => ({ eyebrow: (document.querySelector('.td-sheet .sheet-eyebrow') || {}).textContent,
       rates: [...document.querySelectorAll('[data-tdrate]')].map((b) => b.textContent).join() }));
-    t.ok('Cooked it asks how it was: Favourite, Good, Not again', asked.eyebrow === 'Dinner cooked' && /Favourite.*Good.*Not again/.test(asked.rates), JSON.stringify(asked));
+    t.ok('Cooked it asks how it was: Love it, or Not again', asked.eyebrow === 'Dinner cooked' && /^\W*Love it,\W*Not again$/.test(asked.rates), JSON.stringify(asked));
     await p.click('.td-sheet [data-tdrate="2"]');
     await p.click('.td-sheet .td-done-btn');
     await p.waitForTimeout(250);
@@ -136,12 +136,12 @@ module.exports = {
     };
     let ck = await folded();
     t.ok('Cooked it folds tonight to one done line at the bottom, said for the household, with the rating; the main button moves on',
-      ck.fin && ck.label === 'Dinner cooked' && ck.line === tname + ' · ★ favourite' && ck.btns === 1 && ck.cards[ck.cards.length - 1] === 'tonight' &&
+      ck.fin && ck.label === 'Dinner cooked' && ck.line === tname + ' · ★ loved' && ck.btns === 1 && ck.cards[ck.cards.length - 1] === 'tonight' &&
       ck.primary.length === 1 && ck.primary[0] !== 'tonight' && ck.shared, JSON.stringify(ck));
     await p.reload();
     await p.waitForTimeout(700);
     ck = await folded();
-    t.ok('and stays folded the rest of the evening', ck.fin && ck.line === tname + ' · ★ favourite', JSON.stringify(ck));
+    t.ok('and stays folded the rest of the evening', ck.fin && ck.line === tname + ' · ★ loved', JSON.stringify(ck));
     await p.clock.setFixedTime(new Date(2026, 9, 2, 17, 0, 0));
     await p.reload();
     await p.waitForTimeout(700);

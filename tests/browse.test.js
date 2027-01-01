@@ -6,6 +6,7 @@ module.exports = {
     const p = await t.fresh();
     await p.click('.tab[data-view="browse"]');   // the app opens on Today; these are Recipes' tests
     await p.waitForTimeout(200);
+    if (await p.$('[data-books="1"]')) await p.click('[data-books="1"]');   // the books, from Cook's first page
     await p.click('[data-browseall]');
     await p.waitForTimeout(150);
 
@@ -225,6 +226,7 @@ module.exports = {
     t.ok('a favorite sticks', (await p.textContent('#favCount')) === '(1)', await p.textContent('#favCount'));
 
     // the panel: scaling the ingredients, and the score breakdown
+    if (await p.$('[data-books="1"]')) await p.click('[data-books="1"]');   // the books, from Cook's first page
     await p.click('.chap-card >> nth=0');
     await p.waitForTimeout(150);
     await p.click('#grid .card >> nth=0');
@@ -357,7 +359,7 @@ module.exports = {
     }));
     t.ok('the week sits on one line, with a star and a pencil beside it',
       acts.dayRows === 1 && acts.days === 7 && acts.icons.length === 2 &&
-      /favorites$/.test(acts.icons[0]) && /^Edit/.test(acts.icons[1]),
+      /^Love it$/.test(acts.icons[0]) && /^Edit/.test(acts.icons[1]),
       JSON.stringify(acts));
 
     /* ---- a title may not promise what the recipe has not got -------------
@@ -474,6 +476,7 @@ module.exports = {
     const phone = await t.fresh({ viewport: { width: 376, height: 860 } });
     await phone.click('.tab[data-view="browse"]');
     await phone.waitForTimeout(200);
+    if (await phone.$('[data-books="1"]')) await phone.click('[data-books="1"]');   // the books, from Cook's first page
     await phone.click('[data-browseall]');
     await phone.waitForTimeout(150);
 
@@ -575,6 +578,7 @@ module.exports = {
           const chips = document.querySelectorAll('#cookChips .cook-chip').length;
           return s.top >= 0 && s.bottom <= window.innerHeight && chips >= 5;
         }) && !(await on()) && (await filt()) && (await drawerClosed()));
+      if (await sp.$('[data-books="1"]')) await sp.click('[data-books="1"]');   // the books, from Cook's first page
       await sp.click('[data-browseall]');
       await sp.waitForTimeout(150);
       await sp.evaluate(() => window.scrollTo(0, 1600));

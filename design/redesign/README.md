@@ -172,7 +172,7 @@ Split ownership by file so agents work in parallel without merge collisions:
 | 8b Cook › Recipes: one at a time as cards, and a short list for each meal (dinner the household's, the rest each person's own) | Done | Claude | #249 |
 | 8c Cook › Week: a meal at a time, placed by hand or planned from the lists, and your own beside what is shared | Done | Claude | #250 |
 | 8d Eat: a meal is at the time its name says, and one more or one fewer just for a day | Done | Claude | #250 |
-| 7c Plan screen: looked over before it goes on the day, with Replan, size to fit, rebalance and clear | In review | Claude | |
+| 7c Plan screen: looked over before it goes on the day, with Replan, size to fit, rebalance and clear | Done | Claude | #252 |
 | 7d Coach: vegetables first, carbs around the workout, workout on the line | After 7c | Claude | |
 | 7e Yesterday, tomorrow and a first day | After 7d | Claude | |
 

@@ -200,6 +200,7 @@ module.exports = {
     const alive = await p.evaluate(() => ({
       // it opens on Today; every recipe is there the moment Recipes is
       cards: (document.querySelector('.tab[data-view="browse"]').click(),
+        (function () { var bk = document.querySelector('[data-books="1"]'); if (bk) bk.click(); }()),
         (function () { var ba = document.querySelector('[data-browseall]'); if (ba) ba.click(); }()),
         document.querySelectorAll('.card').length),
       font: document.fonts.check('700 20px "Source Serif 4"'),
@@ -216,10 +217,11 @@ module.exports = {
     await p2.waitForTimeout(1200);
     t.ok('a fresh tab opens offline too',
       await p2.evaluate(() => (document.querySelector('.tab[data-view="browse"]').click(),
+        (function () { var bk = document.querySelector('[data-books="1"]'); if (bk) bk.click(); }()),
         (function () { var ba = document.querySelector('[data-browseall]'); if (ba) ba.click(); }()),
         document.querySelectorAll('.card').length === window.RECIPES.length)),
       await p2.evaluate(() => document.querySelectorAll('.card').length + ' of ' + window.RECIPES.length));
-    await p2.click('.tab[data-view="browse"]'); await p2.click('#bookBtn');
+    await p2.click('.tab[data-view="browse"]'); await p2.click('#bookBtn:visible, [data-lvgo="bookBtn"]:visible');
     await p2.waitForTimeout(3500);
     t.ok('and the whole book still prints',
       (await p2.evaluate(() => document.querySelectorAll('.pg:not(.no-print)').length)) > 150);

@@ -13,7 +13,7 @@
 (window.HiveParts = window.HiveParts || {}).mydayparts = function (app) {
   'use strict';
 
-  // what it reads of the app's, and (LIVE) what the app replaces as it goes: MAM, MDAYS, MDONE, MSEND, MSKIP, MTRAINED, MWEIGHTS
+  // what it reads of the app's, and (LIVE) what the app replaces as it goes: MAM, MDAYS, MDONE, MLOVE, MSEND, MSKIP, MTRAINED, MWEIGHTS
   var mAmClean = app.mAmClean;
   var mDoneAt = app.mDoneAt;
   var mDrinksClean = app.mDrinksClean;
@@ -165,6 +165,14 @@
         var c = mAmClean(v);
         if (c && Object.keys(c).length) LIVE.MAM[k] = c; else delete LIVE.MAM[k];
       } },
+
+    /* The meals you love a recipe for (src/loved.js), by recipe: 'b', 'ls'.
+       '' is a real answer, the one you took off, and stays in the store. */
+    { part: 'lv', ls: 'bsc.mealLists', stamps: true,
+      store: function () { return LIVE.MLOVE; },
+      value: function (k, m) { return (m || LIVE.MLOVE)[k] || ''; },
+      accept: function (r) { return typeof r.v === 'string' && /^[bls]{0,3}$/.test(r.v); },
+      put: function (k, v) { LIVE.MLOVE[k] = v; } },
 
     { part: 'sp', ls: 'bsc.macroSkip', stamps: true,
       store: function () { return LIVE.MSKIP; },

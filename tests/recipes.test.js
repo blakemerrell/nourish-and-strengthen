@@ -12,6 +12,7 @@ module.exports = {
     const p = await t.fresh();
     await p.click('.tab[data-view="browse"]');   // the app opens on Today; these are Recipes' tests
     await p.waitForTimeout(200);
+    if (await p.$('[data-books="1"]')) await p.click('[data-books="1"]');   // the books, from Cook's first page
     await p.click('[data-browseall]');
     await p.waitForTimeout(150);
 

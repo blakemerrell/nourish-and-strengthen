@@ -168,8 +168,8 @@ Split ownership by file so agents work in parallel without merge collisions:
 | 6 4-tab bottom bar (Look 1 kept) | Done | Antigravity | #223 |
 | 7a Eat as a timeline, behind a switch | Done | Claude | #245 |
 | 7b One + button (press and slide to scan, speak or type), the new picker and the one food editor | Done | Claude | #246, and a starred food leads on every tab #247 |
-| 8a Cook › Pantry: a typical kitchen gone through by aisle, said, typed, scanned, and filled by ticking the list; Cook's four equal tabs | In review | Claude | `claude/gallant-rubin-mbsbh7` |
-| 8b Cook › Recipes: one at a time as cards, and a short list for each meal | Next | Claude | |
+| 8a Cook › Pantry: a typical kitchen gone through by aisle, said, typed, scanned, and filled by ticking the list; Cook's four equal tabs | Done | Claude | #248 |
+| 8b Cook › Recipes: one at a time as cards, and a short list for each meal (dinner the household's, the rest each person's own) | In review | Claude | `claude/gallant-rubin-mbsbh7` |
 | 8c Cook › Week: a meal at a time, placed by hand or planned from the lists, and your own beside what is shared | After 8b | Claude | |
 | 7c Plan screen: rebalance and clear | After 7b | Claude | |
 | 7d Coach: vegetables first, carbs around the workout, workout on the line | After 7c | Claude | |

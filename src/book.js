@@ -28,6 +28,7 @@
   var fillCounts = app.fillCounts;
   var leaf = app.leaf;
   var liftHTML = app.liftHTML;
+  var mIsFav = app.mIsFav;
   var macroLine = app.macroLine;
   var makerHTML = app.makerHTML;
   var no = app.no;
@@ -51,7 +52,7 @@
       var b = Number(S.printSet);
       return recipes().filter(function (r) { return r.book === b; });
     }
-    if (S.printSet === 'fav') return recipes().filter(function (r) { return window.Store.isFav(r.id); });
+    if (S.printSet === 'fav') return recipes().filter(mIsFav);
     if (S.printSet === 'plan') return planIds().map(function (id) { return byId()[id]; }).filter(Boolean);
     return recipes();
   }
@@ -1037,7 +1038,7 @@
     var own = Object.keys(window.Store.state.mine || {}).length +
       Object.keys(window.Store.state.edits || {}).length;
     var mine = Object.keys(window.Store.state.mine || {}).length;
-    var favs = recipes().filter(function (x) { return window.Store.isFav(x.id); }).length;
+    var favs = recipes().filter(mIsFav).length;
     /* planIds(), not planCount() — planCount takes a week id and answers 0 for
        undefined, so the card said "Nothing picked yet" over a week with
        recipes in it. */

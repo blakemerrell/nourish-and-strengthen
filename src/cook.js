@@ -190,36 +190,11 @@
     return out;
   }
 
-  function chaptersHTML(list, onWeek) {
-    var savedList = list.filter(function (r) { return window.Store.isFav(r.id); });
-    var savedHTML = '';
-    if (savedList.length) {
-      savedHTML = '<div class="chap-sec chap-saved-sec">' +
-        '<div class="chap-grp-hd"><h2>&#9733; Saved</h2><span>' +
-        savedList.length + (savedList.length === 1 ? ' recipe' : ' recipes') + '</span></div>' +
-        '<div class="chap-saved-rail">' + savedList.map(function (r) {
-          var id = esc(String(r.id));
-          var on = !!onWeek[String(r.id)];
-          var lbl = on ? 'Planned: ' + r.name + ' (edit days)' : 'Add ' + r.name + ' to this week';
-          var meta = r.time || ((BOOKS[r.book] || BOOKS[3]).short + ' \u00b7 ' + no(r));
-          var score = r.score !== null && r.score !== undefined ? leaf(r.score) : '';
-          return '<div class="chap-saved-cell">' +
-            '<button type="button" class="chap-saved-card" data-open="' + id + '">' +
-              '<span class="chap-saved-name">' + esc(r.name) + '</span>' +
-              '<span class="chap-saved-foot">' +
-                '<span class="chap-saved-meta">' + esc(meta) + '</span>' +
-                score +
-              '</span>' +
-            '</button>' +
-            '<button type="button" class="card-add no-print' + (on ? ' on' : '') + '" data-cardadd="' + id +
-            '" aria-pressed="' + on + '" aria-label="' + esc(lbl) + '">' +
-            (on ? '&#10003;' : '+') + '</button></div>';
-        }).join('') + '</div></div>';
-    }
-
+  function chaptersHTML(list) {
     var grpMode = S.chapGroup === 'meal' ? 'meal' : 'book';
     var barHTML = S.bookF === 'all'
       ? '<div class="chap-bar no-print">' +
+          '<button type="button" class="ghost chap-back" data-books="0">&lsaquo; Recipes</button>' +
           '<div class="seg chap-grp-seg" role="group" aria-label="Group chapters">' +
             '<button type="button" data-chapgrp="book" aria-pressed="' + (grpMode === 'book') + '">By book</button>' +
             '<button type="button" data-chapgrp="meal" aria-pressed="' + (grpMode === 'meal') + '">By meal</button>' +
@@ -283,7 +258,7 @@
       '<button type="button" class="ghost chap-all-btn" data-browseall="1">Browse all ' + list.length + ' recipes</button>' +
     '</div>';
 
-    return savedHTML + barHTML + groupsHTML + footHTML;
+    return barHTML + groupsHTML + footHTML;
   }
 
   function drillHeroHTML(list) {
@@ -338,6 +313,16 @@
       return '<button type="button" class="cook-chip" data-qchip="' + c[0] +
         '" aria-pressed="' + (!!c[2]) + '">' + c[1] + '</button>';
     }).join('');
+  }
+
+  /* Recipes, pressed on Recipes, is the way back to its first page from
+     however deep in the books or a search: the word in the strip above, and
+     Cook in the tabs at the foot of a phone. */
+  function firstPage() {
+    S.books = false; S.qy = '';
+    if ($('search')) $('search').value = '';
+    applyChip('all');
+    window.scrollTo(0, 0);
   }
 
   function applyChip(k) {
@@ -490,7 +475,8 @@
         var dest = cg.dataset.cookgo;
         var kbd = e.detail === 0;
         closeQuickAdd(true);
-        if (dest === 'list') goStep('list');
+        if (dest === 'browse' && S.view === 'browse') firstPage();
+        else if (dest === 'list') goStep('list');
         else goView(dest);
         if (kbd) {
           var target = document.querySelector('#view-' + dest + ' [data-cookgo="' + dest + '"]');
@@ -625,13 +611,15 @@
     document.addEventListener('error', function (e) {
       var el = e.target;
       if (!el || el.tagName !== 'IMG') return;
-      if (!el.closest || !el.closest('#grid .chap-art-wrap, #grid .chap-thumb')) return;
+      if (!el.closest || !el.closest('#grid .chap-art-wrap, #grid .chap-thumb, .lv-art, .lv-inv')) return;
       var own = el.getAttribute('src') || '';
       if (!el.getAttribute('data-web') && /^art\//.test(own) && location.hostname !== SITE_HOST) {
         el.setAttribute('data-web', '1');
         el.src = SITE_ROOT + own;
         return;
       }
+      // a card keeps its colored paper, with nothing drawn on it
+      if (el.closest('.lv-art, .lv-inv')) { el.parentNode.removeChild(el); return; }
       var mono = document.createElement('span');
       mono.className = 'chap-art-mono';
       mono.setAttribute('aria-hidden', 'true');
@@ -652,9 +640,12 @@
     applyInitialHash: applyInitialHash,
     weekIds: weekIds,
     matchQuick: matchQuick,
+    secArt: secArt,
+    openQuickAdd: openQuickAdd,
     renderNav: renderNav,
     renderChips: renderChips,
     applyChip: applyChip,
+    firstPage: firstPage,
     buildChapters: buildChapters,
     chaptersHTML: chaptersHTML,
     drillHeroHTML: drillHeroHTML,

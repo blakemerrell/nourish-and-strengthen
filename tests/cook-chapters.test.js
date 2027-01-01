@@ -1,19 +1,24 @@
-/* Cook > Recipes: Option 1 Visual Cookbook Chapters (17 engravings, By book / By meal,
- * Saved shelf, drill-in hero, Search & quick-chip escape, Browse all, 320px, Dark, Ours). */
+/* Cook > Recipes > The books: Option 1 Visual Cookbook Chapters (17 engravings, By book / By meal,
+ * drill-in hero, Search & quick-chip escape, Browse all, 320px, Dark, Ours). */
 const fs = require('fs');
 const path = require('path');
 
 module.exports = {
-  name: 'Cook chapters: visual cookbook chapters, engravings, drill-in, Saved shelf, 320px & dark',
+  name: 'Cook chapters: visual cookbook chapters, engravings, drill-in, 320px & dark',
   async run(t) {
     const errs = [];
     const p = await t.fresh({ viewport: { width: 412, height: 915 } });
     p.on('pageerror', (e) => errs.push(e.message));
 
+    /* The books are behind Cook's first page now, which is the recipes you
+       love (tests/loved.test.js): one tap in, and one back out. */
+    const books = (pg) => pg.evaluate(() => { const b = document.querySelector('#grid [data-books="1"]'); if (b) b.click(); });
     await p.click('.tab[data-view="browse"]');
     await p.waitForTimeout(250);
+    await books(p);
+    await p.waitForTimeout(150);
 
-    /* 1. Landing state: 17 chapters (all 17 illustrated) summing to all recipes, zero recipe cards, no Saved shelf */
+    /* 1. Landing state: 17 chapters (all 17 illustrated) summing to all recipes, zero recipe cards */
     const land = await p.evaluate(() => {
       const chaps = [...document.querySelectorAll('#grid .chap-card')];
       const counts = chaps.map((c) => Number((c.querySelector('.chap-cnt') || {}).textContent || 0));
@@ -23,14 +28,14 @@ module.exports = {
         sum: counts.reduce((a, b) => a + b, 0),
         total: window.RECIPES.length,
         cards: document.querySelectorAll('#grid .card').length,
-        savedSec: !!document.querySelector('.chap-saved-sec'),
+        back: !!document.querySelector('#grid [data-books="0"]'),
         imgs: imgs.length,
         countText: document.getElementById('browseCount').textContent,
         firstTop: chaps[0] ? Math.round(chaps[0].getBoundingClientRect().top) : 9999,
       };
     });
-    t.ok('Cook > Recipes lands on 17 Visual Cookbook Chapters summing to all recipes with no card wall',
-      land.chaps === 17 && land.sum === land.total && land.cards === 0 && !land.savedSec &&
+    t.ok('Cook > Recipes > The books is 17 Visual Cookbook Chapters summing to all recipes, no card wall, and a way back',
+      land.chaps === 17 && land.sum === land.total && land.cards === 0 && land.back &&
       land.imgs === 17 && /17 chapters/.test(land.countText), JSON.stringify(land));
 
     /* Scroll down so lazy-loaded engravings load too, then verify every chapter art loaded cleanly */
@@ -71,6 +76,7 @@ module.exports = {
 
     await p.reload();
     await p.waitForTimeout(500);
+    await books(p);
     t.ok('By meal grouping preference survives a reload',
       await p.evaluate(() => document.querySelector('#grid [data-chapgrp="meal"]').getAttribute('aria-pressed') === 'true'));
     await p.click('#grid [data-chapgrp="book"]');
@@ -128,7 +134,7 @@ module.exports = {
     t.ok('inline Protein and Score sort pills reorder the chapter immediately',
       proSorted.desc && scSorted.desc, JSON.stringify({ proSorted, scSorted }));
 
-    /* Star a recipe inside the chapter, then return to Chapters to verify Saved shelf (also resets sort) */
+    /* Star a recipe inside the chapter, then return to Chapters (also resets sort): the star is on Cook's first page */
     await p.click('#grid .card >> nth=0');
     await p.waitForTimeout(200);
     await p.click('[data-fav]');
@@ -139,30 +145,17 @@ module.exports = {
     await p.waitForTimeout(200);
 
     const saved = await p.evaluate(() => {
-      const sec = document.querySelector('#grid .chap-saved-sec');
-      const cell = sec && sec.querySelector('.chap-saved-cell');
-      const card = cell && cell.querySelector('button.chap-saved-card');
-      const add = cell && cell.querySelector('button.card-add');
       const chaps = document.querySelectorAll('#grid .chap-card').length;
       const secVal = document.getElementById('secSel').value;
-      return {
-        hasSaved: !!sec,
-        cards: cell ? 1 : 0,
-        siblingBtn: !!(card && add && !card.contains(add)),
-        chaps,
-        secVal,
-      };
+      return { chaps, secVal };
     });
-    t.ok('returning via All chapters shows the 17-chapter grid again and surfaces Saved recipes in their own shelf with sibling + button',
-      saved.hasSaved && saved.cards === 1 && saved.siblingBtn && saved.chaps === 17 && saved.secVal === 'all',
-      JSON.stringify(saved));
-
-    /* Tapping + on a Saved shelf recipe opens quick-plan sheet */
-    await p.click('#grid .chap-saved-cell button.card-add');
+    await p.click('#grid [data-books="0"]');
     await p.waitForTimeout(150);
-    t.ok('tapping + on the Saved shelf opens This week quick-plan sheet',
-      await p.evaluate(() => !!document.querySelector('#cookRoot [role="dialog"]')));
-    await p.keyboard.press('Escape');
+    saved.rows = await p.evaluate(() => [...document.querySelectorAll('#grid .lv-rw')].length);
+    saved.chips = await p.evaluate(() => document.getElementById('cookChips').offsetParent !== null);
+    t.ok('All chapters shows the 17-chapter grid again, and Recipes, one further back, has what was starred on a list',
+      saved.chaps === 17 && saved.secVal === 'all' && saved.rows === 1 && !saved.chips, JSON.stringify(saved));
+    await books(p);
     await p.waitForTimeout(150);
 
     /* 4. Quick chips / search escape chapters immediately; All chip restores chapters */
@@ -195,7 +188,7 @@ module.exports = {
       await p.evaluate(() => document.querySelectorAll('#grid .chap-card').length === 17));
 
     /* 6. Custom recipe (Book 3 Ours) gets an Ours chapter card without broken image */
-    await p.click('#newRecipe');
+    await p.click('#newRecipe:visible, [data-lvgo="newRecipe"]:visible');
     await p.waitForSelector('.ed-sheet');
     await p.fill('#edName', 'Grandpa Skillet Eggs');
     await p.fill('#edIng', '4 eggs');
@@ -240,6 +233,8 @@ module.exports = {
     dp.on('pageerror', (e) => errs.push('dark: ' + e.message));
     await dp.goto(t.base + 'index.html#recipes');
     await dp.waitForTimeout(400);
+    await books(dp);
+    await dp.waitForTimeout(150);
     const dark = await dp.evaluate(() => {
       const card = document.querySelector('#grid .chap-card');
       const cardBg = card ? getComputedStyle(card).backgroundColor : '';
@@ -281,8 +276,12 @@ module.exports = {
     await dctx.close();
 
     /* 8. Android OTA fallback: missing local engraving fetches from live site; double-404 degrades to monogram */
+    /* No service worker in either context. The books are a tap further in than
+       they were, which on a busy machine is long enough for the worker to take
+       the page over; it then hands the drawing out of its own cache, the 404
+       below is never asked for, and both checks fail on an app that is right. */
     const gwBytes = fs.readFileSync(path.join(__dirname, '..', 'art', 'grandma-wilberg-s-kitchen.png'));
-    const fctx = await t.browser.newContext({ viewport: { width: 390, height: 844 } });
+    const fctx = await t.browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
     const fp = await fctx.newPage();
     fp.on('pageerror', (e) => errs.push('ota: ' + e.message));
     await fp.route('**/art/grandma-wilberg-s-kitchen.png', (route) => {
@@ -294,8 +293,12 @@ module.exports = {
     });
     await fp.goto(t.base + 'index.html#recipes');
     await fp.waitForTimeout(300);
+    await books(fp);
     await fp.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await fp.waitForTimeout(500);
+    await fp.waitForFunction(() => {
+      const i = document.querySelector('#grid [data-chap^="2-10-"] img.chap-art');
+      return !!i && i.getAttribute('data-web') === '1' && i.naturalWidth > 0;
+    }, null, { timeout: 8000 }).catch(() => {});
     const recovered = await fp.evaluate(() => {
       const tile = document.querySelector('#grid [data-chap^="2-10-"]');
       const img = tile && tile.querySelector('img.chap-art');
@@ -310,15 +313,17 @@ module.exports = {
       JSON.stringify(recovered));
     await fctx.close();
 
-    const octx = await t.browser.newContext({ viewport: { width: 390, height: 844 } });
+    const octx = await t.browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
     const op = await octx.newPage();
     op.on('pageerror', (e) => errs.push('offline-art: ' + e.message));
     await op.route('**/art/grandma-wilberg-s-kitchen.png', (route) =>
       route.fulfill({ status: 404, contentType: 'text/plain', body: 'missing' }));
     await op.goto(t.base + 'index.html#recipes');
     await op.waitForTimeout(300);
+    await books(op);
     await op.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await op.waitForTimeout(500);
+    // two refusals, the second from the live site: waited for, as a busy machine takes longer than half a second over them
+    await op.waitForFunction(() => !!document.querySelector('#grid [data-chap^="2-10-"] .chap-art-mono'), null, { timeout: 8000 }).catch(() => {});
     const monoFallback = await op.evaluate(() => {
       const tile = document.querySelector('#grid [data-chap^="2-10-"]');
       return {

@@ -131,6 +131,7 @@ module.exports = {
 
       // ---- what one does, the other sees -----------------------------------
       await A.click('.tab[data-view="browse"]');
+      if (await A.$('[data-books="1"]')) await A.click('[data-books="1"]');   // the books, from Cook's first page
       await A.click('#grid .chap-card >> nth=0');
       await A.click('#grid .card >> nth=2');
       await A.click('.daybtn[data-day="thu"]');
@@ -156,7 +157,7 @@ module.exports = {
 
       // ---- a recipe written on one appears on the other ---------------------
       await A.click('.tab[data-view="browse"]');
-      await A.click('#newRecipe');
+      await A.click('#newRecipe:visible, [data-lvgo="newRecipe"]:visible');
       await A.waitForSelector('.ed-sheet');
       await A.fill('#edName', 'Test Rolls');
       await A.fill('#edIng', '4 cups flour\n1 packet yeast\n1 ½ cups milk');
@@ -164,6 +165,7 @@ module.exports = {
       await A.click('[data-ed="save"]');
       // window.RECIPES is the printed book; what B renders is the merged list
       await B.click('.tab[data-view="browse"]');
+      if (await B.$('[data-books="1"]')) await B.click('[data-books="1"]');   // the books, from Cook's first page
       await B.click('[data-browseall]');
       t.ok('a recipe written on one phone reaches the other',
         await waitFor(B, () => Object.keys(window.Store.state.mine).length === 1 &&

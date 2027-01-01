@@ -108,6 +108,11 @@ Mockup he tried and approved: https://claude.ai/artifact/BKpwk8tjSRQJDn1RxW8WFL
 - **Suggestions think like a coach** ("starting with vegetables. Good. I like
   that"): protein, a vegetable, carbs, then fat, and one vegetable on a lunch
   or dinner the app plans.
+- **Other days are one tap from the date** (`src/daynav.js`): yesterday, today,
+  tomorrow, then the calendar. They run in the order the line does; the mockup
+  had tomorrow first.
+- **Log first, goals later.** With no goals the top counts what was eaten and
+  *Set my goals* stands where "This week" will be.
 
 ## The plan, in order
 
@@ -181,8 +186,8 @@ Split ownership by file so agents work in parallel without merge collisions:
 | 8c Cook › Week: a meal at a time, placed by hand or planned from the lists, and your own beside what is shared | Done | Claude | #250 |
 | 8d Eat: a meal is at the time its name says, and one more or one fewer just for a day | Done | Claude | #250 |
 | 7c Plan screen: looked over before it goes on the day, with Replan, size to fit, rebalance and clear | Done | Claude | #252 |
-| 7d Coach: vegetables first, carbs around the workout, workout on the line | In review | Claude | |
-| 7e Yesterday, tomorrow and a first day | After 7d | Claude | |
+| 7d Coach: vegetables first, carbs around the workout, workout on the line | Done | Claude | #253 |
+| 7e Yesterday, tomorrow and a first day | In review | Claude | |
 
 ## Decisions from Blake, 2026-11-20 (these override the 2026-11-19 list where they differ)
 

@@ -250,7 +250,7 @@ module.exports = nourish({
     await seed(pg, { h: 13, m: 30, today: planned(), days: { '-1': { b: [plate('f:egg', 2, 1)], l: [plate(3, 1, 0)], d: [], s: [] }, 1: planned() } });
     await goDay(pg, '2026-12-15');
     t.ok('yesterday counts what was eaten and calls the rest under, with no Now on it', /^2,130 calories under of 2,270$/.test(await left(pg)) && !(await line(pg)).some((x) => /NOW/.test(x)) &&
-      /Yesterday/.test(await pg.textContent('#macroDateTx')), (await left(pg)) + JSON.stringify(await line(pg)));
+      /Yesterday/.test(await pg.textContent('#macroDateBtn')), (await left(pg)) + JSON.stringify(await line(pg)));
     await pg.click('[data-tlate="l"]');
     await pg.waitForTimeout(150);
     t.ok('and a meal ticked there keeps its own time', (await line(pg)).includes('12:30 pm Lunch eaten'), JSON.stringify(await line(pg)));

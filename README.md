@@ -117,6 +117,11 @@ the difference, as a workout planned and missed always has; *Put back* undoes it
 or a dinner with a vegetable, unless the dish has a good half cup in it (onions do not count), and the
 food list says what a meal still needs: protein, a vegetable, carbs, and fat only when those are there.
 
+**The timeline's other days** — the date at the top opens yesterday, today and tomorrow, and under them
+the phone's calendar for any other day. Somebody who has set no goals gets a day to log on, not a form:
+the top counts the calories so far, *Set my goals* is there for when they want it, and on their first
+day no meal from before they came is called missed.
+
 **Nourish: finding a food** — a meal's + opens its sheet, with its search and its
 barcode (the box at the top of My Day that did the same was taken off on 2026-10-19:
 the + was already the way in). A search answers from
@@ -725,6 +730,7 @@ src/foodedit.js       a food's amounts and its menu, the same under a food on th
 src/daypick.js        the timeline's picker: meals as tabs, one list, the meal itself at the foot
 src/planday.js        the timeline's Plan screen: the rest of the day worked out from your recipes, your usual or yesterday, looked at before it goes on, and what is planned sized or cleared
 src/coach.js          the timeline's coach: the workout on the line, carbs toward the meals around it, and vegetables first
+src/daynav.js         the timeline's date: yesterday, today, tomorrow and the phone's calendar
 src/plusbtn.js        the timeline's + in the middle of the tabs: tap for the picker, hold and slide to scan or type
 src/myday.js          My Day, drawn: renderMacros, the day picker, the day with its meals and plates
 src/gauges.js         a meal's numbers at a glance: the assumed day, the gauge, the pills

@@ -217,12 +217,17 @@
              date picker, and the calories + filling water droplet on the
              right open the day's detail tray. -->
         <div class="mday-sum" id="macroSum">
+          <!-- With the Timeline on, the date is this button instead: yesterday,
+               today and tomorrow, and the calendar under them
+               (src/daynav.js). style.css shows one of the two. -->
+          <button type="button" class="dn-btn" id="macroDateBtn" aria-expanded="false" aria-controls="macroDateMenu"></button>
           <label class="mday-date" id="macroDate"><span id="macroDateTx"></span><svg class="mday-cal"
             viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"
             stroke-linecap="round"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg><input
             type="date" id="macroDayPick"></label>
           <div class="mday-kc" id="macroPillHead"></div>
         </div>
+        <div class="mday-menu dn-menu hide" id="macroDateMenu" role="group" aria-label="Go to a day"></div>
         <!-- Every meal's view at once, round the same three a meal's name
              steps through (src/myday.js, mViewsNow): Blake, 2026-10-18 & 2026-10-30. -->
         <button class="ghost mday-icon mday-views" id="macroViews" hidden></button>
@@ -547,6 +552,7 @@
 <script src="src/planday.js?v=0"></script>
 <script src="src/coach.js?v=0"></script>
 <script src="src/plusbtn.js?v=0"></script>
+<script src="src/daynav.js?v=0"></script>
 <script src="src/myday.js?v=0"></script>
 <script src="src/gauges.js?v=0"></script>
 <script src="src/charts.js?v=0"></script>

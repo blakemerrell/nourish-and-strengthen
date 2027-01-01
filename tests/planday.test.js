@@ -243,6 +243,13 @@ module.exports = {
         return out;
       });
       t.ok('it holds at 320 px, ' + theme, !bad.length, JSON.stringify(bad));
+      await tap(s, '[data-pd="no"]');
+      await tap(s, '#macroMore');
+      const m = await q(s, () => {
+        const box = document.getElementById('macroMenu').getBoundingClientRect(), its = [...document.querySelectorAll('#macroMenu [role="menuitem"]')].filter((b) => b.offsetParent !== null);
+        return { plan: its.some((b) => b.id === 'macroPlan'), low: Math.min(...its.map((b) => b.getBoundingClientRect().height)), bottom: box.bottom, right: box.right };
+      });
+      t.ok('and so does the menu it is opened from', m.plan && m.low >= 43.9 && m.bottom <= 641 && m.right <= 320.5, JSON.stringify(m));
       await s.close();
     }
   }

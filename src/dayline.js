@@ -41,7 +41,6 @@
   var mMealIs = app.mMealIs;
   var mTlRedraw = app.mTlRedraw;
   var mNowMins = app.mNowMins;
-  var mOpenTargets = app.mOpenTargets;
   var mPlanDay = app.mPlanDay;
   var mDaySlots = app.mDaySlots;
   var mReadSlots = app.mReadSlots;
@@ -225,6 +224,15 @@
   // whether anything on the day is planned and not eaten yet
   function toCome(day) { return Object.keys(day).some(function (s) { return Array.isArray(day[s]) && live(day[s]).some(function (it) { return !it.eaten; }); }); }
   function dayUsed(day) { return Object.keys(day || {}).some(function (sk) { return live(day[sk]).length; }); }
+  function goals(k) { var g = mDayTargets(k); return !!(g.p || g.f || g.c); }
+  /* Somebody the line knows well enough to call a meal missed. Not a person
+     on their first day who has set no goals: they log the lunch in front of
+     them, and being told about a breakfast from before they had the app is
+     not a welcome. From their second day on, or once there are goals, a
+     meal that went by is a gap worth catching up. */
+  function known(k, day) {
+    return (dayUsed(day) && goals(k)) || Object.keys(MDAYS).some(function (dk) { return dk !== k && dayUsed(MDAYS[dk]); });
+  }
 
   /* A main meal that has gone by with nothing on it. Its turn is over once
      the next meal has opened, or two hours after its time. Never a snack: no
@@ -252,7 +260,7 @@
   }
   function mTlMissed(k, sk) {
     var slots = mDaySlots(k), day = mDay(k), s = slots.list.filter(function (x) { return x.k === sk; })[0];
-    return !!s && isHole(k, s, { day: day, slots: slots, nowSk: mNowSlot(k), used: dayUsed(day) || Object.keys(MDAYS).some(function (dk) { return dk !== k && dayUsed(MDAYS[dk]); }) }, mTlUsual(slots.list));
+    return !!s && isHole(k, s, { day: day, slots: slots, nowSk: mNowSlot(k), used: known(k, day) }, mTlUsual(slots.list));
   }
 
   /* `C` is what src/myday.js hands over for the day it is drawing: k, day,
@@ -264,7 +272,7 @@
   function mTlHTML(C) {
     var k = C.k, day = C.day, today = k === todayKey(), ahead = k > todayKey(), now = today ? mNowMins() : ahead ? -1 : 1440;
     var us = mTlUsual(C.slots.list), order = {};
-    C.used = dayUsed(day) || Object.keys(MDAYS).some(function (dk) { return dk !== k && dayUsed(MDAYS[dk]); });
+    C.used = known(k, day);
     C.slots.list.forEach(function (s, i) { order[s.k] = i; });
 
     var stops = C.slots.list.map(function (s) { return { sk: s.k, n: s.n, s: s, onPlan: true }; });
@@ -303,11 +311,11 @@
        applies: planning what is left (after Now, or on a day to come), and
        closing the day at its foot. */
     var act = C.act || {}, any = stops.some(function (g) { return g.kind === 'food'; });
-    var toPlan = act.noPlan ? 'plan' : act.room && !act.done && k >= todayKey() && C.slots.list.some(function (s) {
+    var toPlan = !act.noPlan && act.room && !act.done && k >= todayKey() && C.slots.list.some(function (s) {
       return !live(day[s.k]).length && !mSkipped(k, s.k) && !goneBy(k, s.k, us, C.slots.list, C.nowSk);
     }) ? 'fill' : '';
     var some = any || Object.keys(week).length > 0;
-    var planH = !toPlan ? '' : doHTML(toPlan, toPlan === 'plan' ? 'Craft my plan' : ahead ? (k === nextKey(todayKey()) ? 'Plan tomorrow' : 'Plan this day') : some ? 'Plan the rest' : 'Plan today', some ? '' : ' tl-big');
+    var planH = !toPlan ? '' : doHTML(toPlan, ahead ? (k === nextKey(todayKey()) ? 'Plan tomorrow' : 'Plan this day') : some ? 'Plan the rest' : 'Plan today', some ? '' : ' tl-big');
     if (ahead) { planH = any ? '' : planH; if (stops.length && !any) { nowH += planH; planH = ''; } }             // a day to come that has food on it is planned: its meals say how to change it
     else if (stops.length) nowH += planH;
 
@@ -318,8 +326,9 @@
     var lift = function (g, pad) { return mWoHTML(k, g.w, { clock: clock, hhmm: hhmm, after: g.t > now, pad: pad }); };
 
     if (!stops.length) {                               // a blank day says what it is first, and offers to plan it after
-      var blank = ahead ? ['Nothing planned yet', 'Let the app plan it, or add what you already know.']
-        : !C.used ? ['Log your first food', 'Tap + and type what you ate.']
+      // with no goals there is nothing to plan toward, and the way to set some is at the top (src/dayfoot.js)
+      var blank = ahead ? ['Nothing planned yet', act.noPlan ? 'Add what you already know.' : 'Let the app plan it, or add what you already know.']
+        : !C.used ? ['Log your first food', 'Tap + and type what you ate.' + (act.noPlan ? ' Goals can wait.' : '')]
           : today ? ['Your day starts here', usual ? '' : 'Log something and it lands on the line.'] : ['Nothing on this day', 'Add what you remember.'];
       var some0 = function (late) { return lifts.filter(function (g) { return g.t > now === late; }).map(function (g) { return lift(g, ''); }).join(''); };
       return '<div class="tl tl-none">' + some0(false) + nowH + '<div class="tl-start"><p class="tl-blank-t serif">' + blank[0] + '</p>' + (blank[1] ? '<p class="tl-blank-s">' + blank[1] + '</p>' : '') + '</div>' + planH + some0(true) + '</div>';
@@ -505,7 +514,7 @@
       S.tlOpen = '';
       c1 = mDayTargets(k).c;
       renderMacros();
-      if (d.tlwo === 'off') toastUndo('<b>No workout ' + (k === todayKey() ? 'today' : 'that day') + '.</b> ' + (c1 < c0 ? 'Carbs go from ' + fmt(c0) + ' to ' + fmt(c1) + ' g, as on a rest day.' : 'Carbs are back to an even split.') + (toCome(day) ? ' Plan again to fit your meals to it.' : ''), u);
+      if (d.tlwo === 'off') toastUndo('<b>No workout ' + (k === todayKey() ? 'today' : 'that day') + '.</b> ' + (!goals(k) ? '' : (c1 < c0 ? 'Carbs go from ' + fmt(c0) + ' to ' + fmt(c1) + ' g, as on a rest day.' : 'Carbs are back to an even split.') + (toCome(day) ? ' Plan again to fit your meals to it.' : '')), u);
       return true;
     }
     if (d.tlunf !== undefined) {
@@ -553,7 +562,6 @@
       toastUndo('<b>' + esc(mSlotName(sk)) + '</b> eaten, ' + whenOf(k, sk) + '.', u);
       return true;
     }
-    if (d.tldo === 'plan') { mOpenTargets(); return true; }
     if (d.tldo === 'fill') { mPlanDay(); return true; }                 // worked out in front of you first (src/planday.js)
     if (d.tldo === 'done' || d.tldo === 'open') { mCloseDay(); return true; }
     if (d.tldo === 'mark') {

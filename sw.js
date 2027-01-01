@@ -125,6 +125,7 @@ var CORE = [
   './src/planday.js?v=0',
   './src/coach.js?v=0',
   './src/plusbtn.js?v=0',
+  './src/daynav.js?v=0',
   './src/myday.js?v=0',
   './src/gauges.js?v=0',
   './src/charts.js?v=0',

@@ -372,6 +372,33 @@
     '</div>';
   }
 
+  /* The top of the line for somebody who has set no goals: what they have
+     eaten, counted, and the way to set some where "This week" will be. It was
+     the sentence the cards have, "Set a goal...", over a week of empty
+     capsules, with "Craft my plan" the one big button under that, so the first
+     thing a new person was asked for was a form. Logging needs none of it.
+     From the mockup Blake said "Go" to (2026-12): log first, goals can wait. */
+  function soFar(day) {
+    var k = mViewKey(), ahead = k > todayKey(), tot = mTotals(day), used = ahead ? tot.all : tot.eaten;
+    var plan = k === todayKey() ? Math.round(tot.all.kcal - tot.eaten.kcal) : 0, kc = Math.round(used.kcal).toLocaleString();
+    var of = [['p', 'Protein'], ['f', 'Fat'], ['c', 'Carbs']].map(function (m) { return [m[0], m[1], Math.round(used[m[0]] || 0)]; });
+    return {
+      head: '', foot: '', limits: '', pills: '',
+      left: '<section class="mleft mleft-so" aria-label="' + (ahead ? 'What is planned' : 'What you have eaten') + '">' +
+          '<div class="mleft-k"><b class="serif num">' + kc + '</b>' +
+            '<span class="mleft-kt">' + (ahead ? 'calories planned' : k < todayKey() ? 'calories' : 'calories so far') +
+              (plan > 0 ? '<small class="num"> \u00b7 <span class="tl-ah">' + plan.toLocaleString() + ' planned</span></small>' : '') + '</span>' +
+            '<button type="button" class="mleft-wk" data-mgoals="1">Set my goals</button></div>' +
+          '<div class="mleft-rows">' + of.map(function (m) {
+            return '<div class="mleft-row" data-mleft="' + m[0] + '"><span class="mleft-rl"><span class="mleft-rk mb-' + m[0] + '">' + m[1] + '</span>' +
+              '<span class="mleft-rv num"><b>' + m[2] + '</b> g</span></span></div>';
+          }).join('') + '</div>' +
+        '</section>',
+      slim: '<span class="tl-sl"><b class="num">' + kc + '</b> kcal</span>' + of.map(function (m) {
+        return '<span class="tl-sl"><i class="mb-' + m[0] + '">' + m[1] + '</i> <b class="num">' + m[2] + '</b></span>'; }).join('')
+    };
+  }
+
   /* Two pieces of the same readout, because they live in two boxes: the bars
      are inside the part of the card that folds away, and the pills are what
      it folds into, outside it. They are built together because they are the
@@ -390,6 +417,7 @@
        card below carries the button, and the bottom bar's own button is now
        the third and loudest way in. */
     if (!targets.p && !targets.f && !targets.c) {
+      if (mTlOn()) return soFar(day);
       /* `limits` spelled out rather than left off: the caller assigns it to
          innerHTML, and a missing key there writes the word "undefined"
          across the card. */

@@ -52,6 +52,7 @@
   var mTlHTML = app.mTlHTML;
   var mTlOn = app.mTlOn;
   var mTlSlim = app.mTlSlim;
+  var mDayBtn = app.mDayBtn;
   var mLongDate = app.mLongDate;
   var mMacLine = app.mMacLine;
   var mMarkAccountUI = app.mMarkAccountUI;
@@ -726,16 +727,16 @@
        still read "Fri, Oct 30". */
     var ld = mLongDate(k), ldc = ld.indexOf(', ');
     var md = ldc > 0 ? ld.slice(ldc + 2) : ld, mds = md.indexOf(' ');
-    $('macroDateTx').innerHTML = ldc > 0 && mds > 0
-      ? '<span class="vis-hidden">' + ld.slice(0, ldc) + ', ' + md.slice(0, mds) + ' </span>' +
-        '<span class="mday-cal-ic">' +
+    var badge = '<span class="mday-cal-ic">' +
           '<svg class="mday-cal-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="3" y="6" width="30" height="27" rx="6" fill="var(--paper-soft)" stroke="currentColor" stroke-width="1.8"/><path d="M3 13.5h30" stroke="currentColor" stroke-width="1.6"/><path d="M11 3v5.5M25 3v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
           '<span class="mday-cal-d num">' + md.slice(mds + 1) + '</span>' +
-        '</span>' +
-        /* The line says its calories once, big, in the card below, so the
-           head has the room to say the day in words. */
-        (mTlOn() ? '<span class="tl-dt" aria-hidden="true"><b class="serif">' + (word || M_DAYS[keyDate(k).getDay()]) + '</b><small>' + ld + '</small></span>' : '')
+        '</span>';
+    $('macroDateTx').innerHTML = ldc > 0 && mds > 0
+      ? '<span class="vis-hidden">' + ld.slice(0, ldc) + ', ' + md.slice(0, mds) + ' </span>' + badge
       : ld;
+    /* The line says its calories once, big, in the card below, so its head
+       has the room to say the day in words, and a button's job to do. */
+    if (mTlOn()) mDayBtn(word || M_DAYS[keyDate(k).getDay()], ld, badge);
     var dp = $('macroDayPick');
     if (dp) {
       dp.min = mEarliestKey(); dp.max = mLatestKey(); dp.value = k;
@@ -1225,7 +1226,8 @@
     if ($('macroLeft')) {
       $('macroLeft').innerHTML = readout.left || '';
       var wkb = $('macroLeft').querySelector('[data-mweekfold]');
-      $('macroWeek').hidden = !!wkb && wkb.getAttribute('aria-expanded') !== 'true';
+      // the line without goals has no week to open: seven empty capsules with nothing to fill them to
+      $('macroWeek').hidden = wkb ? wkb.getAttribute('aria-expanded') !== 'true' : line;
     }
     var stickEl = document.querySelector('#view-macros .mday-stick');
     if (stickEl) stickEl.classList.toggle('tray-open', !!S.mPillTrayOpen);

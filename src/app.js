@@ -3211,7 +3211,7 @@
 
   /* src/dayline.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
-  var DAYLINE = window.HiveParts.dayline({ mDayTargets: mDayTargets, mWoAt: mWoAt, mWoHTML: mWoHTML, mWoOff: mWoOff, mWoRows: mWoRows, mWoSay: mWoSay, mWoTime: mWoTime, mWeekHas: mWeekHas, MDAYS: MDAYS, S: S, dayKey: dayKey, keepingFocus: keepingFocus, keyDate: keyDate, mAddsEaten: mAddsEaten, mDay: mDay, mDayOrder: mDayOrder, mMealIs: mMealIs, mCloseDay: mCloseDay, mDoneAt: mDoneAt, mFeHTML: mFeHTML, mFeMarks: mFeMarks, mFeShut: mFeShut, mNowSlot: mNowSlot, mOpenTargets: mOpenTargets, mPlanDay: mPlanDay, renderModal: renderModal, mEditDay: mEditDay, mTlRedraw: mTlRedraw, mNowMins: mNowMins, mDaySlots: mDaySlots, mReadSlots: mReadSlots, mSetSkip: mSetSkip, mSkipped: mSkipped, mSlotName: mSlotName, mToast: mToast, mViewKey: mViewKey, mWeekPlace: mWeekPlace, mWeekSlots: mWeekSlots, mWriteSlots: mWriteSlots, renderMacros: renderMacros, todayKey: todayKey, LIVE: LIVE });
+  var DAYLINE = window.HiveParts.dayline({ mDayTargets: mDayTargets, mWoAt: mWoAt, mWoHTML: mWoHTML, mWoOff: mWoOff, mWoRows: mWoRows, mWoSay: mWoSay, mWoTime: mWoTime, mWeekHas: mWeekHas, MDAYS: MDAYS, S: S, dayKey: dayKey, keepingFocus: keepingFocus, keyDate: keyDate, mAddsEaten: mAddsEaten, mDay: mDay, mDayOrder: mDayOrder, mMealIs: mMealIs, mCloseDay: mCloseDay, mDoneAt: mDoneAt, mFeHTML: mFeHTML, mFeMarks: mFeMarks, mFeShut: mFeShut, mNowSlot: mNowSlot, mPlanDay: mPlanDay, renderModal: renderModal, mEditDay: mEditDay, mTlRedraw: mTlRedraw, mNowMins: mNowMins, mDaySlots: mDaySlots, mReadSlots: mReadSlots, mSetSkip: mSetSkip, mSkipped: mSkipped, mSlotName: mSlotName, mToast: mToast, mViewKey: mViewKey, mWeekPlace: mWeekPlace, mWeekSlots: mWeekSlots, mWriteSlots: mWriteSlots, renderMacros: renderMacros, todayKey: todayKey, LIVE: LIVE });
   function mTlOn() { return DAYLINE.mTlOn(); }
   function mTlSet(on) { var r = DAYLINE.mTlSet(on); mPlusSync(); return r; }
   function mTlSettle(day, k) { return DAYLINE.mTlSettle(day, k); }
@@ -3255,6 +3255,13 @@
   function mHasVeg(it) { return COACH.mHasVeg(it); }
   function mVegFor(day, slot, near, no) { return COACH.mVegFor(day, slot, near, no); }
   function mCoach(k, slot, its, gap, day, skip) { return COACH.mCoach(k, slot, its, gap, day, skip); }
+
+  /* src/daynav.js, handed what it reads of the app's and kept under its own
+     names here, as declarations, so they answer from anywhere in this file:
+     the date at the top, and the days a tap away from it. */
+  var DAYNAV = window.HiveParts.daynav({ S: S, dayKey: dayKey, keyDate: keyDate, mEarliestKey: mEarliestKey, mLatestKey: mLatestKey, mLongDate: mLongDate, mViewKey: mViewKey, renderMacros: renderMacros, todayKey: todayKey });
+  function mGoDay(k) { return DAYNAV.mGoDay(k); }
+  function mDayBtn(word, date, badge) { return DAYNAV.mDayBtn(word, date, badge); }
 
   /* src/plusbtn.js, handed what it reads of the app's: the + in the middle of
      the tabs, there while the day is a line. */
@@ -3762,7 +3769,7 @@
 
   /* src/myday.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
-  var MYDAY = window.HiveParts.myday({ MDAYS: MDAYS, MWEIGHTS: MWEIGHTS, M_MONS: M_MONS, S: S, WGAPI: WGAPI, dayKey: dayKey, kcalOf: kcalOf, keyDate: keyDate, mpIcon: mpIcon, leaf: leaf, mAhead: mAhead, mBatchStrip: mBatchStrip, mCanFav: mCanFav, mCopyItems: mCopyItems, mDay: mDay, mDayTargets: mDayTargets, mDialUnit: mDialUnit, mDoneAt: mDoneAt, mEarliestKey: mEarliestKey, mEditDay: mEditDay, mFillRoom: mFillRoom, mFoldForget: mFoldForget, mHydChip: mHydChip, mIcon: mIcon, mIsFav: mIsFav, mItemFluidOz: mItemFluidOz, mLatestKey: mLatestKey, mTlBusy: mTlBusy, mTlHTML: mTlHTML, mTlOn: mTlOn, mTlSlim: mTlSlim, mLongDate: mLongDate, mMacLine: mMacLine, mMarkAccountUI: mMarkAccountUI, mMealAsk: mMealAsk, mMealPillsSay: mMealPillsSay, mNowMins: mNowMins, mDaySlots: mDaySlots, mReadSlots: mReadSlots, mSaltChip: mSaltChip, mServeG: mServeG, mSkipped: mSkipped, mSlotOpens: mSlotOpens, mSnapTargets: mSnapTargets, mViewKey: mViewKey, mWeekHTML: mWeekHTML, mWeekTilesHTML: mWeekTilesHTML, mWhyChip: mWhyChip, mWhyStrip: mWhyStrip, macroFootHTML: macroFootHTML, macroWeighHTML: macroWeighHTML, syncShrunk: syncShrunk, todayKey: todayKey, mDialFromX: mDialFromX, mDialG: mDialG, mDialMeasure: mDialMeasure, mDialText: mDialText, LIVE: LIVE });
+  var MYDAY = window.HiveParts.myday({ mDayBtn: mDayBtn, MDAYS: MDAYS, MWEIGHTS: MWEIGHTS, M_MONS: M_MONS, S: S, WGAPI: WGAPI, dayKey: dayKey, kcalOf: kcalOf, keyDate: keyDate, mpIcon: mpIcon, leaf: leaf, mAhead: mAhead, mBatchStrip: mBatchStrip, mCanFav: mCanFav, mCopyItems: mCopyItems, mDay: mDay, mDayTargets: mDayTargets, mDialUnit: mDialUnit, mDoneAt: mDoneAt, mEarliestKey: mEarliestKey, mEditDay: mEditDay, mFillRoom: mFillRoom, mFoldForget: mFoldForget, mHydChip: mHydChip, mIcon: mIcon, mIsFav: mIsFav, mItemFluidOz: mItemFluidOz, mLatestKey: mLatestKey, mTlBusy: mTlBusy, mTlHTML: mTlHTML, mTlOn: mTlOn, mTlSlim: mTlSlim, mLongDate: mLongDate, mMacLine: mMacLine, mMarkAccountUI: mMarkAccountUI, mMealAsk: mMealAsk, mMealPillsSay: mMealPillsSay, mNowMins: mNowMins, mDaySlots: mDaySlots, mReadSlots: mReadSlots, mSaltChip: mSaltChip, mServeG: mServeG, mSkipped: mSkipped, mSlotOpens: mSlotOpens, mSnapTargets: mSnapTargets, mViewKey: mViewKey, mWeekHTML: mWeekHTML, mWeekTilesHTML: mWeekTilesHTML, mWhyChip: mWhyChip, mWhyStrip: mWhyStrip, macroFootHTML: macroFootHTML, macroWeighHTML: macroWeighHTML, syncShrunk: syncShrunk, todayKey: todayKey, mDialFromX: mDialFromX, mDialG: mDialG, mDialMeasure: mDialMeasure, mDialText: mDialText, LIVE: LIVE });
   function renderMacros() {
     var r = MYDAY.renderMacros();
     if (S.view === 'today' && window.Today) window.Today.render();
@@ -7492,11 +7499,7 @@
     /* Any day the log keeps, by date. The box opens its own calendar where
        the phone has one; typed or picked, a day inside the window goes. */
     $('macroDayPick').addEventListener('change', function () {
-      var v = this.value;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v < mEarliestKey() || v > mLatestKey()) return;
-      S.macroDate = v === todayKey() ? null : v;
-      S.mEdit = '';
-      renderMacros();
+      mGoDay(this.value);
     });
     /* A phone opens its calendar for a tap on the box; a desktop browser
        only for one on its own small icon, so the whole box asks for it. */
@@ -7603,6 +7606,8 @@
         keepingFocus(renderMacros);
         return;
       }
+      // "Set my goals", where "This week" is once there are some (src/dayfoot.js)
+      if (e.target.closest('[data-mgoals]')) { mOpenTargets(); return; }
       if (e.target.closest('[data-mchartopen]')) {
         rememberOpener();
         S.chartOpen = true;

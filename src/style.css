@@ -11185,10 +11185,17 @@ label.tl-t:focus-within { outline: 2px solid var(--ochre); outline-offset: -2px;
 }
 /* the head, when the line is on: the day in words, the water, the menu */
 .tl-on #macroSum .mpillwk-main { display: none; }
-#view-macros.tl-on #macroSum .mday-date { flex: 1 1 auto; justify-content: flex-start; border-right: 0; }
+#view-macros.tl-on #macroSum .mday-date, .dn-btn { display: none; }
+.tl-on #macroSum .dn-btn { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 4px; border: 0; border-radius: 12px; background: none; color: var(--muted-2); cursor: pointer; }
+.dn-v { width: 12px; height: 12px; margin-left: 6px; color: var(--muted); } .dn-btn[aria-expanded="true"] .dn-v { transform: rotate(180deg); }
+/* the days under it: yesterday, today, tomorrow, and the calendar (src/daynav.js) */
+.mday-head .dn-menu { left: 0; right: auto; min-width: 232px; border-color: var(--line); border-radius: 14px; }
+.mday-head .dn-menu > * { position: relative; box-sizing: border-box; width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 8px 16px; font: 500 .9375rem/1.25 var(--sans); color: var(--ink); cursor: pointer; }
+.dn-menu b { font-weight: 600; } .dn-menu small { font-size: .8125rem; color: var(--muted); } .dn-menu [aria-current], .dn-menu .dn-on { background: var(--paper-soft); box-shadow: inset 3px 0 0 var(--ochre); }
+.dn-menu input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; } .dn-menu label:focus-within { outline: 2px solid var(--ochre); outline-offset: -2px; border-radius: 0 0 14px 14px; }
+.dn-menu.dn-out { opacity: 0; pointer-events: none; }
 #view-macros.tl-on #macroSum .mday-kc { flex: none; }
 #view-macros.tl-on #macroSum .mpillwk-hbtn { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
-.tl-on #macroSum #macroDateTx { display: flex; align-items: center; gap: 10px; }
 .tl-dt { display: block; text-align: left; white-space: nowrap; line-height: 1.2; } .tl-dt b { display: block; font-size: 1.0625rem; font-weight: 600; color: var(--ink); } .tl-dt small { display: block; font-size: .8125rem; font-weight: 400; color: var(--muted); }
 #view-macros.tl-on .mday-stick { position: static; }
 /* a short day still fills the screen, so the log bar keeps its place at the foot */

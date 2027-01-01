@@ -16,7 +16,7 @@
   var mDay = app.mDay;
   var mMealSheetParts = app.mMealSheetParts;
   var mNowMins = app.mNowMins;
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var mSkipped = app.mSkipped;
   var mSlotOpens = app.mSlotOpens;
   var mSlotSecs = app.mSlotSecs;
@@ -45,7 +45,7 @@
      the latest to have opened (mSlotOpens); from there the walk goes on to
      the end of the day and comes round to the first unfinished, as it was. */
   function mNextMeal() {
-    var vk = mViewKey(), day = mDay(vk), slots = mReadSlots(), list = slots.list, pick = null;
+    var vk = mViewKey(), day = mDay(vk), slots = mDaySlots(), list = slots.list, pick = null;
     var from = 0;
     if (vk === todayKey()) {
       var now = mNowMins(), best = -1;
@@ -68,7 +68,7 @@
 
   function mOpenPicker(slotKey, mode) {
     var fromBar = !slotKey;
-    var slots = mReadSlots(), srec = null;
+    var slots = mDaySlots(), srec = null;
     slots.list.forEach(function (sl) { if (sl.k === slotKey) srec = sl; });
     /* A meal taken off the plan still has its plates on the days it was
        eaten, and its tray opens them — as history: no picker (below). */

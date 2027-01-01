@@ -17,7 +17,7 @@
   var mDay = app.mDay;
   var mInfoBtn = app.mInfoBtn;
   var mInfoText = app.mInfoText;
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var mViewKey = app.mViewKey;
   var LIVE = app.LIVE;
 
@@ -41,7 +41,7 @@
       var r = LIVE.BY_ID[it.id];
       ['kcal', 'p', 'f', 'c'].forEach(function (m) { mac[m] += ((r.macro || {})[m] || 0) * it.x; });
     });
-    var slots = mReadSlots(), nm = slots.names[sk] || 'Meal';
+    var slots = mDaySlots(), nm = slots.names[sk] || 'Meal';
     slots.list.forEach(function (sl) { if (sl.k === sk) nm = sl.n; });
     return '<div class="scrim no-print" data-close="1">' +
       '<div class="sheet mt-sheet" role="dialog" aria-modal="true" aria-label="Save this meal">' +

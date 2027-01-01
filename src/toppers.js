@@ -20,7 +20,7 @@
   var mFoodMealOK = app.mFoodMealOK;
   var mNever = app.mNever;
   var mOnDay = app.mOnDay;
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var mSaltFibre = app.mSaltFibre;
   var mSlotClosed = app.mSlotClosed;
   var mSlotW = app.mSlotW;
@@ -108,7 +108,7 @@
 
   function mSideSlot(day) {
     // the meal with the least roughage on it, and still open to changing
-    var list = mReadSlots().list, best = null;
+    var list = mDaySlots().list, best = null;
     list.forEach(function (s) {
       var items = day[s.k] || [], open = false, fib = 0;
       items.forEach(function (it) {
@@ -185,7 +185,7 @@
 
   /* Every meal a topper could go on, the emptiest first. */
   function mTopSlots(day, targets) {
-    var list = mReadSlots().list, sumW = 0, cand = [];
+    var list = mDaySlots().list, sumW = 0, cand = [];
     var dayKcal = 4 * targets.p + 4 * targets.c + 9 * targets.f;
     list.forEach(function (s) { sumW += mSlotW(s); });
     if (!sumW) return [];

@@ -61,13 +61,21 @@ module.exports = {
       items: document.querySelectorAll('#planGrid .day-item-name').length,
       weeks: Object.keys(window.Store.state.weeks).sort().join(','),
     }));
+    /* Recipe 1 is a snack and 2 and 3 are lunches, and the week is a meal at
+       a time: each is on the page for its meal, though it was put there
+       before there were pages, and no night is counted as having a dinner. */
+    const on = { d: (await look()).items };
+    await p.click('[data-wkmeal="s"]');
+    on.s = (await look()).items;
+    await p.click('[data-wkmeal="l"]');
     let s = await look();
+    t.ok('a snack and two lunches planned before the week was by meal are each on their own meal’s page',
+      on.d === 0 && on.s === 1 && s.items === 2, JSON.stringify({ on, s }));
     const plan0 = await p.evaluate(() => window.Store.state.plan);
     t.ok('the old single week lands on this week’s dates',
       s.id === 'd20260927' && s.title === 'Sep 27 – Oct 3' && s.sub === 'This week' && s.weeks === 'd20260927', JSON.stringify(s));
     t.ok('with its plan intact', (plan0.mon || []).join() === '1,2' && (plan0.wed || []).join() === '3');
     t.ok('and its favorites', (await p.evaluate(() => window.Store.state.favs.join())) === '7');
-    t.ok('the calendar shows them', s.items === 3, s.items);
 
     /* ---- next week is its own, and looking writes nothing ----------------- */
     await p.click('#calNext');
@@ -86,11 +94,11 @@ module.exports = {
     await p.waitForTimeout(200);
     const days = await p.evaluate(() => [...document.querySelectorAll('#planGrid .cal-day')].map((d) => ({
       n: d.querySelector('.cal-date b').textContent, past: d.classList.contains('past'), today: d.classList.contains('today'),
-      add: !!d.querySelector('[data-addday]'), drop: !!d.querySelector('[data-pswap]') })));
+      add: !!d.querySelector('[data-wkaim]'), on: d.querySelectorAll('[data-dayopen]').length })));
     t.ok('the week runs Sunday 27 to Saturday 3, with today marked',
       days.map((d) => d.n).join() === '27,28,29,30,1,2,3' && days[3].today && !days[2].today, JSON.stringify(days.map((d) => d.n)));
-    t.ok('days gone by keep what was planned but take no + Add; today and after do',
-      days[1].past && !days[1].add && !days[1].drop && !days[3].past && days[3].add && days[4].add, JSON.stringify(days));
+    t.ok('days gone by keep what was planned but can’t be chosen; a day ahead with nothing on it can',
+      days[1].past && days[1].on === 1 && !days.slice(0, 3).some((d) => d.add) && !days[3].past && days[3].on === 1 && days.slice(4).every((d) => d.add), JSON.stringify(days));
     const acts = async (d) => {
       await p.click('#planGrid [data-dayopen][data-day="' + d + '"]');
       await p.waitForTimeout(200);
@@ -142,7 +150,8 @@ module.exports = {
       await p.waitForTimeout(150);
       return q;
     };
-    await p.evaluate(() => { window.Store.clearPlan(); window.Store.addToDay(1, 'thu'); });
+    await p.evaluate(() => { window.Store.clearPlan(); window.Store.addToDay(1, 'thu', 1, false, 'd'); });
+    await p.click('[data-wkmeal="d"]');
     const at1 = await qty();
     await p.evaluate(() => window.Store.addToDay(1, 'thu', 2));
     const at2 = await qty();
@@ -180,9 +189,22 @@ module.exports = {
     await p.waitForTimeout(150);
     await p.click('.tab[data-view="browse"]');
     if (await p.$('[data-books="1"]')) await p.click('[data-books="1"]');   // the books, from Cook's first page
+    /* A dinner goes on the household's week as it is scaled on its page, in
+       pans. A breakfast is yours, and a serving is what you have of it
+       however many its page was scaled to make. */
     await p.click('#grid .chap-card >> nth=0');
-    const opened = await p.evaluate(() => Number(document.querySelector('#grid .card').dataset.open));
+    const mineId = await p.evaluate(() => Number(document.querySelector('#grid .card').dataset.open));
     await p.click('#grid .card >> nth=0');
+    await p.click('[data-scale="up"]');
+    await p.click('.daybtn[data-day="fri"]');
+    await p.waitForTimeout(150);
+    s = await p.evaluate((id) => ({ own: window.Store.own(window.Store.thisWeek(), 'fri', 'b'), shared: window.Store.day('fri').length, id,
+      lit: document.querySelector('.daybtn[data-day="fri"]').getAttribute('aria-pressed') }), mineId);
+    t.ok('a breakfast added from its page is on your own Friday, one serving, and the day is lit', s.own.length === 1 && s.own[0].id === mineId && s.own[0].x === 1 && !s.shared && s.lit === 'true', JSON.stringify(s));
+    await p.click('.sheet-x');
+    await p.waitForTimeout(150);
+    const opened = await p.evaluate(() => { const id = window.RECIPES.find((r) => r.book === 2 && r.secNum === 3).id; window.Hive.open(id); return id; });
+    await p.waitForTimeout(150);
     await p.click('[data-scale="up"]');
     await p.click('[data-scale="up"]');
     await p.click('.daybtn[data-day="fri"]');
@@ -201,7 +223,8 @@ module.exports = {
     await p.click('[data-calfrom="d20260927"]');
     await p.waitForTimeout(250);
     s = await p.evaluate(() => ({ tue: window.Store.day('tue').map((e) => e.id).join(), thu: window.Store.day('thu').map((e) => e.id + 'x' + e.x).join(),
-      fri: window.Store.day('fri').length }));
+      fri: window.Store.day('fri').length, mine: window.Store.own('d20261004', 'fri', 'b').map((e) => e.id) }));
+    t.ok('your own Friday breakfast comes along too', s.mine.join() === String(mineId), JSON.stringify(s));
     t.ok('Cook this again fills next week’s empty days from this one, sizes and all, and leaves a planned day alone',
       s.tue === '2' && s.thu === '1x2' && s.fri === 1, JSON.stringify(s));
     await p.click('[data-caltpl]');
@@ -311,7 +334,9 @@ module.exports = {
       t.ok('and doubles Saturday, with the leftovers on next week’s Sunday',
         s2.sat.length === 1 && s2.sat[0].x === 2 && s2.sun.length === 1 && s2.sun[0].id === ids[0] && s2.sun[0].lo &&
         /cooked ×2 · leftovers Sunday/.test(s2.row) && (await q.evaluate(() => window.Store.activeWeek().id)) === 'd20260927', JSON.stringify(s2));
-      await q.click('#planGrid [data-pswap][data-day="sat"]');
+      await q.click('#planGrid [data-dayopen][data-day="sat"]');
+      await q.click('[data-dsact="swap"]');
+      await q.click('.ad-sug [data-adadd]');
       await q.waitForTimeout(300);
       s2 = await state();
       t.ok('swapped, Saturday’s new dinner is still cooked double, and Sunday’s leftovers follow it into next week',
@@ -521,7 +546,7 @@ module.exports = {
         mon: window.Store.day('mon').map((e) => e.id + 'x' + e.x).join(),
         tue: window.Store.day('tue').length, wed: window.Store.day('wed').map((e) => e.id).join(), thu: window.Store.day('thu').map((e) => e.x).join(),
         mine: Object.keys(window.Store.state.mine).sort().join(), pn: Object.keys(window.Store.state.pantryNew).join(),
-        drawn: document.querySelectorAll('.day-item-name').length,
+        drawn: ['b', 'l', 'd', 's'].reduce((n, k) => { document.querySelector('[data-wkmeal="' + k + '"]').click(); return n + document.querySelectorAll('.day-item-name').length; }, 0),
       }));
       t.ok('a hostile recipe id from the household never runs, and never arrives', !r.ran && r.mine === 'uok1', JSON.stringify(r));
       t.ok('a day that is not a list, and entries that are not ids, are dropped; the rest of the week stands',

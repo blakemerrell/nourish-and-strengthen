@@ -23,7 +23,7 @@
   var mMacLine = app.mMacLine;
   var mNextMeal = app.mNextMeal;
   var mPortionText = app.mPortionText;
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var mSlotName = app.mSlotName;
   var mpLastXs = app.mpLastXs;
   var LIVE = app.LIVE;
@@ -195,7 +195,7 @@
   }
   function mFsAddHTML(r) {
     var o = S.foodOpen, st = mFsState(r);
-    var slots = mReadSlots().list;
+    var slots = mDaySlots().list;
     // the plate's own meal when it is still on the plan; otherwise, choose
     var own = !!o.slot && slots.some(function (sl) { return sl.k === o.slot; });
     var sk = own ? o.slot : (o.pick || (mNextMeal() || {}).k || '');

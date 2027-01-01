@@ -6630,21 +6630,15 @@ button.tr-ck-h {
   background: var(--paper); color: var(--ink); font: inherit; font-size: 1rem;
 }
 
-/* The Plan page, worked from: + Add on every day, ↻ on each dinner, and a
-   rating once it has been eaten. On a phone the days stack in one column,
-   so a name has the width to be read. */
+/* The week's own odds and ends, and a dinner's rating once it has been eaten.
+   On a phone the days stack in one column, so a name has the width to be read. */
 .plan-about { margin: 0 0 12px; }
 .plan-about summary { min-height: 44px; display: inline-flex; align-items: center; font-size: 0.8125rem; color: var(--muted); cursor: pointer; list-style: none; }
 .plan-about summary::-webkit-details-marker { display: none; }
 .plan-about .plan-note { margin: 4px 0 8px; }
-.day-add {
-  min-height: 40px; min-width: 44px; padding: 0 10px; border: 1px dashed var(--line-firm); border-radius: 6px;
-  background: transparent; color: var(--ink); font: inherit; font-size: 0.78125rem; letter-spacing: 0.02em; text-transform: none; cursor: pointer;
-}
 button.day-item-name { background: none; border: 0; padding: 0; text-align: left; color: var(--ink); cursor: pointer; min-height: 32px; }
 .day-tag { font-family: var(--sans); font-size: 0.6875rem; font-weight: 650; color: var(--ochre-text); background: var(--ochre-soft); border-radius: 99px; padding: 1px 7px; vertical-align: 1px; }
 .day-item.lo { border-left-style: dashed; }
-.day-sw { order: 4; flex: none; width: 36px; height: 36px; border: 1px solid var(--line-soft); border-radius: 6px; background: var(--card); color: var(--ink); font-size: 0.9375rem; cursor: pointer; }
 .day-rate {
   order: 5;
   flex-basis: 100%;
@@ -6675,10 +6669,7 @@ button.day-item-name { background: none; border: 0; padding: 0; text-align: left
 .ad-m { font-size: 0.78125rem; color: var(--muted); }
 .ad-why { font-size: 0.78125rem; font-weight: 600; color: var(--ok-text); }
 .ad-plus { flex: none; width: 44px; height: 44px; border: 0; border-radius: 6px; background: var(--ink); color: var(--paper); font-size: 1.25rem; cursor: pointer; }
-.day-ctl { display: flex; align-items: center; gap: 4px; }
-.day-ctl .day-x, .day-ctl .day-sw { order: 0; margin: 0; }
-.day-ctl .day-x { min-width: 32px; min-height: 36px; }
-@media (min-width: 701px) { .day-item { grid-template-columns: minmax(0, 1fr); } .day-ctl { justify-content: flex-end; } }
+@media (min-width: 701px) { .day-item { grid-template-columns: minmax(0, 1fr); } }
 
 /* Have / Storehouse / Buy on every list line. The row keeps its tick; the
    switch sits beside it and wraps under on a narrow line. The storehouse
@@ -7016,24 +7007,24 @@ button.pn-n span { border-bottom: 1px solid var(--line-firm); }
 .wm-btn:not(#u#u) { min-height: 44px; }
 
 /* -- the shared compact shape ---------------------------------------- */
-:is(.ghost, .pw-back, .copy-order, .favbtn, .day-add,
-    .hint-x, .day-x, .day-sw, .pw-swap, .iconbtn, .mday-icon, .pitem-x, .ad-plus, .sheet-x, .cal-arrow,
+:is(.ghost, .pw-back, .copy-order, .favbtn,
+    .hint-x, .day-x, .pw-swap, .iconbtn, .mday-icon, .pitem-x, .ad-plus, .sheet-x, .cal-arrow,
     .pw-chip, .daybtn, .pk, .mp-shelf, .mp-spot, .day-x2, .fp-chip):not(#u#u) {
   position: relative; isolation: isolate; min-height: 44px;
   border: 0; background: transparent; box-shadow: none; color: var(--ink); font: inherit;
 }
-:is(.ghost, .pw-back, .copy-order, .favbtn, .day-add,
-    .hint-x, .day-x, .day-sw, .pw-swap, .iconbtn, .mday-icon, .pitem-x, .ad-plus, .sheet-x, .cal-arrow,
+:is(.ghost, .pw-back, .copy-order, .favbtn,
+    .hint-x, .day-x, .pw-swap, .iconbtn, .mday-icon, .pitem-x, .ad-plus, .sheet-x, .cal-arrow,
     .pw-chip, .daybtn, .pk, .mp-shelf, .mp-spot, .day-x2, .fp-chip):not(#u#u)::after {
   content: ''; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
   z-index: -1; pointer-events: none; border: 1px solid var(--line-firm); background: var(--card);
 }
 
 /* -- secondary: outlined, a 36px shape ------------------------------- */
-:is(.ghost, .pw-back, .copy-order, .favbtn, .day-add):not(#u#u) {
+:is(.ghost, .pw-back, .copy-order, .favbtn):not(#u#u) {
   padding: 0 14px; font-size: 0.875rem; font-weight: 600; width: auto;
 }
-:is(.ghost, .pw-back, .copy-order, .favbtn, .day-add):not(#u#u)::after {
+:is(.ghost, .pw-back, .copy-order, .favbtn):not(#u#u)::after {
   top: 4px; bottom: 4px; height: auto; transform: none;      /* 36px in a 44px button, and it grows with a taller one */
   border-radius: 8px; border-width: 1.5px; background: transparent;
 }
@@ -7041,7 +7032,7 @@ button.pn-n span { border-bottom: 1px solid var(--line-firm); }
 .ghost.danger:not(#u#u) { color: var(--danger); }
 .ghost.danger:not(#u#u)::after { border-color: var(--danger-line); }
 .ghost.danger:not(#u#u):hover::after { background: var(--danger-wash); }
-:is(.ghost, .pw-back, .copy-order, .favbtn, .day-add):not(#u#u):not(.danger):hover::after { border-color: var(--ochre); }
+:is(.ghost, .pw-back, .copy-order, .favbtn):not(#u#u):not(.danger):hover::after { border-color: var(--ochre); }
 /* Strengthen's buttons wrap to two lines, so they keep their padding. */
 :is(#view-train, #trainRoot) .ghost:not(#u#u) { padding: 10px 14px; }
 
@@ -7054,11 +7045,11 @@ button.pn-n span { border-bottom: 1px solid var(--line-firm); }
 }
 
 /* -- icon button: a 32px square -------------------------------------- */
-:is(.hint-x, .day-x, .day-sw, .pw-swap, .iconbtn, .mday-icon, .pitem-x, .ad-plus, .sheet-x, #macroPrev, #macroNext, .cal-arrow):not(#u#u) {
+:is(.hint-x, .day-x, .pw-swap, .iconbtn, .mday-icon, .pitem-x, .ad-plus, .sheet-x, #macroPrev, #macroNext, .cal-arrow):not(#u#u) {
   width: 44px; min-width: 44px; height: 44px; padding: 0; flex: none;
   display: inline-grid; place-items: center; font-size: 1rem; line-height: 1; opacity: 1;
 }
-:is(.hint-x, .day-x, .day-sw, .pw-swap, .iconbtn, .mday-icon, .pitem-x, .ad-plus, .sheet-x, #macroPrev, #macroNext, .cal-arrow):not(#u#u)::after {
+:is(.hint-x, .day-x, .pw-swap, .iconbtn, .mday-icon, .pitem-x, .ad-plus, .sheet-x, #macroPrev, #macroNext, .cal-arrow):not(#u#u)::after {
   left: 6px; right: auto; width: 32px; height: 32px; border-radius: 8px;
   top: 50%; bottom: auto; transform: translateY(-50%);     /* centred even on a .ghost, whose shape is inset */
 }
@@ -7222,7 +7213,6 @@ button.pn-n span { border-bottom: 1px solid var(--line-firm); }
 .cal-day .day-item.mini { background: none; border: 0; padding: 0 2px; }
 .cal-day .day-item.mini .day-item-name { font-family: var(--sans); font-size: 0.8125rem; color: var(--muted); min-height: 44px; }
 .cal-day .day-item-name small { display: block; font-family: var(--sans); font-size: 0.71875rem; color: var(--muted); font-weight: 400; }
-.cal-day .day-add { align-self: flex-start; }
 .cal-day .day-empty { font-size: 0.78125rem; color: var(--muted); font-style: normal; padding: 10px 2px; }
 .cal-day .day-rate { padding-bottom: 4px; }
 .cal-acts { display: flex; flex-wrap: wrap; gap: 0 10px; margin: 8px 0 0; padding-top: 4px; border-top: 1px solid var(--line-soft); }
@@ -7371,14 +7361,13 @@ button.pn-n span { border-bottom: 1px solid var(--line-firm); }
 .td-none { display: none; }
 
 /* ---- one engine: the week, its day sheet, the list in trip order ---------
-   The week's rows are rows: a dinner, its facts under it, ↻ beside it. All
+   The week's rows are rows: a dish and its facts under it. All
    else a dinner can have done to it is on the sheet its name opens. The list
    runs the way the trip does — to buy, the source's pick-up, then what is
    already in the kitchen and "anything run out?" folded away under it. */
 .cal-day .day-item { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
 .cal-day .day-item-name { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; gap: 1px; font-family: var(--serif); font-size: 1.0625rem; line-height: 1.25; }
 .cal-day .day-item-name small { display: block; }
-.cal-day .day-ctl { flex: none; padding-right: 4px; }
 .plan-next { display: flex; flex-direction: column; gap: 2px; width: 100%; min-height: 56px; margin: 14px 0 8px; padding: 10px 14px; text-align: left;
   background: var(--card); border: 1.5px solid var(--line-firm); border-radius: 10px; font: inherit; color: var(--ink); cursor: pointer; }
 .plan-next b { font-family: var(--serif); font-size: 1.0625rem; }
@@ -7606,6 +7595,71 @@ html.door-up, html.door-up body { overflow: hidden; }
 .cal-day .day-item-name .day-new, .cal-day .day-item-name .day-tag { align-self: flex-start; }
 .day-new { font-family: var(--sans); font-size: 0.6875rem; font-weight: 700; color: var(--on-ochre); background: var(--ochre); border-radius: 99px; padding: 1px 8px; vertical-align: 1px; }
 .cal-day .day-item.new { background: var(--hint); border-color: var(--ochre); }
+/* ------------------------------------------------- the week, by meal
+   src/weekmeals.js. Seven lines and a tray: a day is its date, one dish and
+   the one thing worth knowing about it, and the dishes it is planned from
+   are held at the foot of the screen, in reach of the thumb that is choosing
+   the day. Everything else a dish can have done to it is on the sheet a tap
+   opens. */
+#view-plan .step-head { margin: 0 0 2px; max-width: 760px; }
+#view-plan .step-head .cal-bar .step-h { font: 600 1.1875rem/1.2 var(--sans); }
+/* The line under the dates: what the week comes to, and the way to the month
+   (or, from the month, back): one word, the one you are not looking at. */
+.wk-sub { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+#view-plan .wk-sub .cal-sub { flex: 1 1 auto; min-width: 0; margin: 0; text-align: left; }
+#view-plan .wk-sub .step-tools { flex: none; flex-wrap: nowrap; gap: 14px; margin: 0; }
+#calMode:not(#u#u) { border: 0; background: none; box-shadow: none; overflow: visible; } #calMode:not(#u#u)::before { display: none; }
+#calMode:not(#u#u) > [aria-pressed="true"], #calToday.hide { display: none; }
+#calMode:not(#u#u) > button, #view-plan #calToday { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ochre-text); font: 600 0.9375rem/1 var(--sans); }
+#planTabs .lv-ml { margin-top: 0; }
+#planTabs.hide, #planTray.hide, #planNext.hide, #planTray:empty, #planMyWeek.hide { display: none; }
+.cal-day .day-item:not(#u#u) { background: none; border: 0; padding: 0; border-radius: 0; }
+.day.cal-day { grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 0; border-top: 0; border-bottom: 1px solid var(--line-soft); align-items: center; }
+.day.cal-day:has(.day-body > :nth-child(2)) { align-items: start; }
+.cal-day .cal-date { padding: 4px 0; line-height: 1.05; }
+.cal-day .cal-date small { font-size: 0.8125rem; letter-spacing: 0.04em; font-weight: 500; }
+.cal-day .cal-date b { width: 30px; height: 24px; font-size: 1.125rem; }
+.cal-day.today .cal-date b { width: 28px; height: 28px; }
+.cal-day .day-body { gap: 0; }
+.cal-day .day-item-name { position: relative; width: 100%; min-height: 48px; padding: 4px 40px 4px 14px; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; font: 500 1rem/1.25 var(--sans); }
+.cal-day .day-item-name::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 2px; background: var(--pc); }
+.cal-day .lo .day-item-name::before, .cal-day .mini .day-item-name::before { background: var(--line-firm); }
+.cal-day .day-item.mini .day-item-name { min-height: 44px; font: 400 0.9375rem/1.25 var(--sans); }
+.wk-n { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* One line, so the seven days and the tray are on a phone together; the whole
+   name heads the sheet the row opens. */
+.wk-n b { min-width: 0; font-weight: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-n .day-tag, .wk-n .day-new { flex: none; }
+.cal-day .day-item-name small { font-size: 0.8125rem; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-day .day-item-name .wk-me { color: var(--ochre-text); font-weight: 600; }
+.wk-dots { position: absolute; right: 6px; top: 50%; width: 20px; height: 20px; margin-top: -10px; fill: var(--muted); }
+.wk-e { display: block; width: 100%; min-height: 48px; padding: 5px 0 5px 14px; border: 0; background: none; color: var(--muted); text-align: left; cursor: pointer; font: 400 1rem/1.25 var(--sans); }
+.cal-day .day-empty { min-height: 44px; display: flex; align-items: center; padding: 5px 0 5px 14px; font-size: 1rem; }
+.cal-day.aim { margin: -1px -10px 0; padding: 0 10px; border-radius: 12px; border-bottom-color: transparent; box-shadow: inset 0 0 0 2px var(--ochre); }
+.cal-day.aim .wk-e { color: var(--ochre-text); font-weight: 600; }
+.wk-ty { position: sticky; bottom: var(--bottom-nav-h, 64px); z-index: var(--z-lift); max-width: 792px; margin: 10px -16px 0; padding: 6px 16px 12px; background: var(--card); border-top: 1px solid var(--line); }
+.has-plus .wk-ty { padding-bottom: 24px; }
+.wk-th { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wk-th > b { min-width: 0; font: 600 0.9375rem/1.25 var(--sans); }
+.wk-tb { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--ink); color: var(--paper); font: 600 0.9375rem/1 var(--sans); cursor: pointer; }
+.wk-tb.wk-quiet { background: none; color: var(--ochre-text); padding-right: 0; }
+.wk-ts { display: flex; gap: 8px; margin: 6px -16px 0; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
+.wk-ts::-webkit-scrollbar { display: none; }
+.wk-c { position: relative; flex: 0 0 148px; min-height: 64px; padding: 5px 10px 7px 15px; display: flex; flex-direction: column; justify-content: space-between; gap: 3px; border: 1px solid var(--line-firm); border-radius: 12px;
+  background: var(--paper); color: var(--ink); text-align: left; overflow: hidden; cursor: pointer; font: 500 0.875rem/1.25 var(--sans); }
+.wk-c::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--pc); }
+.wk-c span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wk-c small { font: 400 0.8125rem/1.2 var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-c.on { background: color-mix(in oklab, var(--line-soft) 45%, var(--card)); } .wk-c.on span { color: var(--muted); } .wk-c.on::before { opacity: 0.45; }
+.wk-any { border-style: dashed; } .wk-any::before { display: none; } .wk-any { padding-left: 12px; }
+.wk-pmw { max-width: 760px; }
+/* What was just done is said over the tray and not on top of it, where the
+   next dish is waiting to be tapped. */
+body:has(#view-plan:not(.hide) .wk-ts) .m-toast { bottom: calc(var(--bottom-nav-h, 64px) + 160px); width: max-content; max-width: calc(100vw - 32px); }
+.ad-me { margin-top: 0; }
+:is(.day-item-name, .wk-e, .wk-c, .wk-tb):focus-visible { outline: 2px solid var(--ochre); outline-offset: -2px; }
+@media (max-width: 350px) { .wk-c { flex-basis: 132px; } .day.cal-day { gap: 8px; } }
+
 .m-toast small { display: block; font-size: 0.8125rem; opacity: 0.8; }
 .pw-fit.full .pw-want::before { opacity: 0.35; border-style: dashed; }
 .pw-want:disabled { cursor: default; }
@@ -11071,7 +11125,7 @@ label.tl-t:focus-within { outline: 2px solid var(--ochre); outline-offset: -2px;
 .tl-bar { flex: none; display: flex; gap: 2px; height: 4px; margin: 5px 0 2px; }
 .tl-bar i { display: block; border-radius: 2px; min-width: 2px; }
 .tl-bar .p { background: var(--bar-p); } .tl-bar .f { background: var(--bar-f); } .tl-bar .c { background: var(--bar-c); }
-.tl-plan .tl-bar { opacity: .45; }
+.tl-plan .tl-bar { opacity: .45; } .tl-wk { display: block; margin-top: 2px; font: 600 .8125rem/1.35 var(--sans); color: var(--ochre-text); }
 .tl-sum { margin: 5px 0 8px; font-size: .9375rem; line-height: 1.45; color: var(--ink); } .tl-sum small { font-size: .8125rem; color: var(--muted); white-space: nowrap; }
 .tl-plan .tl-sum, .tl-fp .tl-fn, .tl-plan .tl-hn b, .tl-plan .tl-t, .tl-plan .tl-k { color: var(--muted); }
 .tl-f { position: relative; margin-left: calc(var(--g) + 30px); }
@@ -11190,6 +11244,7 @@ label.tl-t:focus-within { outline: 2px solid var(--ochre); outline-offset: -2px;
 .dp-meals > button { flex: 0 0 auto; min-height: 48px; min-width: 44px; padding: 0 13px 0 0; font: 500 1.125rem/1 var(--serif); color: var(--muted); white-space: nowrap; text-align: left; }
 .dp-meals > button[aria-pressed="true"] { font-size: 1.5rem; font-weight: 600; color: var(--ink); }
 .dp-meals > .dp-plus { padding: 0 0 0 4px; font: 400 1.5rem/1 var(--sans); }
+.dp-meals > .dp-off { text-decoration: line-through; text-decoration-thickness: 1px; }
 .dp-miss { display: inline-block; width: 7px; height: 7px; margin: 0 0 1px 6px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; }
 .dp-gs { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: 12px; padding: 2px 0 12px; }
 .dp-g { min-width: 0; --q: var(--ink); } .dp-p { --q: var(--bar-p); } .dp-f { --q: var(--bar-f); } .dp-c { --q: var(--bar-c); }
@@ -11232,6 +11287,8 @@ label.tl-t:focus-within { outline: 2px solid var(--ochre); outline-offset: -2px;
 .dp-wh > button { flex: 1 0 148px; max-width: 220px; min-height: 92px; padding: 11px 12px; border: 1px solid var(--line-firm); border-radius: 14px; background: var(--card); text-align: left; display: flex; flex-direction: column; gap: 3px; }
 .dp-wh > button:disabled { opacity: .5; cursor: default; }
 .dp-wh b { font-size: .9375rem; font-weight: 600; } .dp-wh span { flex: 1; font-size: .8125rem; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .dp-wh small { font-size: .8125rem; color: var(--muted); }
+.dp-less > button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; text-align: left; cursor: pointer; }
+.dp-less b { min-width: 0; font: 500 1rem/1.25 var(--sans); } .dp-less i { margin-left: 8px; font: 400 .875rem/1.25 var(--sans); color: var(--muted); white-space: nowrap; } .dp-less .dp-off b { color: var(--muted); text-decoration: line-through; } .dp-less small { flex: none; font: 600 .875rem/1 var(--sans); color: var(--ochre-text); }
 .dp-more { display: flex; flex-wrap: wrap; gap: 0 22px; padding: 12px 0 0; } .dp-more > button { min-width: 44px; min-height: 44px; padding: 0; text-align: left; font: 600 .875rem/1 var(--sans); color: var(--ochre-text); }
 .dp-sw { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 0; font-size: .9375rem; line-height: 1.35; border-bottom: 1px solid var(--line-soft); } .dp-sw > button { flex: none; min-width: 44px; min-height: 44px; padding: 0; font: 600 .875rem/1 var(--sans); color: var(--ochre-text); }
 .dp-new { display: flex; gap: 10px; padding-top: 10px; } #modalRoot .dp-new input { flex: 1; min-width: 0; min-height: 46px; margin: 0; padding: 0 12px; border: 1px solid var(--line-firm); border-radius: 12px; background: var(--card); color: var(--ink); font: 500 1rem/1 var(--sans); } .dp-new .btn-primary { flex: none; min-width: 76px; min-height: 46px; border-radius: 12px; }

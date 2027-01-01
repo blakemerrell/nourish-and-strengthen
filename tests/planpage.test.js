@@ -28,7 +28,8 @@ module.exports = {
     const sum = await p.evaluate(() => document.getElementById('planSum').textContent);
     t.ok('the week’s numbers sit at the top: three of seven nights planned', /3 of 7\s*nights planned/.test(sum), sum);
 
-    /* + Add on Thursday */
+    /* Any recipe, on Thursday: tap the day, then the last card in the tray. */
+    await p.click('[data-wkaim="thu"]');
     await p.click('[data-addday="thu"]');
     await p.waitForTimeout(300);
     const s1 = await p.evaluate(() => {
@@ -43,7 +44,7 @@ module.exports = {
       const din = (r) => ['1-4', '2-3', '2-4'].includes(r.book + '-' + r.secNum) || (r.book === 2 && r.secNum === 7);
       return !!R(a) && !!R(b) && din(R(a)) && din(R(b));
     }, [s1.sug, s2]);
-    t.ok('+ Add opens on that day with a dinner suggested, and ↻ Another suggests a different one',
+    t.ok('Any recipe opens on that day with a dinner suggested, and ↻ Another suggests a different one',
       s1.eyebrow === 'Add to Thursday' && sugOk && s1.sug !== s2, JSON.stringify({ s1, s2 }));
 
     await p.fill('#adFind', 'burrito');
@@ -83,6 +84,7 @@ module.exports = {
     };
     const qBefore = await qty();
     const before = await p.evaluate(() => document.getElementById('planSum').textContent);
+    await p.click('[data-wkaim="fri"]');
     await p.click('[data-addday="fri"]');
     await p.waitForTimeout(250);
     await p.click('[data-adf="left"]');
@@ -99,12 +101,14 @@ module.exports = {
         listN(fri.sum) === listN(before) && /5 of 7/.test(fri.sum) && qAfter === qBefore && qBefore.length > 0,
       JSON.stringify({ left, fri, before, same: qAfter === qBefore }));
 
-    /* ↻ on Wednesday */
+    /* Swap on Wednesday: the dish, Swap, and the one the app would pick. */
     const wedWas = await p.evaluate(() => window.Store.day('wed').map((e) => e.id));
-    await p.click('[data-pswap="' + ids[2] + '"]');
+    await p.click('#planGrid [data-dayopen="' + ids[2] + '"]');
+    await p.click('[data-dsact="swap"]');
+    await p.click('.ad-sug [data-adadd]');
     await p.waitForTimeout(300);
     const wk = await p.evaluate(() => ['mon', 'tue', 'wed'].map((d) => window.Store.day(d).map((e) => e.id)));
-    t.ok('↻ swaps that dinner for another on the same night and leaves the rest',
+    t.ok('Swap changes that dinner for another on the same night and leaves the rest',
       wk[2].length === 1 && wk[2][0] !== wedWas[0] && wk[0][0] === ids[0] && wk[1][0] === ids[1], JSON.stringify({ wedWas, wk }));
 
     /* Ratings: today's dinner (the clock is a Sunday) can be rated; a day

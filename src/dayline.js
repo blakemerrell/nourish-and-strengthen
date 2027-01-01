@@ -32,15 +32,18 @@
   var mAddsEaten = app.mAddsEaten;
   var mCloseDay = app.mCloseDay;
   var mDay = app.mDay;
+  var mDayOrder = app.mDayOrder;
   var mDoneAt = app.mDoneAt;
   var mEditDay = app.mEditDay;
   var mFeHTML = app.mFeHTML;
   var mFeMarks = app.mFeMarks;
   var mFeShut = app.mFeShut;
   var mFillDay = app.mFillDay;
+  var mMealIs = app.mMealIs;
   var mTlRedraw = app.mTlRedraw;
   var mNowMins = app.mNowMins;
   var mOpenTargets = app.mOpenTargets;
+  var mDaySlots = app.mDaySlots;
   var mReadSlots = app.mReadSlots;
   var mSetSkip = app.mSetSkip;
   var mNowSlot = app.mNowSlot;
@@ -48,6 +51,8 @@
   var mSlotName = app.mSlotName;
   var mToast = app.mToast;
   var mViewKey = app.mViewKey;
+  var mWeekPlace = app.mWeekPlace;
+  var mWeekSlots = app.mWeekSlots;
   var mWriteSlots = app.mWriteSlots;
   var renderMacros = app.renderMacros;
   var renderModal = app.renderModal;
@@ -91,15 +96,17 @@
      emptied goes back to its usual time by itself.
    *
      A meal's usual time is `at` on the meal in the plan, set with "Every
-     day" in the toast; without one it is a guess from what kind of meal it
-     is, and a snack sits evenly between the meals either side of it. */
+     day" in the toast; without one it is a guess from which meal it is, by
+     its kind or its name (mMealIs, src/mealtime.js), and a snack sits evenly
+     between the meals either side of it. */
   var SIT = { b: 7 * 60 + 30, l: 12 * 60 + 30, d: 18 * 60 + 30 };
   function mins(v) { return typeof v === 'number' && isFinite(v) && v >= 0 && v < 1440 ? Math.round(v) : null; }
 
   function mTlUsual(list) {
+    list = mDayOrder(list);
     var t = list.map(function (s) {
       var own = mins(s.at);
-      return own !== null ? own : SIT[s.t] !== undefined ? SIT[s.t] : null;
+      return own !== null ? own : SIT[mMealIs(s)] !== undefined ? SIT[mMealIs(s)] : null;
     });
     var out = {}, i = 0;
     while (i < t.length) {
@@ -111,7 +118,7 @@
         var v = a !== null && b !== null && b > a ? a + (b - a) * (j + 1) / (n + 1)   // between two meals, evenly
           : a !== null ? a + 120 * (j + 1)                                            // after the last one
             : b !== null ? b - 75 * (n - j)                                           // before the first
-              : 480 + 180 * j;                                                        // a plan of nothing but snacks
+              : n < 2 ? 480 : 450 + (n > 3 ? 780 : 660) * j / (n - 1);                // Meal 1, Meal 2: spread over the day, half past seven to half past six, or half past eight with four or more
         t[from + j] = Math.max(0, Math.min(1380, Math.round(v / 5) * 5));
       }
     }
@@ -136,7 +143,7 @@
      line on: off, nobody asked for a time and none is written. */
   function mTlSettle(day, k) {
     if (!mTlOn()) return;
-    var us = mTlUsual(mReadSlots().list), today = k === todayKey(), now = mNowMins();
+    var us = mTlUsual(mDaySlots(k).list), today = k === todayKey(), now = mNowMins();
     Object.keys(day).forEach(function (sk) {
       var its = day[sk];
       if (!Array.isArray(its) || !its.length) return;
@@ -207,13 +214,13 @@
      snack is not a hole in the day. And never for somebody who has yet to
      log anything, who has not missed breakfast, only installed an app. */
   function isHole(k, s, C, us) {
-    if (k > todayKey() || mDoneAt(k) > 0 || !/^[bld]$/.test(s.t)) return false;
+    if (k > todayKey() || mDoneAt(k) > 0 || !/^[bld]$/.test(mMealIs(s))) return false;
     if (live(C.day[s.k]).length || mSkipped(k, s.k)) return false;
     return C.used && goneBy(k, s.k, us, C.slots.list, C.nowSk);
   }
   function goneBy(k, sk, us, list, nowSk) {
     if (k !== todayKey()) return k < todayKey();
-    var ks = list.map(function (x) { return x.k; });
+    var ks = mDayOrder(list).map(function (x) { return x.k; });
     return ks.indexOf(sk) < ks.indexOf(nowSk) || us[sk] + 120 <= mNowMins();
   }
   /* The same, for the picker (src/daypick.js): a meal that has gone by is
@@ -223,11 +230,11 @@
      time it was already telling them it came out 900 under. */
   function mTlGone(k, sk) {
     if (k !== todayKey()) return k < todayKey();
-    var ks = mReadSlots().list.map(function (s) { return s.k; });
+    var ks = mDayOrder(mDaySlots(k).list).map(function (s) { return s.k; });
     return ks.indexOf(sk) < ks.indexOf(mNowSlot(k));
   }
   function mTlMissed(k, sk) {
-    var slots = mReadSlots(), day = mDay(k), s = slots.list.filter(function (x) { return x.k === sk; })[0];
+    var slots = mDaySlots(k), day = mDay(k), s = slots.list.filter(function (x) { return x.k === sk; })[0];
     return !!s && isHole(k, s, { day: day, slots: slots, nowSk: mNowSlot(k), used: dayUsed(day) || Object.keys(MDAYS).some(function (dk) { return dk !== k && dayUsed(MDAYS[dk]); }) }, mTlUsual(slots.list));
   }
 
@@ -248,10 +255,13 @@
     Object.keys(day).forEach(function (sk) {
       if (order[sk] === undefined) { order[sk] = 99; stops.push({ sk: sk, n: C.slots.names[sk] || 'Meal', onPlan: false }); }
     });
+    /* What the week has for a meal that is still empty, from today on: a
+       day gone by is what happened on it. */
+    var week = k >= todayKey() && !(C.act || {}).done ? mWeekSlots(k) : {};
     stops = stops.map(function (g) {
       var its = live(day[g.sk]), ate = its.filter(function (it) { return it.eaten; }).length;
       g.t = mTlAt(k, g.sk, day, us);
-      g.kind = its.length ? 'food' : g.onPlan && mSkipped(k, g.sk) ? 'skip' : g.onPlan && isHole(k, g.s, C, us) ? 'hole' : '';
+      g.kind = its.length ? 'food' : g.onPlan && week[g.sk] ? 'week' : g.onPlan && mSkipped(k, g.sk) ? 'skip' : g.onPlan && isHole(k, g.s, C, us) ? 'hole' : '';
       g.all = its.length > 0 && ate === its.length;
       g.part = ate > 0 && !g.all;
       g.its = its;
@@ -279,8 +289,9 @@
     var toPlan = act.noPlan ? 'plan' : act.room && !act.done && k >= todayKey() && C.slots.list.some(function (s) {
       return !live(day[s.k]).length && !mSkipped(k, s.k) && !goneBy(k, s.k, us, C.slots.list, C.nowSk);
     }) ? 'fill' : '';
-    var planH = !toPlan ? '' : doHTML(toPlan, toPlan === 'plan' ? 'Craft my plan' : ahead ? (k === nextKey(todayKey()) ? 'Plan tomorrow' : 'Plan this day') : any ? 'Plan the rest' : 'Plan today', any ? '' : ' tl-big');
-    if (ahead) planH = any ? '' : planH;             // a day to come that has food on it is planned: its meals say how to change it
+    var some = any || Object.keys(week).length > 0;
+    var planH = !toPlan ? '' : doHTML(toPlan, toPlan === 'plan' ? 'Craft my plan' : ahead ? (k === nextKey(todayKey()) ? 'Plan tomorrow' : 'Plan this day') : some ? 'Plan the rest' : 'Plan today', some ? '' : ' tl-big');
+    if (ahead) { planH = any ? '' : planH; if (stops.length && !any) { nowH += planH; planH = ''; } }             // a day to come that has food on it is planned: its meals say how to change it
     else if (stops.length) nowH += planH;
 
     if (!stops.length) {                               // a blank day says what it is first, and offers to plan it after
@@ -320,6 +331,17 @@
           '<div class="tl-ho"><button type="button" data-mopen="' + sk + '" data-madd="1" aria-label="Add food to ' + nm + '">Add</button>' +
             (hu ? '<button type="button" data-tlus="' + sk + '" aria-label="Log your usual ' + nm + ': ' + namesOf(hu) + '">Usual \u00b7 <span class="num">' + fmt(sumOf(hu).kcal) + ' kcal</span></button>' : '') +
             '<button type="button" class="tl-quiet" data-mskipgo="' + sk + '" aria-label="Skipped ' + nm + '">Skipped</button></div></section>';
+        return;
+      }
+      if (g.kind === 'week') {
+        /* On your week and not on your day: faded, as planned food is, and
+           one tap is "I ate it". On a day to come the tap puts it there, to
+           be changed; so do its dots today. */
+        var wi = week[g.sk], wk = sumOf(wi), what = namesOf(wi), inW = '<i class="tl-dot"></i><span class="tl-hn"><span class="tl-hr"><b class="serif">' + nm + '</b><span class="tl-k num">' + fmt(wk.kcal) + '<small> kcal</small></span></span>' +
+          '<span class="tl-sum">' + what + '</span><span class="tl-wk">On your week</span></span>';
+        h += '<section class="tl-g tl-plan tl-fromwk' + (after ? ' tl-after' : '') + '"' + pad() + '><div class="tl-gh"><span class="tl-t num">' + clock(g.t) + '</span>' +
+          '<button type="button" class="tl-gb" ' + (ahead ? 'data-tlwkopen' : 'data-tlwk') + '="' + sk + '" aria-label="' + nm + ', from your week: ' + what + ', ' + fmt(wk.kcal) + ' calories. Tap ' + (ahead ? 'to put it on this day' : 'when you\u2019ve eaten it') + '">' + inW + '</button>' +
+          (ahead ? '' : '<button type="button" class="tl-more" data-tlwkopen="' + sk + '" aria-label="Change ' + nm + '">' + I_DOTS + '</button>') + '</div></section>';
         return;
       }
       h += foodStop(g, C, { after: after, ahead: ahead, big: big, next: g === next, due: due, hint: hint, pad: pad, nm: nm, sk: sk });
@@ -428,11 +450,11 @@
     });
     if (on) hinted();
   }
-  function whenOf(k, sk) { return said(mTlAt(k, sk, mDay(k), mTlUsual(mReadSlots().list))); }
+  function whenOf(k, sk) { return said(mTlAt(k, sk, mDay(k), mTlUsual(mDaySlots(k).list))); }
 
   function mTlClick(e) {
     if (!mTlOn()) return false;
-    var b = e.target.closest('[data-tlunf], [data-tleat], [data-tlate], [data-tldo], [data-tlus]');
+    var b = e.target.closest('[data-tlunf], [data-tleat], [data-tlate], [data-tldo], [data-tlus], [data-tlwk], [data-tlwkopen]');
     if (!b) return false;
     var d = b.dataset, k = mViewKey(), day = mDay(k), u, sk;
     if (d.tlunf !== undefined) {
@@ -460,6 +482,18 @@
       toastUndo('<b>' + esc((LIVE.BY_ID[it.id] || {}).name || 'Food') + '</b> ' + (on ? 'eaten, ' + whenOf(k, sk) + '.' : 'back to planned.'), u);
       return true;
     }
+    if (d.tlwk !== undefined || d.tlwkopen !== undefined) {
+      var ate = d.tlwk !== undefined;
+      sk = ate ? d.tlwk : d.tlwkopen; u = snap(k, [sk]);
+      if (!mWeekPlace(k, sk, ate)) { renderMacros(); return true; }       // the other phone took it off as you tapped
+      S.mType = null;
+      S.tlOpen = ate ? '' : k + '|' + sk;
+      S.mAmt = !ate && live(mDay(k)[sk]).length === 1 ? k + '|' + sk + ':0' : '';
+      if (ate) { S.tlPop = k + '|' + sk; hinted(); }
+      renderMacros();
+      toastUndo('<b>' + esc(mSlotName(sk)) + '</b> ' + (ate ? 'eaten, ' + whenOf(k, sk) + '.' : 'put on the day.'), u);
+      return true;
+    }
     if (d.tlate !== undefined) {
       sk = d.tlate; u = snap(k, [sk]);
       eatAll(k, [sk]);
@@ -470,14 +504,14 @@
     }
     if (d.tldo === 'plan') { mOpenTargets(); return true; }
     if (d.tldo === 'fill') {
-      u = snap(k, mReadSlots().list.map(function (s) { return s.k; }));
+      u = snap(k, mDaySlots(k).list.map(function (s) { return s.k; }));
       mFillDay();
       toastUndo('<b>Planned.</b> Tap a food once you have eaten it.', u);
       return true;
     }
     if (d.tldo === 'done' || d.tldo === 'open') { mCloseDay(); return true; }
     if (d.tldo === 'mark') {
-      var us = mTlUsual(mReadSlots().list), now = k === todayKey() ? mNowMins() : 1440;
+      var us = mTlUsual(mDaySlots(k).list), now = k === todayKey() ? mNowMins() : 1440;
       var sks = Object.keys(day).filter(function (x) { return live(day[x]).some(function (p) { return !p.eaten; }) && mTlAt(k, x, day, us) <= now; });
       u = snap(k, sks);
       eatAll(k, sks);
@@ -550,7 +584,7 @@
     var m = moving;
     moving = null;
     if (!m) return;
-    var its = mDay(m.k)[m.sk] || [], us = mTlUsual(mReadSlots().list);
+    var its = mDay(m.k)[m.sk] || [], us = mTlUsual(mDaySlots(m.k).list);
     if (!its.length || m.t === mTlAt(m.k, m.sk, mDay(m.k), us)) { renderMacros(); return; }
     if (m.k === todayKey() && m.t > mNowMins() && someEaten(its)) {
       renderMacros();

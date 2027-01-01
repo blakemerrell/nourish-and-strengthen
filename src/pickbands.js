@@ -37,7 +37,7 @@
   var mMealPool = app.mMealPool;
   var mNever = app.mNever;
   var mRank = app.mRank;
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var mShelfKey = app.mShelfKey;
   var mViewKey = app.mViewKey;
   var mWideOpen = app.mWideOpen;
@@ -258,7 +258,7 @@
   function mpShelvesHTML() {
     if (!S.macroPick) return '';
     var slot = null;
-    mReadSlots().list.forEach(function (sl) { if (sl.k === S.macroPick.slot) slot = sl; });
+    mDaySlots().list.forEach(function (sl) { if (sl.k === S.macroPick.slot) slot = sl; });
     if (!slot) return '';
     var q = mpQ();
     var n = { protein: 0, fat: 0, carb: 0 }, anyRecipe = false, anyEatout = false, total = 0, cooked = 0, eatout = 0;
@@ -402,7 +402,7 @@
     var hits = [];
     if (!q) {
       var slot = null;
-      mReadSlots().list.forEach(function (sl) { if (sl.k === S.macroPick.slot) slot = sl; });
+      mDaySlots().list.forEach(function (sl) { if (sl.k === S.macroPick.slot) slot = sl; });
       if (!slot) return '';
       mMealPool(slot, true).concat(mpEatoutPool()).concat(mpEatoutMenus()).forEach(function (r, i) {
         if (shown[r.id] || !mIsFav(r) || !mpMatches(r, '')) return;
@@ -430,7 +430,7 @@
     mGapFresh();
     if (!S.macroPick) return '';
     var slot = null;
-    mReadSlots().list.forEach(function (sl) { if (sl.k === S.macroPick.slot) slot = sl; });
+    mDaySlots().list.forEach(function (sl) { if (sl.k === S.macroPick.slot) slot = sl; });
     var pins = (slot && slot.pins) || [];
     var rows = pins.map(function (pn) {
       var r = LIVE.BY_ID[idOf(pn.id)];
@@ -470,7 +470,7 @@
     if (!q || !S.macroPick) return '';
     var day = mDay(mViewKey()), targets = mDayTargets(mViewKey());
     var slot = null;
-    mReadSlots().list.forEach(function (sl) { if (sl.k === S.macroPick.slot) slot = sl; });
+    mDaySlots().list.forEach(function (sl) { if (sl.k === S.macroPick.slot) slot = sl; });
     var pool = [];
     LIVE.MFOODS.forEach(function (r) { if (!shown[r.id] && !mpSoloOrderShown(r, shown) && mpMatches(r, q)) pool.push(r); });
     LIVE.RECIPES.forEach(function (r) { if (!shown[r.id] && mpMatches(r, q)) pool.push(r); });
@@ -509,7 +509,7 @@
   function mpForWhat() {
     var k = mViewKey(), sk = S.macroPick && S.macroPick.slot;
     if (!sk) return '';
-    var ask = mMealAsk(sk, mDayTargets(k), mReadSlots()), want = ask && (ask.now || ask.plan);
+    var ask = mMealAsk(sk, mDayTargets(k), mDaySlots()), want = ask && (ask.now || ask.plan);
     var got = mMealHolds(k, sk);
     if (!want || !(got.p + got.f + got.c > 0)) return '';
     var short = [['p', 'protein'], ['f', 'fat'], ['c', 'carbs']].filter(function (m) {
@@ -525,7 +525,7 @@
     if (!S.macroPick) return '';
     var targets = mDayTargets(mViewKey());
     var slot = null;
-    mReadSlots().list.forEach(function (sl) { if (sl.k === S.macroPick.slot) slot = sl; });
+    mDaySlots().list.forEach(function (sl) { if (sl.k === S.macroPick.slot) slot = sl; });
     if (!slot) return '';
     /* With no plan there is no fit to rank by, but there is still a whole
        book and a whole food table, and logging what you ate cannot wait on

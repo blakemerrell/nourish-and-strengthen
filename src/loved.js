@@ -30,7 +30,9 @@
  * held by tests/scope.test.js) and reaches RECIPES and BY_ID through LIVE.
  * It hands back: loved, rated and rate, toggle, star (toggle, and say so),
  * homeHTML (the page), recipeHTML (the line on a recipe), drawSheet and shut
- * (the cards and a recipe's menu), and MLOVE, the store the sync reads.
+ * (the cards and a recipe's menu), MLOVE, the store the sync reads, and the
+ * lists and their words for the week that is planned from them
+ * (src/weekmeals.js).
  * Loaded before app.js.
  */
 (window.HiveParts = window.HiveParts || {}).loved = function (app) {
@@ -296,7 +298,7 @@
       var step = function (attrs, t, s) { return '<button type="button" class="lv-st" ' + attrs + '><b>' + t + '</b><small>' + s + '</small></button>'; };
       html = (setUp() ? inviteHTML('d') : kitInvite) +
         (setUp() ? '' : step('data-lvact="deck"', 'Then pick the recipes you love', 'One card at a time. A few for each meal is plenty.')) +
-        step('data-cookgo="plan"', 'Then put them on your week', 'By hand, or let Plan my week do it.');
+        step('data-cookgo="plan"', 'Then put them on your week', 'Tap a dish onto a day, or let Plan fill them.');
     } else {
       var list = inOrder(listOf(k)), ready = list.filter(function (x) { return !x.n; }).length;
       html = tabsHTML(k, 'data-lvmeal', other) + (list.length ?
@@ -512,7 +514,7 @@
       return;
     }
     var a = d.lvact;
-    if (a === 'deck') { S.lvMeal = S.lvMeal && S.lvMeal !== 'o' ? S.lvMeal : 'd'; deal(S.lvMeal); open(); return; }
+    if (a === 'deck') { startDeck(S.lvMeal); return; }
     if (a === 'yes' || a === 'no' || a === 'skip') { act(a); return; }
     if (a === 'undo') { undo(); return; }
     if (a === 'see') { r = top(); if (r) openRecipe(r.id); return; }
@@ -525,8 +527,12 @@
     if (a === 'never') { dislike(r, S.lvMeal); say('It won\u2019t be suggested again.', was); redraw(); }
   });
 
+  // the cards for a meal, from here or from the week's tray (src/weekmeals.js)
+  function startDeck(k) { S.lvMeal = k && k !== 'o' ? k : 'd'; deal(S.lvMeal); open(); }
+
   /* The star on a recipe's own page, which has words to say about it. */
   function star(r) { var was = snap(r); S.lvKeep = null; toggle(r); starSay(r, was); redraw(); }
 
-  return { MLOVE: MLOVE, loved: loved, rated: rated, rate: rate, toggle: toggle, star: star, homeHTML: homeHTML, recipeHTML: recipeHTML, drawSheet: drawSheet, shut: shut };
+  return { MLOVE: MLOVE, loved: loved, rated: rated, rate: rate, toggle: toggle, star: star, homeHTML: homeHTML, recipeHTML: recipeHTML, drawSheet: drawSheet, shut: shut,
+    meal: meal, home: home, mealsOf: mealsOf, listOf: listOf, inOrder: inOrder, tabsHTML: tabsHTML, needHTML: needHTML, tintOf: tintOf, facts: facts, startDeck: startDeck };
 };

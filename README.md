@@ -44,16 +44,22 @@ ingredients as you type, by the same code that measured the printed books.
 so the original is never lost and one button puts it back. Fix a temperature, correct
 a quantity, rename a dish to what you actually call it.
 
-**Meal Plan** — assign recipes to days of the week from any recipe's panel. There are no
-dates: Monday is a slot, not a date, and whatever is in it stays until you take it out or
-press *Clear week*. Nothing resets on its own.
+**Week** — Sunday to Saturday, with dates, one meal at a time: Breakfast, Lunch, Dinner,
+Snacks. Seven lines, and under them the short list of dishes you picked for that meal. Tap
+a dish and it goes on the day that is waiting; tap another day to choose where the next one
+goes. *Plan* fills the days with nothing on them from the same list (no dinner twice inside
+three days, not the same meat two nights running, what the kitchen has first), and *Undo*
+puts it back. Tap a dish on a day to swap it, move it, cook it double for a leftovers night
+or take it off. *Plan by budget, time or protein* asks a few questions first.
 
-Keep as many weeks as you like — *+ Week* starts an empty one, *+ Copy* takes the plan
-you are looking at into a new one, and the strip along the top switches between them
-with the number of recipes in each. Rename them for what they are (*Fast week*,
-*Thanksgiving*, *The one she likes*) and rotate through them instead of building a
-week from nothing every Sunday. Each week carries its own shopping list, and switching
-week moves every phone together, so nobody is shopping off a different list.
+Dinner is the household's. Breakfast, lunch and snacks are each person's own, and so is a
+dinner marked *Just me*; the one shopping list buys for everybody. Nothing of it is written
+on your day in Eat until you say you ate it: a meal still empty shows what the week has for
+it, faded, and a tap logs it.
+
+Move between weeks with the arrows or a swipe, or see the month. Each week has its own
+shopping list. *Cook this again* puts a past week, or one saved as a template, on the empty
+days of this one.
 
 **Shopping List** — builds itself from the week showing, one line per thing, split into
 what comes from the storehouse and what you need to buy. A diced apple and a sliced
@@ -68,7 +74,8 @@ week, so shopping for one does not tick things off in another.
 phone in Settings (*Eat screen*) and off until it is. Faded food is planned, and one tap says it
 was eaten; a meal keeps its time, so lunch caught up at nine at night is still at half past
 twelve, and a meal eaten early moves to now. Tap a time to move a meal, and *Every day* in the
-message makes that its usual time. Calories left counts only what has been eaten, with what is
+message makes that its usual time. Until you say, the time is
+guessed from the meal's kind or its name (Breakfast, Afternoon Snack, PM snack). Calories left counts only what has been eaten, with what is
 planned named beside it. A breakfast, lunch or dinner that went by with nothing on it asks what
 happened: add it, log the usual, or skipped.
 
@@ -81,7 +88,8 @@ still wants. A tap on a food puts it on the meal, at the amount you had last tim
 portion if you never have), and opens its amounts under it: four to tap, or the grams to type.
 *Usual*, *Yesterday* and *Plan it* fill an empty meal in one tap. The foot of the sheet opens the
 meal itself, with Undo, *Balance*, and behind its three dots Replan, Repeat a day, Save as one
-food or as a recipe, and Skip. A food's own three dots have Swap (the same calories of something
+food or as a recipe, and Skip. The + after the last tab adds a meal or skips one for that day
+alone; the meals of every day are in *My plan*. A food's own three dots have Swap (the same calories of something
 else, in the same place), Move, Lock, every day, and the rest. Nothing re-sizes by itself here:
 *Balance* is where that is asked for. What you have starred leads every tab it belongs on, and
 that can be more than one: eggs are on Protein and on Fat, and a dish is on both of the macros it
@@ -654,6 +662,7 @@ src/app.js            browse, plan, list, print, Nourish — being split, a part
 src/shelf.js          what a household has in and what it must go out for, and what a tick on the list puts in the pantry
 src/pantry.js         Cook's Pantry: what it can cook, the nine aisles and going through them, saying, typing and scanning food in
 src/loved.js          the recipes you love and for which meals: Cook's first page (a list for each meal), the cards that fill them, and the star everywhere else
+src/weekmeals.js      the week, by meal: seven days and the tray they are planned from, each person's own meals beside the household's dinner, and what the week says for a day in Eat
 src/walmart.js        the shopping list sent to a Walmart cart
 src/list.js           the shopping list: added up, grouped by where it comes from
 src/book.js           the printed book: covers, contents, recipe pages, fitted to the paper

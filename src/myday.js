@@ -58,6 +58,7 @@
   var mMealAsk = app.mMealAsk;
   var mMealPillsSay = app.mMealPillsSay;
   var mNowMins = app.mNowMins;
+  var mDaySlots = app.mDaySlots;
   var mReadSlots = app.mReadSlots;
   var mSaltChip = app.mSaltChip;
   var mServeG = app.mServeG;
@@ -349,7 +350,7 @@
       (items.length && !mAhead(k) ? '' : ' disabled') +
       ' aria-pressed="' + (eatenAll ? 'true' : 'false') + '"' +
       ' aria-label="' + (eatenAll ? 'Mark ' + esc(name) + ' not eaten' : 'Mark all of ' + esc(name) + ' eaten') + '"></button>';
-    return { k: k, sk: sk, name: name, onPlan: onPlan, items: items, pins: (srec && srec.pins) || [],
+    return { k: k, sk: sk, name: name, onPlan: onPlan, items: items, only: !!(srec && srec.only), pins: (srec && srec.pins) || [],
       sub: sub, ask: ask, aim: aim, eatenAll: eatenAll, live: live, dot: dot,
       pillsSay: mMealPillsSay(sub, ask, targets) };
   }
@@ -398,7 +399,7 @@
             '<button class="mfl-ic" data-mdel="' + tag + '" aria-label="Remove ' + name + '">' + I_BIN + '</button>' +
             '<button class="mfl-ic" data-mlock="' + tag + '" aria-pressed="' + (it.l ? 'true' : 'false') + '" aria-label="' +
               (it.l ? 'Let ' + name + ' move again' : 'Lock the amount of ' + name) + '">' + I_LOCK + '</button>' +
-            (M.onPlan ? '<button class="mfl-ic" data-mpin="' + tag + '" aria-pressed="' + (pinned ? 'true' : 'false') + '" aria-label="' +
+            (M.onPlan && !M.only ? '<button class="mfl-ic" data-mpin="' + tag + '" aria-pressed="' + (pinned ? 'true' : 'false') + '" aria-label="' +
               (pinned ? 'Unpin ' + name + ' from ' + esc(M.name) : 'Pin ' + name + ' to ' + esc(M.name) + ' every day') + '">' + I_PIN + '</button>' : '') +
             (mCanFav(r) ? '<button class="mfl-ic" data-mfav="' + esc(String(r.id)) + '" aria-pressed="' + (mIsFav(r) ? 'true' : 'false') + '" aria-label="' +
               (mIsFav(r) ? 'Take ' + name + ' out of favourites' : 'Favourite ' + name) + '">' + I_STAR + '</button>' : '') +
@@ -450,7 +451,7 @@
     var fOz = mItemFluidOz(r, it.x);
     var measure = mDialMeasure(r, it.x);
     var dialU = r.food && mDialG(r) ? 'g' : mDialUnit(r);
-    var destSlots = mReadSlots().list.filter(function (sl) {
+    var destSlots = mDaySlots(M.k).list.filter(function (sl) {
       return sl.k !== sk && !mSkipped(M.k, sl.k);
     });
     var destHTML = '';
@@ -518,8 +519,8 @@
           '<button class="mfood-mi mswap" role="menuitem" data-mswap="' + tag + '">' + I_SWAP + 'Swap</button>' +
           (destSlots.length ? '<button class="mfood-mi mmove" role="menuitem" data-mmove="' + tag + '">' + I_MOVE + 'Move to&hellip;</button>' : '') +
           (isSavedMeal ? '<button class="mfood-mi mexplode" role="menuitem" data-mexplode="' + tag + '">' + I_EXPLODE + 'Explode into foods</button>' : '') +
-          '<button class="mfood-mi mpin" role="menuitem" data-mpin="' + tag + '" aria-pressed="' + (pinned ? 'true' : 'false') + '" aria-label="' +
-            (pinned ? 'Unpin from ' + esc(M.name) : 'Pin to ' + esc(M.name) + ' every day') + '">' + I_PIN + (pinned ? 'Unpin' : 'Pin to ' + esc(M.name)) + '</button>' +
+          (M.only ? '' : '<button class="mfood-mi mpin" role="menuitem" data-mpin="' + tag + '" aria-pressed="' + (pinned ? 'true' : 'false') + '" aria-label="' +
+            (pinned ? 'Unpin from ' + esc(M.name) : 'Pin to ' + esc(M.name) + ' every day') + '">' + I_PIN + (pinned ? 'Unpin' : 'Pin to ' + esc(M.name)) + '</button>') +
           (mCanFav(r) ? '<button class="mfood-mi mfav" role="menuitem" data-mfav="' + esc(String(r.id)) + '" aria-pressed="' + (mIsFav(r) ? 'true' : 'false') + '">' +
             I_STAR + (mIsFav(r) ? 'Remove from favourites' : 'Favourite') + '</button>' : '') +
           (sg ? '<button class="mfood-mi" role="menuitem" data-mbatch="' + tag + '">' + I_WEIGH + 'Weigh the batch</button>' : '') +
@@ -547,7 +548,7 @@
      under the pills went too: "I can see visually in the pills what I need
      to do still." Mockup: https://claude.ai/artifact/TQTp3xjDsvsEabnWYfFF7y */
   function mMealSheetParts(sk) {
-    var k = mViewKey(), day = mDay(k), targets = mDayTargets(k), slots = mReadSlots();
+    var k = mViewKey(), day = mDay(k), targets = mDayTargets(k), slots = mDaySlots();
     var rec = null;
     slots.list.forEach(function (s) { if (s.k === sk) rec = s; });
     var name = rec ? rec.n : (slots.names[sk] || 'Meal');
@@ -751,7 +752,7 @@
     $('view-macros').classList.toggle('tl-on', mTlOn());
 
     var targets = mDayTargets(k);
-    var slots = mReadSlots();
+    var slots = mDaySlots();
 
     /* A new today arrives with the routine already on it: anything pinned to
        a meal is placed at its pinned portion the first time today is looked
@@ -934,12 +935,13 @@
       var idx = -1;
       slots.list.forEach(function (s, i) { if (s.k === sk) idx = i; });
       var slotRec = idx >= 0 ? slots.list[idx] : null;
-      var canMove = mIsMovableSlot(slotRec) && slots.list.length > 1;
+      var only = !!(slotRec && slotRec.only);               // on this day alone: there is no plan of it to move in or remove from
+      var canMove = mIsMovableSlot(slotRec) && !only && slots.list.length > 1;
       return '<div class="mtray-holdbar no-print" role="group" aria-label="Options for ' + esc(name) + '">' +
         '<button type="button" class="mhold-btn mhold-wtr" data-hyd="wt:8" aria-label="Add 8 oz water">+8 oz water</button>' +
         '<button type="button" class="mhold-btn mhold-wtr" data-hyd="wt:16" aria-label="Add 16 oz water">+16 oz water</button>' +
-        (!anyEaten ? '<button type="button" class="mhold-btn" data-mskipgo="' + esc(sk) + '">Skip today</button>' : '') +
-        (!anyEaten && slots.list.length > 1 ? '<button type="button" class="mhold-btn mhold-del" data-mslotdel="' + esc(sk) + '">Remove permanently</button>' : '') +
+        (!anyEaten ? '<button type="button" class="mhold-btn" data-mskipgo="' + esc(sk) + '">' + (only ? 'Take it off' : 'Skip today') + '</button>' : '') +
+        (!anyEaten && !only && slots.list.length > 1 ? '<button type="button" class="mhold-btn mhold-del" data-mslotdel="' + esc(sk) + '">Remove permanently</button>' : '') +
         (canMove
           ? '<button type="button" class="mhold-btn" data-mslotmove="' + esc(sk) + ':-1"' + (idx <= 0 ? ' disabled' : '') + ' aria-label="Move ' + esc(name) + ' earlier">&uarr; Earlier</button>' +
             '<button type="button" class="mhold-btn" data-mslotmove="' + esc(sk) + ':1"' + (idx >= slots.list.length - 1 ? ' disabled' : '') + ' aria-label="Move ' + esc(name) + ' later">&darr; Later</button>'
@@ -1142,7 +1144,8 @@
       addPop.classList.toggle('hide', !S.mAddMealOpen);
       if (addBtn) addBtn.setAttribute('aria-expanded', S.mAddMealOpen ? 'true' : 'false');
       if (S.mAddMealOpen) {
-        var curNames = slots.list.map(function (s) { return (s.n || '').toLowerCase(); });
+        var plan = mReadSlots().list;              // every day's meals: one added for today alone is not among them
+        var curNames = plan.map(function (s) { return (s.n || '').toLowerCase(); });
         var quickChips = [
           { n: 'Wake Up', t: 's', after: '' },
           { n: 'Mid-Morning Snack', t: 's', after: 'b' },
@@ -1156,13 +1159,13 @@
         ].filter(function (q) { return curNames.indexOf(q.n.toLowerCase()) < 0; });
         addPop.innerHTML =
           '<div class="madd-hd">' +
-            '<b>Meals in your day (' + slots.list.length + ')</b>' +
+            '<b>Meals in your day (' + plan.length + ')</b>' +
             '<button type="button" class="madd-x" data-maddpop="close" aria-label="Close">&times;</button>' +
           '</div>' +
           '<div class="madd-presets" role="group" aria-label="Meals per day">' +
             '<span class="madd-lbl">Meals / day:</span>' +
             [3, 4, 5, 6, 7].map(function (cnt) {
-              var on = slots.list.length === cnt;
+              var on = plan.length === cnt;
               return '<button type="button" class="madd-pbtn num' + (on ? ' on' : '') + '" data-mslotpreset="' + cnt + '" aria-pressed="' + on + '">' + cnt + '</button>';
             }).join('') +
           '</div>' +
@@ -1176,17 +1179,17 @@
             '<button type="button" class="btn-primary madd-go" data-maddslot="custom">+ Add</button>' +
           '</div>' +
           '<div class="madd-list">' +
-            slots.list.map(function (s, idx) {
+            plan.map(function (s, idx) {
               var hasEaten = (day[s.k] || []).some(function (it) { return it && it.eaten; });
-              var canMv = mIsMovableSlot(s) && slots.list.length > 1;
+              var canMv = mIsMovableSlot(s) && plan.length > 1;
               return '<div class="madd-row">' +
                 '<span class="madd-rn">' + esc(s.n) + (canMv ? ' <small>snack</small>' : '') + '</span>' +
                 '<span class="madd-racts">' +
                   (canMv
                     ? '<button type="button" class="madd-ib" data-mslotmove="' + esc(s.k) + ':-1"' + (idx <= 0 ? ' disabled' : '') + ' aria-label="Move ' + esc(s.n) + ' up">&uarr;</button>' +
-                      '<button type="button" class="madd-ib" data-mslotmove="' + esc(s.k) + ':1"' + (idx >= slots.list.length - 1 ? ' disabled' : '') + ' aria-label="Move ' + esc(s.n) + ' down">&darr;</button>'
+                      '<button type="button" class="madd-ib" data-mslotmove="' + esc(s.k) + ':1"' + (idx >= plan.length - 1 ? ' disabled' : '') + ' aria-label="Move ' + esc(s.n) + ' down">&darr;</button>'
                     : '') +
-                  (!hasEaten && slots.list.length > 1
+                  (!hasEaten && plan.length > 1
                     ? '<button type="button" class="madd-ib madd-del" data-mslotdel="' + esc(s.k) + '" aria-label="Remove ' + esc(s.n) + '">&times;</button>'
                     : '') +
                 '</span>' +
@@ -1275,7 +1278,7 @@
       chips: function (sk, name, keep) { return mUsualHTML(k, sk, name, day, keep); } });
   }
   function mTlRedraw() {
-    var k = mViewKey(), html = lineHTML(k, mDay(k), mDayTargets(k), mReadSlots());
+    var k = mViewKey(), html = lineHTML(k, mDay(k), mDayTargets(k), mDaySlots());
     if (html === mTlWas) return;
     mTlWas = html;
     $('macroSlots').innerHTML = html;
@@ -1304,7 +1307,7 @@
 
   function mNowSlot(k) {
     if (k !== todayKey()) return '';
-    var list = mReadSlots().list, now = mNowMins(), best = -1, sk = '';
+    var list = mDaySlots(k).list, now = mNowMins(), best = -1, sk = '';
     list.forEach(function (sl, i) {
       var at = mSlotOpens(list, i);
       if (at <= now && at > best) { best = at; sk = sl.k; }
@@ -1371,7 +1374,7 @@
      capsHTML as the meal sheet's own so the two read alike. `add` is what
      the food would put on the plate, in the day's own 4-4-9 calories. */
   function mMealNowHTML(sk, add) {
-    var k = mViewKey(), day = mDay(k), targets = mDayTargets(k), slots = mReadSlots();
+    var k = mViewKey(), day = mDay(k), targets = mDayTargets(k), slots = mDaySlots();
     var M = mMealModel(k, sk, '', true, day, targets, slots);
     if (!M || !M.aim || !(M.aim.kcal || M.aim.p || M.aim.f || M.aim.c)) return '';
     var sub = {};

@@ -22,7 +22,7 @@
   var mEditDay = app.mEditDay;
   var mLadder = app.mLadder;
   var mMealAsk = app.mMealAsk;
-  var mReadSlots = app.mReadSlots;
+  var mDaySlots = app.mDaySlots;
   var mSkipped = app.mSkipped;
   var mSlotClosed = app.mSlotClosed;
   var mTotals = app.mTotals;
@@ -94,7 +94,7 @@
   function mMealWants(day, targets) {
     var asks = [];
     if (!MSHARE_W || kcalOf(targets) <= 0) return asks;
-    var slots0 = mReadSlots(), vk0 = mViewKey();
+    var slots0 = mDaySlots(), vk0 = mViewKey();
     slots0.list.forEach(function (s0) {
       if (mSkipped(vk0, s0.k) && !(day[s0.k] || []).length) return;
       var a0 = mMealAsk(s0.k, targets, slots0);
@@ -134,7 +134,7 @@
        solved forward and backward landed a day at 1,254 and at 1,322 kcal.
        A pinned meal was inserted first, a hand-built day in tap order, a
        synced day as it was stored — three roads in, three answers. */
-    var order = mReadSlots().list.map(function (s1) { return s1.k; });
+    var order = mDaySlots().list.map(function (s1) { return s1.k; });
     Object.keys(day).forEach(function (sk) { if (order.indexOf(sk) < 0) order.push(sk); });
     var free = [];
     order.forEach(function (sk) {

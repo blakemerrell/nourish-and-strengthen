@@ -1,8 +1,9 @@
 /* My Day's store and the shape of a day: what you have said never to
  * suggest (MNEVER, mNever, mSetNever) and what a serving weighs finished
  * (MBATCHG, mSetBatchG, mServeG); the days themselves (MDAYS); which meals
- * a day holds and what each draws from (mReadSlots, mWriteSlots,
- * mAllSections, mSlotSecs, mSlotKind); whether a meal is spoken for or
+ * every day holds, and which one day does (mReadSlots, mWriteSlots,
+ * mDaySlots), and what each draws from (mAllSections, mSlotSecs,
+ * mSlotKind); whether a meal is spoken for or
  * over (mSlotSpokenFor, mSlotClosed); how much room Fill has left
  * (mFillRoom); and why Fill put a plate there, as the chip that asks and
  * the strip it opens, and taking that plate off for another
@@ -29,6 +30,7 @@
   var mDay = app.mDay;
   var mDayTargets = app.mDayTargets;
   var mEditDay = app.mEditDay;
+  var mExtras = app.mExtras;
   var mFoldDue = app.mFoldDue;
   var mNearIds = app.mNearIds;
   var mPut = app.mPut;
@@ -37,6 +39,7 @@
   var mTopUp = app.mTopUp;
   var mTotals = app.mTotals;
   var mTryAgain = app.mTryAgain;
+  var mViewKey = app.mViewKey;
   var todayKey = app.todayKey;
   var LIVE = app.LIVE;
 
@@ -122,6 +125,28 @@
       list: MSLOT_DEFS.map(function (d) { return { k: d[0], n: d[1], t: d[2] }; }),
       names: names
     };
+  }
+  /* The same for one day, the one on screen unless it is told which: the
+     plan's meals, with any added for that day alone (mExtras,
+     src/dayflags.js) where they were put, each marked `only`. Whatever is
+     about a day asks this; whatever changes the plan asks mReadSlots, and
+     must never be given these, or Tuesday's late snack is on every day. On a
+     day with none it is the plan itself. */
+  function mDaySlots(k) {
+    var s = mReadSlots(), x = mExtras(k || mViewKey()), has = {}, list, names;
+    if (!x.length) return s;
+    list = s.list.slice();
+    names = Object.assign({}, s.names);
+    list.forEach(function (o) { has[o.k] = 1; });
+    x.forEach(function (o) {
+      if (has[o.k]) return;                      // since put on the plan: it is there already
+      var at = list.length;
+      list.forEach(function (p, i) { if (p.k === o.a) at = i + 1; });
+      list.splice(at, 0, { k: o.k, n: o.n, t: o.t, only: 1 });
+      names[o.k] = o.n;
+      has[o.k] = 1;
+    });
+    return { list: list, names: names };
   }
   function mWriteSlots(s) {
     /* and dinner's share of the day moves the dinner you share (pwFitCaps):
@@ -290,5 +315,5 @@
     });
   }
 
-  return { mNever: mNever, mSetBatchG: mSetBatchG, mServeG: mServeG, mSetNever: mSetNever, mReadSlots: mReadSlots, mWriteSlots: mWriteSlots, mAllSections: mAllSections, mSlotSecs: mSlotSecs, mSlotKind: mSlotKind, mSlotSpokenFor: mSlotSpokenFor, mSlotClosed: mSlotClosed, mFillRoom: mFillRoom, mWhyChip: mWhyChip, mBatchStrip: mBatchStrip, mWhyStrip: mWhyStrip, mReplacePlate: mReplacePlate, MNEVER: MNEVER, MBATCHG: MBATCHG, MDAYS: MDAYS };
+  return { mNever: mNever, mSetBatchG: mSetBatchG, mServeG: mServeG, mSetNever: mSetNever, mDaySlots: mDaySlots, mReadSlots: mReadSlots, mWriteSlots: mWriteSlots, mAllSections: mAllSections, mSlotSecs: mSlotSecs, mSlotKind: mSlotKind, mSlotSpokenFor: mSlotSpokenFor, mSlotClosed: mSlotClosed, mFillRoom: mFillRoom, mWhyChip: mWhyChip, mBatchStrip: mBatchStrip, mWhyStrip: mWhyStrip, mReplacePlate: mReplacePlate, MNEVER: MNEVER, MBATCHG: MBATCHG, MDAYS: MDAYS };
 };

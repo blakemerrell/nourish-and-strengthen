@@ -8477,8 +8477,8 @@ button.td-mt { border: 0; background: none; padding: 6px 0; text-align: left; fo
 #macroMenu button { min-height: 44px; padding: 9px 13px; }
 #macroMenu button:disabled { color: var(--muted); opacity: 0.45; cursor: default; }
 #macroMenu button:disabled:hover { background: none; }
-#macroMenu #macroRebal { border-top: 1.5px solid var(--line-firm); }
-#macroMenu #macroRebal, #macroMenu #macroSweep, #macroMenu #macroAddMeal, #macroMenu #macroCopy { display: flex; align-items: center; gap: 8px; }
+#macroMenu #macroRebal, #macroMenu #macroPlan { border-top: 1.5px solid var(--line-firm); }
+#macroMenu #macroPlan, #macroMenu #macroRebal, #macroMenu #macroSweep, #macroMenu #macroAddMeal, #macroMenu #macroCopy { display: flex; align-items: center; gap: 8px; }
 #macroMenu .mday-ic { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; }
 
 /* the day bar: one quiet primary */
@@ -11233,8 +11233,8 @@ label.tl-t:focus-within { outline: 2px solid var(--ochre); outline-offset: -2px;
    src/daypick.js: the app's paper and type, hairlines instead of boxes. Which
    meal, what it still wants, one list, and the meal itself at the foot. */
 .dp-scrim { padding: 0 !important; align-items: stretch; overflow: hidden; }
-#modalRoot .dp-sheet { box-sizing: border-box; display: flex; flex-direction: column; gap: 0; width: 100%; max-width: 560px; height: 100vh; height: 100dvh; min-height: 0; max-height: 100vh; max-height: 100dvh; margin: 0 auto; padding: 0; border: 0; border-radius: 0; overflow: hidden; background: var(--paper); color: var(--ink); }
-#modalRoot .dp-sheet:focus { outline: 0; }
+#modalRoot :is(.dp-sheet, .pd-sheet) { box-sizing: border-box; display: flex; flex-direction: column; gap: 0; width: 100%; max-width: 560px; height: 100vh; height: 100dvh; min-height: 0; max-height: 100vh; max-height: 100dvh; margin: 0 auto; padding: 0; border: 0; border-radius: 0; overflow: hidden; background: var(--paper); color: var(--ink); }
+#modalRoot :is(.dp-sheet, .pd-sheet):focus { outline: 0; }
 :where(.dp-meals, .dp-find, .dp-sh, .dp-wh, .dp-more, .dp-bh, .dp-foot, .dp-r, .dp-sw) > button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 .dp-top { flex: none; padding: max(6px, env(safe-area-inset-top, 0px)) 16px 0; border-bottom: 1px solid var(--line); }
 .dp-grab { display: block; width: 36px; height: 4px; margin: 2px auto 0; border-radius: 2px; background: var(--line-firm); }
@@ -11302,7 +11302,7 @@ label.tl-t:focus-within { outline: 2px solid var(--ochre); outline-offset: -2px;
 .dp-bb b { font-size: .9375rem; font-weight: 600; } .dp-bb small { grid-column: 1 / -1; font-size: .8125rem; color: var(--muted); white-space: nowrap; } .dp-bb svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .dp-bb[aria-expanded="true"] svg { transform: rotate(180deg); }
 .dp-foot > .dp-done { flex: 0 0 46%; min-height: 50px; border-radius: 14px; background: var(--ink); color: var(--paper); font: 600 1rem/1 var(--sans); }
 .dp-foot > .dp-back { flex: 1; min-height: 50px; padding: 0; text-align: left; font: 600 .9375rem/1 var(--sans); color: var(--muted); }
-.dp-sheet button:focus-visible { outline: 2px solid var(--ochre); outline-offset: -2px; }
+:is(.dp-sheet, .pd-sheet) button:focus-visible { outline: 2px solid var(--ochre); outline-offset: -2px; }
 .dp-for { margin: 10px 0; text-align: center; font: 600 1.125rem/1.3 var(--serif); } .dp-code { margin-top: 12px; }
 .dp-sheet .fe-mn { scroll-margin: 60px 0 12px; }
 /* while a word is typed, the keyboard has half the screen: the shelves and the foot give theirs to the answers */
@@ -11312,6 +11312,22 @@ label.tl-t:focus-within { outline: 2px solid var(--ochre); outline-offset: -2px;
   .dp-in { animation: dp-in .24s ease-out; } @keyframes dp-in { from { transform: translateY(24px); opacity: 0; } }
 }
 @media (max-width: 340px) { .dp-gs { gap: 8px; } .dp-gv b { font-size: .875rem; } .dp-bh { gap: 8px 12px; } }
+
+/* -------------------------------------------------------- the Plan screen
+   src/planday.js: the picker's sheet, with the day's meals in it. */
+#macroMenu #macroPlan, .tl-on #macroMenu #macroRebal, .tl-on #macroMenu #macroSweep { display: none; } .tl-on #macroMenu #macroPlan { display: flex; }
+.pd-t { padding: 8px 0 10px; } .pd-t b { display: block; font-size: 1.5rem; font-weight: 600; line-height: 1.2; } .pd-t small { display: block; margin-top: 3px; font-size: .875rem; line-height: 1.35; color: var(--muted); }
+.pd-sheet .dp-sh > button { margin-right: 14px; }
+.pd-say { margin: 12px 0 0; font-size: 1rem; line-height: 1.4; } .pd-say b { font-weight: 600; }
+.pd-m { padding: 16px 0 14px; border-bottom: 1px solid var(--line-soft); } .pd-m:last-of-type { border-bottom: 0; }
+.pd-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; } .pd-w { min-width: 0; }
+.pd-w b { display: block; font-size: 1.125rem; font-weight: 600; line-height: 1.25; } .pd-w small { display: block; margin-top: 2px; font-size: .8125rem; line-height: 1.4; color: var(--muted); }
+.pd-off .pd-h { margin: 0; } .pd-off b { color: var(--muted); }
+.pd-b { flex: none; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; text-align: right; font: 600 .9375rem/1.2 var(--sans); color: var(--ochre-text); cursor: pointer; }
+.pd-f { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 5px 0; font-size: 1rem; line-height: 1.35; } .pd-f > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.pd-f small { font-size: .8125rem; color: var(--muted); } .pd-f > .num { flex: none; text-align: right; color: var(--muted); } .pd-f > .num small { display: block; }
+.pd-n { margin: 4px 0 0; font-size: .875rem; line-height: 1.4; color: var(--muted); }
+.pd-sheet .dp-foot > .dp-back { flex: 0 0 auto; min-width: 84px; } .pd-sheet .dp-foot > .dp-done { flex: 1; } .pd-sheet .dp-done:disabled { opacity: .45; cursor: default; }
 
 /* ----------------------------------------------------------- the + button
    src/plusbtn.js: one way in, in the middle of the tabs, in place of the bar

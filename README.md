@@ -96,6 +96,18 @@ else, in the same place), Move, Lock, every day, and the rest. Nothing re-sizes 
 that can be more than one: eggs are on Protein and on Fat, and a dish is on both of the macros it
 is a good source of.
 
+**The timeline's Plan screen** — *Plan today* or *Plan the rest* on the line, or *Plan and rebalance*
+behind the three lines at the top. It works out every meal still to come and shows it before anything
+is written: each food with its amount, and where the calories, protein, fat and carbs would land.
+Start from *My recipes* (what the week has for the day, then your own list for the meal, the one you
+have gone longest without first, then the rest of the book), *My usual* (sized to fit) or *Yesterday*
+(as it was). *Replan* offers another dish for one meal and leaves the others alone. *Put it on my day*
+writes it, faded, with Undo. What you have eaten or locked is not touched. What you had planned
+yourself stays too, unless you press *Size to fit* on it, or *Rebalance what's planned* for all of it;
+sizing changes amounts and never adds a food. A meal that has gone by is not planned, and the
+calories it would have been are left open rather than piled onto dinner. *Clear what's planned* takes
+off everything not eaten, locked or pinned. The cards keep Fill, Rebalance and Sweep.
+
 **Nourish: finding a food** — a meal's + opens its sheet, with its search and its
 barcode (the box at the top of My Day that did the same was taken off on 2026-10-19:
 the + was already the way in). A search answers from
@@ -702,6 +714,7 @@ src/weekstrip.js      the week you are in, seven blocks wide, coloured by how ea
 src/dayline.js        the day as one timeline instead of a card a meal (Settings, Eat screen: off until chosen, this phone only)
 src/foodedit.js       a food's amounts and its menu, the same under a food on the timeline and in its picker
 src/daypick.js        the timeline's picker: meals as tabs, one list, the meal itself at the foot
+src/planday.js        the timeline's Plan screen: the rest of the day worked out from your recipes, your usual or yesterday, looked at before it goes on, and what is planned sized or cleared
 src/plusbtn.js        the timeline's + in the middle of the tabs: tap for the picker, hold and slide to scan or type
 src/myday.js          My Day, drawn: renderMacros, the day picker, the day with its meals and plates
 src/gauges.js         a meal's numbers at a glance: the assumed day, the gauge, the pills

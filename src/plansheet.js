@@ -32,6 +32,7 @@
   var mReadSlots = app.mReadSlots;
   var mReadTargets = app.mReadTargets;
   var mScaleLb = app.mScaleLb;
+  var mTlOn = app.mTlOn;
   var mTrainDays = app.mTrainDays;
   var mTrainNSay = app.mTrainNSay;
   var mTrainRowHTML = app.mTrainRowHTML;
@@ -347,8 +348,11 @@
            Blake called the sheet messy; the four that are left are the four
            verbs the tab has, and the rest is learned by looking. */
         '<dl class="mt-steps">' +
-          '<dt>Fill my day</dt><dd>Drafts every empty meal at once, favourites first when they fit.</dd>' +
-          '<dt>Rebalance</dt><dd>Re-sizes the plates you have not eaten or locked, back onto target.</dd>' +
+          (mTlOn()                                                     // the Plan screen's words (src/planday.js)
+            ? '<dt>Plan</dt><dd>Works out the meals still to come, your own recipes first. You look it over before it goes on your day.</dd>' +
+              '<dt>Rebalance</dt><dd>Re-sizes the food you have planned and not eaten or locked, back onto target.</dd>'
+            : '<dt>Fill my day</dt><dd>Drafts every empty meal at once, favourites first when they fit.</dd>' +
+              '<dt>Rebalance</dt><dd>Re-sizes the plates you have not eaten or locked, back onto target.</dd>') +
           '<dt>Lock &middot; Pin</dt><dd>Lock holds a portion through a rebalance. Pin puts a dish on every new day at that portion.</dd>' +
           '<dt>Training days</dt><dd>Earn extra carbs; rest days give them back. The week averages to the plan.</dd>' +
         '</dl>' +

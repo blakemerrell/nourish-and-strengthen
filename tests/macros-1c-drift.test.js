@@ -237,7 +237,8 @@ module.exports = nourish({
     const menu320 = await np.evaluate(() => {
       const m = document.getElementById('macroMenu');
       const r = m.getBoundingClientRect();
-      const btns = [...m.querySelectorAll('button')];
+      // the ones shown: "Plan and rebalance" is the Timeline's, and has no height on the cards
+      const btns = [...m.querySelectorAll('button')].filter((b) => b.offsetParent !== null);
       return {
         open: !m.hidden && !m.classList.contains('hide'),
         fitsViewport: r.bottom <= window.innerHeight + 1 && r.height <= window.innerHeight,

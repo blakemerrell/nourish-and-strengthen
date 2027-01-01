@@ -79,6 +79,12 @@
      oversized plate, and moved day accuracy by one calorie. */
   var MSHARE_W = 1;
 
+  /* And what a meal made of the wrong things costs it, when its asks say
+     what they should be (`mix`; the Plan screen's do). Half the weight of its
+     calories: enough to even the meals out, and not enough to move the day
+     off its own numbers, which come first. */
+  var MMIX_W = 0.5;
+
   /* What each open meal is asked for, as the solver prices it. Read once
      before the descent — mMealAsk walks the day, and pen() runs once per
      rung per plate per pass. Skipped-and-empty meals are not in play; a meal
@@ -126,8 +132,16 @@
      Rebalance is deliberately NOT narrowed, here or in mBalanceMeal. Pressing
      ⚖ is asking the machine to move things; answering "only my own" would be
      refusing the request. The rule is about what Fill may do UNASKED, not
-     about the plates. */
-  function mBalanceDay(day, targets, own) {
+     about the plates.
+   *
+     `fit` is for the Plan screen (src/planday.js), which solves a day that
+     is not stored yet. It says which plates may move (`free`), what each of
+     its meals is wanted to come to (`asks`, since mMealAsk reads the day as
+     it stands), and the amounts a plate may take (`rungs`). Its asks carry
+     the meal's own protein, fat and carbohydrate beside its calories: a day
+     can land on all three with every gram of its carbohydrate at breakfast,
+     and Blake asked for the plan to balance "all macros". */
+  function mBalanceDay(day, targets, own, fit) {
     /* Walked in the meals' own order, never in the order the day object
        happened to be built in. Coordinate descent visits one plate at a
        time, so the order is part of the answer: the same three plates
@@ -136,8 +150,8 @@
        synced day as it was stored — three roads in, three answers. */
     var order = mDaySlots().list.map(function (s1) { return s1.k; });
     Object.keys(day).forEach(function (sk) { if (order.indexOf(sk) < 0) order.push(sk); });
-    var free = [];
-    order.forEach(function (sk) {
+    var free = fit ? fit.free : [];
+    if (!fit) order.forEach(function (sk) {
       /* Fill leaves a meal you have started alone — the same rule that keeps
          it from adding to one. A plate it placed beside the one you ticked
          was being resized while you ate. Rebalance, pressed by hand, still
@@ -154,7 +168,7 @@
       });
     });
     if (!free.length) return;
-    var asks = mMealWants(day, targets), dayK = kcalOf(targets);
+    var asks = fit ? fit.asks : mMealWants(day, targets), dayK = kcalOf(targets);
     var pen = function () {
       var tot = mTotals(day);
       var s = 0;
@@ -178,15 +192,20 @@
       s += MNA_W * Math.max(0, (tot.all.na || 0) - MNA_CAP) / MNA_CAP;
       /* And where it lands. See MSHARE_W. */
       for (var ai = 0; ai < asks.length; ai++) {
-        var kc = 0, mp = 0, items = day[asks[ai].k] || [];
+        var kc = 0, mp = 0, mf = 0, mc = 0, items = day[asks[ai].k] || [];
         for (var ii = 0; ii < items.length; ii++) {
           var ri = LIVE.BY_ID[items[ii].id];
           if (ri && ri.macro) {
             kc += (ri.macro.kcal || 0) * items[ii].x;
             mp += (ri.macro.p || 0) * items[ii].x;
+            mf += (ri.macro.f || 0) * items[ii].x;
+            mc += (ri.macro.c || 0) * items[ii].x;
           }
         }
         s += MSHARE_W * Math.abs(kc - asks[ai].want) / dayK;
+        if (asks[ai].mix) {
+          s += MMIX_W * (4 * Math.abs(mp - asks[ai].mix.p) + 9 * Math.abs(mf - asks[ai].mix.f) + 4 * Math.abs(mc - asks[ai].mix.c)) / dayK;
+        }
         if (items.length && asks[ai].wantP > 0 && mp < asks[ai].wantP) {
           s += 0.35 * (asks[ai].wantP - mp) / Math.max(1, targets.p);
         }
@@ -214,6 +233,7 @@
           var topX = Math.max(Math.min(naX, gX), 0);
           rungs = rungs.filter(function (v) { return v <= topX + 1e-9 || v === was; });
         }
+        if (fit && fit.rungs) rungs = fit.rungs(rf, it, rungs);
         for (var i = 0; i < rungs.length; i++) {
           it.x = rungs[i];
           var pv = pen();

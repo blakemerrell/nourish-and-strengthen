@@ -78,7 +78,10 @@ module.exports = nourish({
     t.ok('a meal added to tomorrow is that day\u2019s only', /that day only/.test(await toast(pg)) && Object.keys(await ls(pg, 'bsc.macroExtra')).sort().join() === TODAY + ',' + TOMORROW, await toast(pg) + JSON.stringify(await ls(pg, 'bsc.macroExtra')));
     await pg.click('.dp-done');
     await wait(pg, 500);
-    await pg.evaluate(() => { const b = document.querySelector('[data-tldo="fill"]'); if (b) b.click(); });
+    await pg.click('[data-tldo="fill"]');
+    await wait(pg, 300);
+    t.ok('the Plan screen has a place for it', await pg.evaluate(() => [...document.querySelectorAll('.pd-m .pd-w b')].some((e) => e.textContent === 'Pre-Workout')));
+    await pg.click('[data-pd="put"]');
     await wait(pg, 600);
     const planned = (await ls(pg, 'bsc.macroDays'))[TOMORROW] || {};
     t.ok('and planning the day plans for it too', (planned.xpreworkout || []).length > 0 && (planned.d || []).length > 0, JSON.stringify(Object.keys(planned).map((k) => k + planned[k].length)));

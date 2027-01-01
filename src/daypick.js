@@ -171,7 +171,8 @@
 
   /* --------------------------------------------------------- what is wanted
      The four numbers of the meal, not of the day: what is left of its share,
-     eaten solid and planned light. A meal gone by is under, not "left". */
+     eaten solid and planned light. A meal gone by is under, not "left".
+     The Plan screen (src/planday.js) draws the whole day with the same. */
   function gaugesHTML(M, noPlan, gone) {
     var eat = { kcal: 0, p: 0, f: 0, c: 0 };
     live(M.items).forEach(function (it) {
@@ -744,5 +745,5 @@
     });
   });
 
-  return { mDpUp: mDpUp, mDpRow: mDpRow, mDpX: mDpX, mDpFavs: mDpFavs, mDpDraw: mDpDraw, mDpList: mDpList, mDpSwap: mDpSwap, mDpMeal: mDpMeal, mDpClick: mDpClick, mDpType: mDpType };
+  return { mDpUp: mDpUp, mDpRow: mDpRow, mDpX: mDpX, mDpFavs: mDpFavs, mDpDraw: mDpDraw, mDpList: mDpList, mDpSwap: mDpSwap, mDpMeal: mDpMeal, mDpClick: mDpClick, mDpType: mDpType, mDpGauges: gaugesHTML };
 };

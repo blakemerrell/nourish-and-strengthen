@@ -247,9 +247,9 @@
      place in the app") and over the plate's sheet. A dish Fill chose for an
      empty meal is "Fill's pick"; a food it added says what it was for. */
   var MWHY = { fib: 'Added for fiber', p: 'Added for protein', f: 'Added for fat', c: 'Added for carbs',
-    pick: 'Fill\u2019s pick' };
+    veg: 'Added as a vegetable', pick: 'Fill\u2019s pick' };
   var MWHY_SAY = { fib: 'to reach your fiber', p: 'to close your protein', f: 'to close your fat',
-    c: 'to close your carbs', pick: 'for this meal' };
+    c: 'to close your carbs', veg: 'so the meal has a vegetable', pick: 'for this meal' };
   function mWhyOf(it) {
     if (it.by !== 'f') return '';
     if (MWHY[it.why]) return it.why;
@@ -311,7 +311,7 @@
     mEditDay(k, function (day) {
       (day[sk] || []).splice(idx, 1);
       if (it.why === 'fib') mSideUp(day, targets, near);
-      else if (it.why) mTopUp(day, targets, near);
+      else if (it.why && it.why !== 'veg') mTopUp(day, targets, near);      // a vegetable closes no gap, so none is opened
     });
   }
 

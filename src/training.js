@@ -27,6 +27,7 @@
   var mReadProfile = app.mReadProfile;
   var mReadProfileRaw = app.mReadProfileRaw;
   var mReadTargets = app.mReadTargets;
+  var mSkipped = app.mSkipped;
   var mStrengthOn = app.mStrengthOn;
   var mTrainedAt = app.mTrainedAt;
   var mTrainedSaid = app.mTrainedSaid;
@@ -214,7 +215,7 @@
         var sn = MDAYT[dk];
         if (sn && isFinite(sn.c) && sn.p === base.p && sn.f === base.f) given = sn.c;
       }
-      var meant = mCycleC(base, cy, dk <= today ? planned : hard);
+      var meant = mCycleC(base, cy, dk <= today || mSkipped(dk, 'wo:off') ? planned : hard);
       owed += meant - given;
     }
     return { p: base.p, f: base.f, c: Math.max(0, own + adj) };
@@ -270,6 +271,9 @@
     var train = mTrainDays();
     if (train.length >= 7) return true;
     var planned = train.indexOf(mWkIx(keyDate(k))) >= 0;
+    /* "Not lifting today", said on the line (src/coach.js). Under a tick and
+       under a workout: either is a later word, and a truer one. */
+    var off = mSkipped(k, 'wo:off');
     /* Not synced, the tick is how Nourish hears; unticked, a workout
        Strengthen has on the day, read from Strengthen when asked; otherwise
        the plan. The workout used to be copied in as a tick when it was saved,
@@ -278,12 +282,13 @@
     if (!mSynced()) {
       if (mTrainedSaid(k)) return mTrainedAt(k) > 0;
       if (mReadProfileRaw().syncTrain !== false && mStrengthOn(k).length) return true;
-      return planned;
+      return planned && !off;
     }
     /* Synced, Strengthen is the whole answer — there is nothing on Nourish
        to press. Blake: "If sync with strength is on I don't want to see the
        toggle in Nourish." A workout logged that day is a yes. */
     if (mStrengthOn(k).length) return true;
+    if (off) return false;
     /* Synced with Strengthen, a planned day that ended with nothing logged
        was a rest day, and the rest of the week makes up for it — nothing to
        press. Blake: "with sync on I would just go there and load my actual

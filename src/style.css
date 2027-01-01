@@ -11154,6 +11154,13 @@ label.tl-t:focus-within { outline: 2px solid var(--ochre); outline-offset: -2px;
 .tl-hole .tl-t { padding-top: 7px; } .tl-hole .tl-hn { padding-top: 4px; }
 .tl-hole .tl-hn b { color: var(--muted); } .tl-hole .tl-sum { margin: 1px 0 0; color: var(--muted); }
 .tl-skip { padding-bottom: 8px; }
+/* the day's workout (src/coach.js): a square where the meals have a ring, and
+   its name in the plain face, so it is never read as one more meal */
+.tl .tl-wo .tl-dot { display: grid; place-items: center; width: 22px; height: 22px; margin: 1px 11px 0 -3px; border-radius: 7px; background: var(--ochre); box-shadow: 0 0 0 3px var(--paper); color: var(--paper); }
+.tl .tl-wo:not(.tl-wod) .tl-dot { background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--ochre), 0 0 0 3px var(--paper); color: var(--ochre-text); }
+.tl-wo .tl-dot svg { width: 14px; height: 14px; }
+.tl-wo .tl-hn b { font: 600 1rem/1.45 var(--sans); } .tl-wo .tl-sum { margin: 1px 0 6px; font-size: .875rem; color: var(--green); }
+.tl-wod .tl-gh { min-height: 44px; } .tl-wod .tl-t { padding-top: 7px; } .tl .tl-wod .tl-dot { margin-top: 5px; } .tl-wod .tl-hn { padding-top: 4px; }
 .tl-us { padding: 0 0 14px calc(var(--g) + 30px); }
 .tl .tl-us > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border-block: 1px solid var(--line-soft); text-align: left; }
 .tl-us > button > span { flex: 1; min-width: 0; } .tl-us > button b { display: block; font-size: 1rem; font-weight: 500; } .tl-us > button small { display: block; margin-top: 2px; font-size: .8125rem; line-height: 1.35; color: var(--muted); }
@@ -11326,6 +11333,12 @@ label.tl-t:focus-within { outline: 2px solid var(--ochre); outline-offset: -2px;
 .pd-b { flex: none; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; text-align: right; font: 600 .9375rem/1.2 var(--sans); color: var(--ochre-text); cursor: pointer; }
 .pd-f { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 5px 0; font-size: 1rem; line-height: 1.35; } .pd-f > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .pd-f small { font-size: .8125rem; color: var(--muted); } .pd-f > .num { flex: none; text-align: right; color: var(--muted); } .pd-f > .num small { display: block; }
+/* the workout between them, and the carbs of the meals beside it */
+.pd-wo { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); } .pd-wo > svg { flex: none; width: 22px; height: 22px; color: var(--ochre-text); }
+.pd-wo .pd-w { flex: 1; } .pd-wo .pd-w b { font: 600 1rem/1.3 var(--sans); } .pd-wo small, .pd-c { color: var(--green); }
+.pd-wt { flex: none; position: relative; display: flex; align-items: center; justify-content: flex-end; min-width: 76px; min-height: 44px; font: 600 .9375rem/1.2 var(--sans); } label.pd-wt { color: var(--ochre-text); cursor: pointer; }
+.pd-wt input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+label.pd-wt:focus-within { outline: 2px solid var(--ochre); outline-offset: -2px; border-radius: 8px; }
 .pd-n { margin: 4px 0 0; font-size: .875rem; line-height: 1.4; color: var(--muted); }
 .pd-sheet .dp-foot > .dp-back { flex: 0 0 auto; min-width: 84px; } .pd-sheet .dp-foot > .dp-done { flex: 1; } .pd-sheet .dp-done:disabled { opacity: .45; cursor: default; }
 

@@ -108,6 +108,15 @@ sizing changes amounts and never adds a food. A meal that has gone by is not pla
 calories it would have been are left open rather than piled onto dinner. *Clear what's planned* takes
 off everything not eaten, locked or pinned. The cards keep Fill, Rebalance and Sweep.
 
+**The timeline's coach** — on a lifting day the workout is on the line, at the time you usually start
+(the middle of your recent starts in Strengthen), or the time you tap in; finished, it says so, at the
+time it was. The meal before it and the meal after it get more of the day's carbs and less of its fat,
+and the other meals the other way round: no meal's calories change, and the day's totals are what they
+were. Open it for *Not lifting today*, which gives the day a rest day's carbs and the rest of the week
+the difference, as a workout planned and missed always has; *Put back* undoes it. A plan starts a lunch
+or a dinner with a vegetable, unless the dish has a good half cup in it (onions do not count), and the
+food list says what a meal still needs: protein, a vegetable, carbs, and fat only when those are there.
+
 **Nourish: finding a food** — a meal's + opens its sheet, with its search and its
 barcode (the box at the top of My Day that did the same was taken off on 2026-10-19:
 the + was already the way in). A search answers from
@@ -715,6 +724,7 @@ src/dayline.js        the day as one timeline instead of a card a meal (Settings
 src/foodedit.js       a food's amounts and its menu, the same under a food on the timeline and in its picker
 src/daypick.js        the timeline's picker: meals as tabs, one list, the meal itself at the foot
 src/planday.js        the timeline's Plan screen: the rest of the day worked out from your recipes, your usual or yesterday, looked at before it goes on, and what is planned sized or cleared
+src/coach.js          the timeline's coach: the workout on the line, carbs toward the meals around it, and vegetables first
 src/plusbtn.js        the timeline's + in the middle of the tabs: tap for the picker, hold and slide to scan or type
 src/myday.js          My Day, drawn: renderMacros, the day picker, the day with its meals and plates
 src/gauges.js         a meal's numbers at a glance: the assumed day, the gauge, the pills

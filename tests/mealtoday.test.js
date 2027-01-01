@@ -88,10 +88,11 @@ module.exports = nourish({
     t.ok('with the plan still as it was', await same(pg));
 
     /* ------------------------------------------------- what it is called */
-    await seed(pg, { today: day(), days: { '2026-12-12': { xpreworkout: [plate('f:banana', 1, 1)] } }, extra: { '2026-12-12': [{ k: 'xpreworkout', n: 'Pre-Workout', t: 's', a: 'l' }] } });
+    // a tortilla: a banana is what the coach says to a snack anyway (src/coach.js), so it is in the list above and says nothing
+    await seed(pg, { today: day(), days: { '2026-12-12': { xpreworkout: [plate('f:tortilla', 1, 1)] } }, extra: { '2026-12-12': [{ k: 'xpreworkout', n: 'Pre-Workout', t: 's', a: 'l' }] } });
     await plus(pg);
     await named(pg, 'pre-workout');
-    t.ok('a meal had on Saturday and again today is one meal, so it knows what you had', (await ls(pg, 'bsc.macroExtra'))[TODAY][0].k === 'xpreworkout' && await pg.evaluate(() => /Banana/i.test(document.querySelector('#mpList .dp-rec').textContent)),
+    t.ok('a meal had on Saturday and again today is one meal, so it knows what you had', (await ls(pg, 'bsc.macroExtra'))[TODAY][0].k === 'xpreworkout' && await pg.evaluate(() => /Tortilla/i.test(document.querySelector('#mpList .dp-rec').textContent)),
       JSON.stringify(await ls(pg, 'bsc.macroExtra')));
     await named(pg, 'LUNCH');
     t.ok('a name the day has already is that meal', /\*Lunch/.test(await tabs(pg)) && (await ls(pg, 'bsc.macroExtra'))[TODAY].length === 1, await tabs(pg));

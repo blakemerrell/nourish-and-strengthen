@@ -58,6 +58,13 @@
   var renderMacros = app.renderMacros;
   var renderModal = app.renderModal;
   var todayKey = app.todayKey;
+  var mDayTargets = app.mDayTargets;
+  var mWoAt = app.mWoAt;
+  var mWoHTML = app.mWoHTML;
+  var mWoOff = app.mWoOff;
+  var mWoRows = app.mWoRows;
+  var mWoSay = app.mWoSay;
+  var mWoTime = app.mWoTime;
   var LIVE = app.LIVE;
 
   function esc(s) {
@@ -138,6 +145,13 @@
     return t;
   }
 
+  // where each meal of the day sits, for what goes between them (src/coach.js)
+  function mTlTimes(k) {
+    var day = mDay(k), list = mDaySlots(k).list, us = mTlUsual(list), out = {};
+    list.forEach(function (s) { out[s.k] = mTlAt(k, s.k, day, us); });
+    return out;
+  }
+
   /* After every change to a day (app.js, mEditDay): food eaten before its
      meal's time brings the meal to now, and a food added to a meal takes the
      meal's time, so whichever plate goes next the time stays. Only with the
@@ -208,6 +222,8 @@
   var I_DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></g></svg>';
   var I_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function live(its) { return (its || []).filter(function (it) { return it && LIVE.BY_ID[it.id]; }); }
+  // whether anything on the day is planned and not eaten yet
+  function toCome(day) { return Object.keys(day).some(function (s) { return Array.isArray(day[s]) && live(day[s]).some(function (it) { return !it.eaten; }); }); }
   function dayUsed(day) { return Object.keys(day || {}).some(function (sk) { return live(day[sk]).length; }); }
 
   /* A main meal that has gone by with nothing on it. Its turn is over once
@@ -295,11 +311,18 @@
     if (ahead) { planH = any ? '' : planH; if (stops.length && !any) { nowH += planH; planH = ''; } }             // a day to come that has food on it is planned: its meals say how to change it
     else if (stops.length) nowH += planH;
 
+    /* The day's workout, or workouts, each a stop of its own (src/coach.js).
+       Put among the meals only now: nothing above is a question about it. */
+    var lifts = mWoRows(k).map(function (w) { return { kind: 'wo', sk: 'wo', t: w.t, w: w }; });
+    order.wo = -1;                                     // at a meal's own time, before it: the meal is the one after
+    var lift = function (g, pad) { return mWoHTML(k, g.w, { clock: clock, hhmm: hhmm, after: g.t > now, pad: pad }); };
+
     if (!stops.length) {                               // a blank day says what it is first, and offers to plan it after
       var blank = ahead ? ['Nothing planned yet', 'Let the app plan it, or add what you already know.']
         : !C.used ? ['Log your first food', 'Tap + and type what you ate.']
           : today ? ['Your day starts here', usual ? '' : 'Log something and it lands on the line.'] : ['Nothing on this day', 'Add what you remember.'];
-      return '<div class="tl tl-none">' + nowH + '<div class="tl-start"><p class="tl-blank-t serif">' + blank[0] + '</p>' + (blank[1] ? '<p class="tl-blank-s">' + blank[1] + '</p>' : '') + '</div>' + planH + '</div>';
+      var some0 = function (late) { return lifts.filter(function (g) { return g.t > now === late; }).map(function (g) { return lift(g, ''); }).join(''); };
+      return '<div class="tl tl-none">' + some0(false) + nowH + '<div class="tl-start"><p class="tl-blank-t serif">' + blank[0] + '</p>' + (blank[1] ? '<p class="tl-blank-s">' + blank[1] + '</p>' : '') + '</div>' + planH + some0(true) + '</div>';
     }
 
     var big = 1, due = 0, next = null, hint = !ahead;
@@ -312,6 +335,8 @@
     });
     try { if (localStorage.getItem('sh.eatHint') === '1') hint = false; } catch (e) { /* no storage: the hint stays */ }
 
+    stops = stops.concat(lifts).sort(function (a, b) { return a.t - b.t || order[a.sk] - order[b.sk]; });
+
     var h = '', drawnNow = !today, prev = null;
     // the space above a stop says how long since the last one, up to a point
     function gapTo(t) { var g = prev === null ? 0 : Math.max(0, Math.min(22, (t - prev) / 60 * 5)); prev = t; return Math.round(g); }
@@ -319,6 +344,7 @@
       if (!drawnNow && g.t > now) { h += nowH; drawnNow = true; prev = now; }
       var gap = gapTo(g.t), pad = function () { var p = ' style="padding-top:' + gap + 'px"'; gap = 0; return p; };
       var after = g.t > now, nm = esc(g.n), sk = esc(g.sk);
+      if (g.kind === 'wo') { h += lift(g, pad()); return; }
       if (g.kind === 'skip') {
         h += '<section class="tl-g tl-hole tl-skip' + (after ? ' tl-after' : '') + '"' + pad() + '><div class="tl-gh"><span class="tl-t num">' + clock(g.t) + '</span><i class="tl-dot"></i>' +
           '<span class="tl-hn"><b class="serif">' + nm + '</b><span class="tl-sum">Skipped</span></span>' +
@@ -460,9 +486,28 @@
 
   function mTlClick(e) {
     if (!mTlOn()) return false;
-    var b = e.target.closest('[data-tlunf], [data-tleat], [data-tlate], [data-tldo], [data-tlus], [data-tlwk], [data-tlwkopen]');
+    var b = e.target.closest('[data-tlunf], [data-tleat], [data-tlate], [data-tldo], [data-tlus], [data-tlwk], [data-tlwkopen], [data-tlwo]');
     if (!b) return false;
     var d = b.dataset, k = mViewKey(), day = mDay(k), u, sk;
+    if (d.tlwo !== undefined) {
+      if (d.tlwo === 'open') {
+        S.tlOpen = S.tlOpen === k + '|wo' ? '' : k + '|wo';
+        S.mAmt = ''; S.mType = null;
+        keepingFocus(renderMacros);
+        return true;
+      }
+      /* A lifting day has more carbs than a rest day (src/training.js), so
+         taking the workout off is not only a matter of where they go. What it
+         did is said, and the rest of the week is given them, as it is for any
+         session that was planned and not done. */
+      var c0 = mDayTargets(k).c, c1;
+      u = mWoOff(k, d.tlwo === 'off');
+      S.tlOpen = '';
+      c1 = mDayTargets(k).c;
+      renderMacros();
+      if (d.tlwo === 'off') toastUndo('<b>No workout ' + (k === todayKey() ? 'today' : 'that day') + '.</b> ' + (c1 < c0 ? 'Carbs go from ' + fmt(c0) + ' to ' + fmt(c1) + ' g, as on a rest day.' : 'Carbs are back to an even split.') + (toCome(day) ? ' Plan again to fit your meals to it.' : ''), u);
+      return true;
+    }
     if (d.tlunf !== undefined) {
       var id = k + '|' + d.tlunf, was = b.getAttribute('aria-expanded') === 'true';
       S.mType = null;
@@ -585,6 +630,19 @@
     var m = moving;
     moving = null;
     if (!m) return;
+    if (m.sk === 'wo') {
+      // not before something changed: a wheel opened and shut again is no news
+      if (m.t !== mWoAt(m.k)) {
+        var uw = mWoTime(m.k, m.t), say = mWoSay(m.k);
+        /* What is planned already keeps its amounts: a time moved is not a
+           reason to change a dinner you chose. So it says when it will. */
+        if (/^More/.test(say) && toCome(mDay(m.k))) say += ' when you plan again';
+        renderMacros();
+        if (S.pd) renderModal();
+        else toastUndo('<b>Workout at ' + said(m.t) + '.</b>' + (say ? ' ' + esc(say) + '.' : ''), uw);
+      } else renderMacros();
+      return;
+    }
     var its = mDay(m.k)[m.sk] || [], us = mTlUsual(mDaySlots(m.k).list);
     if (!its.length || m.t === mTlAt(m.k, m.sk, mDay(m.k), us)) { renderMacros(); return; }
     if (m.k === todayKey() && m.t > mNowMins() && someEaten(its)) {
@@ -662,5 +720,5 @@
   });
 
   return { mTlOn: mTlOn, mTlSet: mTlSet, mTlSettle: mTlSettle, mTlHTML: mTlHTML, mTlClick: mTlClick, mTlBusy: mTlBusy, mTlSlim: mTlSlim,
-    mTlGone: mTlGone, mTlMissed: mTlMissed, mTlEat: mTlEat, mTlSnap: snap, mTlBack: mTlBack, mTlSaid: toastUndo, mTlUsualMeal: mUsualMeal, mTlWhen: whenOf };
+    mTlGone: mTlGone, mTlMissed: mTlMissed, mTlEat: mTlEat, mTlSnap: snap, mTlBack: mTlBack, mTlSaid: toastUndo, mTlUsualMeal: mUsualMeal, mTlWhen: whenOf, mTlTimes: mTlTimes, mTlClock: said, mTlHhmm: hhmm };
 };

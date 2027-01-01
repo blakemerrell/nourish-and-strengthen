@@ -123,6 +123,7 @@ var CORE = [
   './src/foodedit.js?v=0',
   './src/daypick.js?v=0',
   './src/planday.js?v=0',
+  './src/coach.js?v=0',
   './src/plusbtn.js?v=0',
   './src/myday.js?v=0',
   './src/gauges.js?v=0',

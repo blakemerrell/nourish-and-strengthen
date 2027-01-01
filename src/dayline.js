@@ -222,6 +222,8 @@
   var I_DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></g></svg>';
   var I_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function live(its) { return (its || []).filter(function (it) { return it && LIVE.BY_ID[it.id]; }); }
+  // whether anything on the day is planned and not eaten yet
+  function toCome(day) { return Object.keys(day).some(function (s) { return Array.isArray(day[s]) && live(day[s]).some(function (it) { return !it.eaten; }); }); }
   function dayUsed(day) { return Object.keys(day || {}).some(function (sk) { return live(day[sk]).length; }); }
 
   /* A main meal that has gone by with nothing on it. Its turn is over once
@@ -503,7 +505,7 @@
       S.tlOpen = '';
       c1 = mDayTargets(k).c;
       renderMacros();
-      if (d.tlwo === 'off') toastUndo('<b>No workout ' + (k === todayKey() ? 'today' : 'that day') + '.</b> ' + (c1 < c0 ? 'Carbs go from ' + fmt(c0) + ' to ' + fmt(c1) + ' g, as on a rest day.' : 'Carbs are back to an even split.'), u);
+      if (d.tlwo === 'off') toastUndo('<b>No workout ' + (k === todayKey() ? 'today' : 'that day') + '.</b> ' + (c1 < c0 ? 'Carbs go from ' + fmt(c0) + ' to ' + fmt(c1) + ' g, as on a rest day.' : 'Carbs are back to an even split.') + (toCome(day) ? ' Plan again to fit your meals to it.' : ''), u);
       return true;
     }
     if (d.tlunf !== undefined) {
@@ -631,10 +633,10 @@
     if (m.sk === 'wo') {
       // not before something changed: a wheel opened and shut again is no news
       if (m.t !== mWoAt(m.k)) {
-        var uw = mWoTime(m.k, m.t), say = mWoSay(m.k), dw = mDay(m.k);
+        var uw = mWoTime(m.k, m.t), say = mWoSay(m.k);
         /* What is planned already keeps its amounts: a time moved is not a
            reason to change a dinner you chose. So it says when it will. */
-        if (/^More/.test(say) && Object.keys(dw).some(function (s) { return Array.isArray(dw[s]) && live(dw[s]).some(function (it) { return !it.eaten; }); })) say += ' when you plan again';
+        if (/^More/.test(say) && toCome(mDay(m.k))) say += ' when you plan again';
         renderMacros();
         if (S.pd) renderModal();
         else toastUndo('<b>Workout at ' + said(m.t) + '.</b>' + (say ? ' ' + esc(say) + '.' : ''), uw);

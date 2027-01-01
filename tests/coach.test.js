@@ -127,12 +127,16 @@ module.exports = {
     await tap(p, '[data-tlwo="open"]');
     t.ok('opened, the workout has one thing to press', (await q(p, () => [...document.querySelectorAll('.tl-wo .tl-foot button')].map((b) => b.textContent).join('|'))) === 'Not lifting today');
     await tap(p, '[data-tlwo="off"]');
-    const rest = (await aims(p)).T.c;
+    const rest = (await aims(p)).T.c, said0 = await toast(p);
     t.ok('off, it is a rest day: fewer carbs, and the message has both figures', rest < lifts && (await toast(p)).includes('from ' + lifts + ' to ' + rest + ' g'), lifts + ' ' + rest + ' ' + await toast(p));
     t.ok('it stays on the line with a way back', /Workout Not today Put back/.test(await wo(p)), await wo(p));
     await p.reload(); await p.click('.tab[data-view="macros"]'); await wait(p, 250);
     await tap(p, '[data-tlwo="on"]');
     t.ok('Put back is a lifting day again', (await aims(p)).T.c === lifts && /^5:20 pm Upper/.test(await wo(p)), await wo(p));
+    t.ok('with nothing planned it does not ask for a plan', !/Plan again/.test(said0), said0);
+    await seed(p, { lift: [0, 1, 3, 4], starts: FIVE, day: Object.assign({ d: [it('f:chicken_breast', 1, 0)] }, ATE), h: 11 });
+    await tap(p, '[data-tlwo="open"]'); await tap(p, '[data-tlwo="off"]');
+    t.ok('with a dinner planned it says the meals want planning again, and leaves them alone', /Plan again to fit your meals to it\./.test(await toast(p)) && (await day(p)).d[0].x === 1, await toast(p));
     await seed(p, { lift: [0, 1, 3, 4], starts: FIVE, done: [0, 9, 0], day: ATE, h: 11, skip: ['wo:off'] });
     t.ok('a workout you did outranks having said you would not', /Done/.test(await wo(p)), await wo(p));
 

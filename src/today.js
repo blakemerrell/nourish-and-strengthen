@@ -328,7 +328,7 @@
     }
     if (t) {
       return card('tonight', 'Tonight', title(esc(t.name)) +
-        facts([t.time, t.x > 1 ? 'cooked ×' + t.x : '']) + plateLine(t.plate) +
+        facts([t.time, t.x > 1 ? 'cooked ×' + t.x : '']) + (t.me ? '<p class="td-next">You: ' + esc(t.me) + ' instead</p>' : '') + plateLine(t.plate) +
         acts(btn(main, 'open', 'Cook it', ' data-id="' + esc(t.id) + '"') +
           '<button class="iconbtn td-swap" data-td="swap" data-id="' + esc(t.id) + '" data-day="' + esc(t.day) + '" aria-label="Swap ' + esc(t.name) + ' for another dinner">' +
           icon('swap', 'td-sic') + '</button>' +
@@ -429,7 +429,9 @@
     var eaten = meals.filter(function (m) { return m.eaten; }), open = meals.filter(function (m) { return !m.eaten && !m.empty; });
     return card('eating', 'Eating', hero + (eaten.length ? eatenLine(eaten) : '') +
       (open.length ? '<div class="td-meals">' + open.map(function (m, i) { return mealRow(m, i === 0, e.key); }).join('') + '</div>' : '') +
-      wStrip + acts(btn(main && !hasStart, 'addfood', '+ Log food') + quiet('eatout', 'Eating out')), '', 'macros');
+      wStrip + acts(btn(main && !hasStart, 'addfood', '+ Log food') +
+        // only what the week has for you so far: the rest of the day is still to be planned
+        (meals.every(function (m) { return m.empty || m.wk; }) ? quiet('fill', 'Plan the rest') : '') + quiet('eatout', 'Eating out')), '', 'macros');
   }
 
   // ---------------------------------------------------------------- workout

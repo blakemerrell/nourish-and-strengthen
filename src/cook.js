@@ -22,8 +22,8 @@
   var leaf = app.leaf;
   var timeMins = app.timeMins;
   var pwIsDinner = app.pwIsDinner;
-  var pwAnswers = app.pwAnswers;
-  var pwX = app.pwX;
+  var LOVED = app.LOVED;
+  var WEEKMEALS = app.WEEKMEALS;
   var canBuy = app.canBuy;
   var planEntries = app.planEntries;
   var buildList = app.buildList;
@@ -78,6 +78,8 @@
         out[String(e.id)] = true;
       });
     });
+    // and your own breakfasts, lunches and snacks, which are on it too
+    window.Store.ownAll(wk).forEach(function (e) { if (e.me) out[String(e.id)] = true; });
     return out;
   }
 
@@ -388,15 +390,16 @@
       (left.length ? '<button type="button" class="wm-left" data-cookgo="list">Left out, you have them: ' + esc(left.slice(0, 4).join(', ') + (left.length > 4 ? ' and ' + (left.length - 4) + ' more' : '')) + '. <b>Check</b></button>' : '') + '</div>';
   }
 
-  function nextOpenDayKey() {
-    var BY_ID = LIVE.BY_ID;
+  /* The days as the recipe's own meal sees them: a Tuesday with a dinner on
+     it still has no breakfast (src/weekmeals.js). */
+  function onDay(r, key) { return WEEKMEALS.rowsOn(window.Store.activeWeek().id, key, WEEKMEALS.mealFor(r)); }
+  function nextOpenDayKey(r) {
     var todayIdx = new Date().getDay();
     var ordered = CAL_DAYS.slice(todayIdx).concat(CAL_DAYS.slice(0, todayIdx));
     var future = ordered.filter(function (d) { return !calPastDay(d[0]); });
     var pool = future.length ? future : ordered;
     for (var i = 0; i < pool.length; i++) {
-      var list = window.Store.day(pool[i][0]).filter(function (e) { return !!BY_ID[e.id]; });
-      if (!list.length) return pool[i][0];
+      if (!onDay(r, pool[i][0]).length) return pool[i][0];
     }
     return pool[0][0];
   }
@@ -413,20 +416,19 @@
       }
       return;
     }
-    var BY_ID = LIVE.BY_ID;
-    var nx = nextOpenDayKey();
+    var nx = nextOpenDayKey(r), k0 = WEEKMEALS.mealFor(r);
     var meta = [r.time || '', r.servings ? r.servings.split(' (')[0] : ''].filter(Boolean).join(' \u00b7 ');
     var dayButtons = CAL_DAYS.map(function (d) {
       var k = d[0];
-      var list = window.Store.day(k).filter(function (e) { return !!BY_ID[e.id]; });
-      var on = list.some(function (e) { return e.id === r.id; });
-      var sub = on ? 'Planned \u2713' : list.length ? BY_ID[list[0].id].name : 'Open';
+      var list = onDay(r, k);
+      var on = WEEKMEALS.isOn(r, k);
+      var sub = on ? 'Planned \u2713' : list.length ? LIVE.BY_ID[list[0].id].name : 'Open';
       return '<button type="button" class="cook-daybtn' + (on ? ' on' : '') + '" data-cookday="' + k +
         '" aria-pressed="' + on + '"><b>' + d[2] + '</b><small>' + esc(sub) + '</small></button>';
     }).join('');
     root.innerHTML = '<div class="scrim no-print" data-cookscrim="1">' +
       '<div class="sheet dsh-sheet" role="dialog" aria-modal="true" aria-labelledby="cookAddTitle">' +
-        '<div class="sheet-top"><div class="sheet-eyebrow">This week</div>' +
+        '<div class="sheet-top"><div class="sheet-eyebrow">This week' + (k0 === 'd' ? '' : ' \u00b7 your ' + LOVED.meal(k0).many) + '</div>' +
           '<button type="button" class="sheet-x" data-cookclose="1" aria-label="Close">&times;</button></div>' +
         '<div class="dsh-body">' +
           '<h2 class="dsh-h" id="cookAddTitle">' + esc(r.name) + '</h2>' +
@@ -552,8 +554,7 @@
           var nr = LIVE.BY_ID[quickId];
           if (nr) {
             var dk = cn.dataset.cooknext;
-            var has = window.Store.day(dk).some(function (x) { return x.id === nr.id; });
-            if (!has) window.Store.addToDay(nr.id, dk, pwX(nr, pwAnswers().ppl));
+            if (!WEEKMEALS.isOn(nr, dk)) WEEKMEALS.putOn(nr, dk);
           }
           closeQuickAdd();
           return;
@@ -563,9 +564,8 @@
           var dr = LIVE.BY_ID[quickId];
           var dkey = cd.dataset.cookday;
           if (dr) {
-            var already = window.Store.day(dkey).some(function (x) { return x.id === dr.id; });
-            if (already) window.Store.removeFromDay(dr.id, dkey);
-            else window.Store.addToDay(dr.id, dkey, pwX(dr, pwAnswers().ppl));
+            if (WEEKMEALS.isOn(dr, dkey)) WEEKMEALS.takeOff(dr, dkey);
+            else WEEKMEALS.putOn(dr, dkey);
           }
           return;
         }

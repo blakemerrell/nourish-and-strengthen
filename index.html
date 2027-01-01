@@ -173,26 +173,30 @@
          on screen by default and a month at a glance. ‹ › (or a swipe) moves;
          the week on screen is this phone's, not the household's. -->
     <header class="step-head">
-      <div class="step-k">Plan &middot; the week</div>
       <div class="cal-bar">
         <button class="cal-arrow no-print" id="calPrev" aria-label="Earlier">&lsaquo;</button>
         <h1 class="step-h" id="weekTitle">This week</h1>
         <button class="cal-arrow no-print" id="calNext" aria-label="Later">&rsaquo;</button>
       </div>
+      <div class="wk-sub">
       <p class="step-sub cal-sub"><span id="calSub"></span><span id="planSum"></span></p>
       <div class="step-tools cal-top no-print">
         <span class="seg" id="calMode" role="group" aria-label="Show"><button data-cal="w" aria-pressed="true">Week</button><button data-cal="m" aria-pressed="false">Month</button></span>
-        <button class="ghost" id="calToday">Today</button>
-        <span class="cal-sp"></span>
-        <button class="btn-primary" id="planMyWeek">Plan my week</button>
+        <button id="calToday">Today</button>
+      </div>
       </div>
     </header>
-    <div id="planSetup"></div>
+    <div id="planTabs" class="no-print"></div>
     <div class="plan-grid" id="planGrid"></div>
+    <!-- The short list the meal on show is planned from, held at the foot of
+         the screen so a dish and the day it goes on are both in reach. -->
+    <div id="planTray" class="wk-ty no-print"></div>
+    <button class="lv-go wk-pmw no-print" id="planMyWeek"><span>Plan by budget, time or protein</span><small><span aria-hidden="true">&rsaquo;</span></small></button>
+    <div id="planSetup"></div>
     <div class="cal-acts no-print" id="calActs"></div>
     <div id="calAgain"></div>
     <details class="plan-about no-print"><summary aria-label="About the week">&#9432; How the week works</summary>
-    <div class="plan-note">A week runs Sunday to Saturday. Plan my week fills the empty nights by your answers; + Add puts one dinner on a day, or open any recipe under Recipes and add it from there. Tap a dinner to open it, swap it, cook it double or take it off. Move between weeks with the arrows or a swipe; the week you are looking at is yours, and the plan itself is shared with your household. Days gone by keep what was planned and how you rated it. The list at the foot is for the week on screen.</div></details>
+    <div class="plan-note">A week runs Sunday to Saturday. Tap a dish at the foot and it goes on the day that is waiting; tap another day to choose where the next one goes. Plan fills the empty days from the same short list, and Plan by budget, time or protein asks a few questions first. Tap a dish on a day to swap it, move it, cook it double or take it off. Dinner is shared with your household. Breakfast, lunch and snacks are yours, and so is anything marked just me; the one shopping list buys for everybody. Move between weeks with the arrows or a swipe. Days gone by keep what was planned and how you rated it.</div></details>
     <div id="planNext" class="no-print"></div>
   </div>
 </section>
@@ -494,6 +498,7 @@
 <script src="src/shelf.js?v=0"></script>
 <script src="src/pantry.js?v=0"></script>
 <script src="src/loved.js?v=0"></script>
+<script src="src/weekmeals.js?v=0"></script>
 <script src="src/walmart.js?v=0"></script>
 <script src="src/list.js?v=0"></script>
 <script src="src/book.js?v=0"></script>

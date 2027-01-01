@@ -333,12 +333,69 @@ window.Store = (function () {
         if (!e || typeof e !== 'object' || !idOk(e.i)) return;
         var x = num(e.x, 1), z = { i: e.i, x: x > 0 && x <= 100 ? x : 1 };
         if (e.lo === 1) z.lo = 1;
+        if (e.m === 'd') z.m = 'd';
         list.push(z);
       });
       if (list.length) out[d] = lastOf(list, function (e) { return typeof e === 'object' ? e.i : e; });
     });
     return out;
   }
+  /* What each person is having that the household is not: their own
+     breakfast, lunch and snacks, and a dinner instead of the shared one (d).
+     weeks.<id>.own.<who>.<day><meal>, a list of recipes and how many servings
+     where it is not one. Under whose it is first, so a phone only ever writes
+     its own corner, whole, and two people planning at once cannot take
+     anything from each other. In the household's week, and not in the
+     person's own record, because one list buys for everybody. */
+  var OWN_SLOT = /^(sun|mon|tue|wed|thu|fri|sat)([blsd])$/, OWN_MOST = 12;
+  var OWN_AGAIN = ['b', 'l', 's'];
+  function cleanOwn(v) {
+    var o = obj(v), out = {};
+    Object.keys(o).slice(0, 50).forEach(function (who) {
+      if (!DINER_ID.test(who)) return;
+      var mine = obj(o[who]), got = {};
+      Object.keys(mine).forEach(function (k) {
+        if (!OWN_SLOT.test(k) || !Array.isArray(mine[k])) return;
+        var list = [];
+        mine[k].slice(0, OWN_MOST).forEach(function (e) {
+          if (idOk(e)) { list.push(e); return; }
+          if (!e || typeof e !== 'object' || !idOk(e.i)) return;
+          var x = num(e.x, 1);
+          list.push(x > 0 && x <= 100 && x !== 1 ? { i: e.i, x: x } : e.i);
+        });
+        if (list.length) got[k] = lastOf(list, function (e) { return typeof e === 'object' ? e.i : e; });
+      });
+      if (Object.keys(got).length) out[who] = got;
+    });
+    return out;
+  }
+  /* Whose: the account, where there is one, and otherwise this phone, by a
+     name drawn once and kept on it. Somebody who signs in later still finds
+     what they planned before: both are read, and the account is written. */
+  var phoneName = '';
+  function phoneWho() {
+    if (phoneName) return phoneName;
+    try { phoneName = localStorage.getItem('sh.who') || ''; } catch (e) { phoneName = ''; }
+    if (!DINER_ID.test(phoneName)) {
+      phoneName = 'p' + newToken();
+      try { localStorage.setItem('sh.who', phoneName); } catch (e) { /* until the page closes */ }
+    }
+    return phoneName;
+  }
+  function myWhos() {
+    var me = api.user();
+    return (me && DINER_ID.test(me.uid) ? [me.uid] : []).concat(phoneWho());
+  }
+  // every corner of every week that is this person's, as field paths
+  function myOwnPaths(d) {
+    var out = [], weeks = obj(d || state.weeks), whos = myWhos();
+    Object.keys(weeks).forEach(function (wk) {
+      var own = obj(obj(weeks[wk]).own);
+      whos.forEach(function (w) { if (hasOwn(own, w)) out.push('weeks.' + wk + '.own.' + w); });
+    });
+    return out;
+  }
+
   /* The same dinner twice on a day — two phones adding it at two sizes,
      which arrayUnion takes for two things — is one dinner: the later
      statement about it stands. */
@@ -535,6 +592,7 @@ window.Store = (function () {
       weeks[cur] = { name: '', ord: 0, plan: obj(weeks[pick].plan), checked: obj(weeks[pick].checked) };
       var exMig = cleanExtras(weeks[pick].extras);
       if (Object.keys(exMig).length) weeks[cur].extras = exMig;
+      if (state.weeks[cur] && state.weeks[cur].own) weeks[cur].own = state.weeks[cur].own;
       delete weeks[pick];
       /* Day by day and tick by tick, never the week whole: a write that set
          the whole week would take away whatever another phone had put on it
@@ -597,6 +655,8 @@ window.Store = (function () {
       if (Object.keys(ck).length) weeks[k].cooked = ck;
       var ex = cleanExtras(w.extras);
       if (Object.keys(ex).length) weeks[k].extras = ex;
+      var ow = cleanOwn(w.own);
+      if (Object.keys(ow).length) weeks[k].own = ow;
       if (w.tpl === 1) weeks[k].tpl = 1;
     });
     if (!Object.keys(weeks).length) {
@@ -793,6 +853,14 @@ window.Store = (function () {
       if (tpl) nw.tpl = 1;
       addW[mirror ? newId() : id] = nw;
       if (st && w.tpl !== 1 && parked) parked.push({ name: name, dates: span(st) });
+    });
+    /* And what this person is having, into the same dates there: under their
+       own name, so it is a contribution whatever the household planned. */
+    Object.keys(state.weeks).forEach(function (id) {
+      if (!isDated(id)) return;
+      var own = obj(state.weeks[id].own), theirs = obj(obj(theirWeeks[id]).own), add = {};
+      myWhos().forEach(function (w) { if (hasOwn(own, w) && !hasOwn(theirs, w)) add[w] = own[w]; });
+      if (Object.keys(add).length) addW[id] = Object.assign({}, addW[id], { own: add });
     });
     if (Object.keys(addW).length) { out.weeks = addW; any = true; }
 
@@ -1187,8 +1255,21 @@ window.Store = (function () {
      means something. A leftovers night is the same dinner again, eaten not
      cooked: lo, so the shopping list leaves it out. */
   function stored(e) {
-    if (e.lo) return { i: e.id, x: e.x || 1, lo: 1 };
-    return e.x === 1 ? e.id : { i: e.id, x: e.x };
+    if (!e.lo && !e.m) return e.x === 1 ? e.id : { i: e.id, x: e.x };
+    var z = { i: e.id, x: e.x || 1 };
+    if (e.lo) z.lo = 1;
+    if (e.m) z.m = e.m;
+    return z;
+  }
+  /* And back: {id, x, lo}, with m: 'd' on a recipe from another shelf that
+     was put on dinner. Pancakes for dinner are a dinner that night, and were
+     taken for a breakfast nobody had asked about, over a night that still
+     said it had nothing on it. */
+  function entryOf(e) {
+    if (!e || typeof e !== 'object') return { id: e, x: 1, lo: false };
+    var z = { id: e.i, x: e.x || 1, lo: e.lo === 1 };
+    if (e.m === 'd') z.m = 'd';
+    return z;
   }
 
   /* Store a day back.
@@ -1274,10 +1355,16 @@ window.Store = (function () {
      for good — the household went on offering "Hits Alice's plan" for
      somebody who had gone. Best effort, as deleteAccount's is. */
   function goodbye() {
-    var me = api.user();
-    if (!me || !doc || !FV || !(members.indexOf(me.uid) >= 0 || hasOwn(state.diners, me.uid))) return;
-    var bye = { members: FV.arrayRemove(me.uid) };
-    if (hasOwn(state.diners, me.uid)) bye['diners.' + me.uid] = FV.delete();
+    var me = api.user(), bye = {};
+    if (!doc || !FV) return;
+    if (me && (members.indexOf(me.uid) >= 0 || hasOwn(state.diners, me.uid))) {
+      bye.members = FV.arrayRemove(me.uid);
+      if (hasOwn(state.diners, me.uid)) bye['diners.' + me.uid] = FV.delete();
+    }
+    /* And what they were having, or the list would go on buying breakfast
+       for them. This phone keeps its copy. */
+    myOwnPaths().forEach(function (p) { bye[p] = FV.delete(); });
+    if (!Object.keys(bye).length) return;
     try { doc.update(bye).catch(function () {}); } catch (e) { /* gone either way */ }
   }
 
@@ -1580,6 +1667,7 @@ window.Store = (function () {
            diners existed is not asked to take a field it has never heard of. */
         var bye = FV ? { members: FV.arrayRemove(u.uid) } : null;
         if (bye && hasOwn(state.diners, u.uid)) bye['diners.' + u.uid] = FV.delete();
+        if (bye) myOwnPaths().forEach(function (p) { bye[p] = FV.delete(); });
         var off = house && doc && FV
           ? doc.update(bye).catch(function () { return null; })
           : Promise.resolve();
@@ -1741,27 +1829,29 @@ window.Store = (function () {
        is showing from the week that day belongs to. */
     dayOf: function (weekId, day) {
       var w = state.weeks[weekId], list = (w && w.plan && w.plan[day]) || [];
-      return list.map(function (e) {
-        return typeof e === 'object' && e ? { id: e.i, x: e.x || 1, lo: e.lo === 1 } : { id: e, x: 1, lo: false };
-      }).filter(function (e) { return e.id !== undefined && e.id !== null && e.id !== ''; });
+      return list.map(entryOf).filter(function (e) { return e.id !== undefined && e.id !== null && e.id !== ''; });
     },
 
     /* The weeks you can cook again: saved templates, and dated weeks that
        had anything in them, newest first. */
     sources: function () {
-      var count = function (w) {
-        var n = 0, p = obj(w.plan);
+      var self = this, count = function (k) {
+        var n = 0, p = obj(state.weeks[k].plan);
         Object.keys(p).forEach(function (d) { n += (p[d] || []).length; });
+        DAY_KEYS.forEach(function (d) { OWN_AGAIN.forEach(function (m) { n += self.own(k, d, m).length; }); });
         return n;
       };
-      return Object.keys(state.weeks).filter(function (k) { return k !== state.active && count(state.weeks[k]); })
-        .map(function (k) { var w = state.weeks[k]; return { id: k, name: w.name, tpl: !!w.tpl, start: weekStart(k), n: count(w) }; })
+      return Object.keys(state.weeks).filter(function (k) { return k !== state.active && count(k); })
+        .map(function (k) { var w = state.weeks[k]; return { id: k, name: w.name, tpl: !!w.tpl, start: weekStart(k), n: count(k) }; })
         .sort(function (a, b) { return (a.tpl - b.tpl) || ((b.start || 0) - (a.start || 0)); });
     },
 
     /* Put another week's meals on this one, day for day, filling only the
        days that are empty here and, when `days` is given, only those (the
-       days still to come). A leftovers night comes only with its dinner. */
+       days still to come). A leftovers night comes only with its dinner.
+       Your own breakfasts, lunches and snacks come with it, each onto a day
+       that has none of yours yet; a dinner you had instead of the shared one
+       was that night's exception, and stays there. */
     cookAgain: function (fromId, days) {
       var from = state.weeks[fromId];
       if (!from) return;
@@ -1770,8 +1860,15 @@ window.Store = (function () {
         if (days && days.indexOf(d) < 0) return;
         if (!self.day(d).length) fill[d] = self.dayOf(fromId, d);
       });
-      var order = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+      var order = DAY_KEYS, here = state.active;
       batch(function () {
+        order.forEach(function (d) {
+          if (days && days.indexOf(d) < 0) return;
+          OWN_AGAIN.forEach(function (m) {
+            var was = self.own(fromId, d, m);
+            if (was.length && !self.own(here, d, m).length) self.setOwn(here, d, m, was);
+          });
+        });
         Object.keys(fill).forEach(function (d) {
           var before = order[(order.indexOf(d) + 6) % 7];
           var prevDinners = (fill[before] || []).concat(self.day(before) || []);
@@ -1787,6 +1884,10 @@ window.Store = (function () {
     saveTemplate: function (name) {
       var id = newId(), n = String(name || '').trim() || 'Saved week';
       var w = { name: n, ord: nextOrd(), plan: JSON.parse(JSON.stringify(state.plan)), checked: {}, tpl: 1 };
+      // with your own meals of it, and nobody else's: see cookAgain
+      var own = obj(obj(state.weeks[state.active]).own), mine = {};
+      myWhos().forEach(function (o) { if (hasOwn(own, o)) mine[o] = JSON.parse(JSON.stringify(own[o])); });
+      if (Object.keys(mine).length) w.own = mine;
       push(function () {
         var u = {}; u['weeks.' + id] = w; return doc.update(u);
       }, function () {
@@ -1827,9 +1928,7 @@ window.Store = (function () {
        count is stored as {i, x} instead, so a plain id still means "as written"
        and a week saved by an older version still reads. */
     day: function (day) {
-      return lastOf((state.plan[day] || []).map(function (e) {
-        return typeof e === 'object' && e ? { id: e.i, x: e.x || 1, lo: e.lo === 1 } : { id: e, x: 1, lo: false };
-      }).filter(function (e) { return e.id !== undefined && e.id !== null && e.id !== ''; }), function (e) { return e.id; });
+      return lastOf((state.plan[day] || []).map(entryOf).filter(function (e) { return e.id !== undefined && e.id !== null && e.id !== ''; }), function (e) { return e.id; });
     },
 
     scaleOf: function (id, day) {
@@ -1837,24 +1936,80 @@ window.Store = (function () {
       return hit ? hit.x : 1;
     },
 
-    addToDay: function (id, day, x, lo) { this.addToWeekDay(state.active, day, id, x, lo); },
+    addToDay: function (id, day, x, lo, m) { this.addToWeekDay(state.active, day, id, x, lo, m); },
     /* The same, on a day of any week. Saturday is the end of a week but not
        of the cooking: cooked double, its leftovers night is next week's
        Sunday, which is not the week on screen. The same arrayUnion to
        weeks.<id>.plan.<day> as any other day, and the week is made by it if
        nothing was planned in it yet, as it is when you plan next week. */
-    addToWeekDay: function (weekId, day, id, x, lo) {
+    addToWeekDay: function (weekId, day, id, x, lo, m) {
       var had = lastOf(this.dayOf(weekId, day), function (e) { return e.id; });
       var list = had.filter(function (e) { return e.id !== id; });
       var entry = { id: id, x: x || 1, lo: !!lo };
       var was = had.filter(function (e) { return e.id === id; })[0] || null;
-      if (was && was.x === entry.x && was.lo === entry.lo) return;   // already so
+      // said to be dinner, or said so before and only its count is changing now
+      if (m === 'd' || (m === undefined && was && was.m)) entry.m = 'd';
+      if (was && was.x === entry.x && was.lo === entry.lo && was.m === entry.m) return;   // already so
       list.push(entry);
       // new to the day: only it goes up; already there: off and back on (see writeDay)
       writeDay(day, list, entry, was ? [stored(was)] : null, weekId);
     },
 
     batch: batch,
+
+    /* What you are having yourself, on one day of one week: meal is b, l or
+       s, or d for a dinner instead of the shared one. [{id, x}], x the
+       servings. */
+    own: function (weekId, day, meal) {
+      var own = obj(obj(state.weeks[weekId]).own), out = [];
+      myWhos().forEach(function (w) {
+        (obj(own[w])[day + meal] || []).forEach(function (e) {
+          var z = entryOf(e);
+          if (!out.some(function (o) { return o.id === z.id; })) out.push({ id: z.id, x: z.x });
+        });
+      });
+      return out;
+    },
+    setOwn: function (weekId, day, meal, list) {
+      var k = day + meal, whos = myWhos(), u = {};
+      if (!OWN_SLOT.test(k) || !WEEK_ID.test(weekId)) return;
+      var keep = (list || []).slice(0, OWN_MOST).map(function (e) { return e.x && e.x !== 1 ? { i: e.id, x: e.x } : e.id; });
+      var own = obj(obj(state.weeks[weekId]).own);
+      whos.forEach(function (w, i) {
+        var had = obj(own[w])[k], next = i === 0 && keep.length ? keep : null;
+        if (!had && !next) return;
+        if (had && next && JSON.stringify(had) === JSON.stringify(next)) return;
+        u[w] = next;
+      });
+      if (!Object.keys(u).length) return;
+      var paths = {};
+      Object.keys(u).forEach(function (w) { paths['weeks.' + weekId + '.own.' + w + '.' + k] = u[w] === null ? DEL : u[w]; });
+      push(plain(paths), function () {
+        editWeek(weekId, function (w) {
+          var o = Object.assign({}, w.own);
+          Object.keys(u).forEach(function (who) {
+            var mine = Object.assign({}, o[who]);
+            if (u[who] === null) delete mine[k]; else mine[k] = u[who];
+            if (Object.keys(mine).length) o[who] = mine; else delete o[who];
+          });
+          if (Object.keys(o).length) w.own = o; else delete w.own;
+        });
+      });
+    },
+    /* Everybody's, for the shopping: [{id, x, day, m, me}]. Somebody else's
+       only while you are in a household with them: what is left of them on a
+       phone that has gone its own way is not its shopping. */
+    ownAll: function (weekId) {
+      var own = obj(obj(state.weeks[weekId]).own), whos = myWhos(), out = [];
+      Object.keys(own).forEach(function (w) {
+        var me = whos.indexOf(w) >= 0;
+        if (!me && !house) return;
+        Object.keys(obj(own[w])).forEach(function (k) {
+          own[w][k].forEach(function (e) { var z = entryOf(e); out.push({ id: z.id, x: z.x, day: k.slice(0, 3), m: k.slice(3), me: me }); });
+        });
+      });
+      return out;
+    },
 
     /* The shared maps, one setter each way. */
     kitchen: function (key) { return state.kitchen[key]; },
@@ -1947,10 +2102,23 @@ window.Store = (function () {
       // the shopping list goes with the week — leaving the check-offs behind
       // meant next week's list arrived with things already ticked off
       var plan = wpath('plan'), checked = wpath('checked'), cooked = wpath('cooked');
+      /* And your own breakfasts with it, but nobody else's: theirs is not
+         on your screen, and clearing what you cannot see is not clearing. */
+      var at = {};
+      at[state.active] = state.weeks[state.active];
+      var mine = myOwnPaths(at), whos = myWhos();
       push(function () {
-        var u = {}; u[plan] = {}; u[checked] = {}; u[cooked] = FV.delete(); return doc.update(u);
+        var u = {}; u[plan] = {}; u[checked] = {}; u[cooked] = FV.delete();
+        mine.forEach(function (p) { u[p] = FV.delete(); });
+        return doc.update(u);
       }, function () {
-        editActive(function (w) { w.plan = {}; w.checked = {}; delete w.cooked; });
+        editActive(function (w) {
+          w.plan = {}; w.checked = {}; delete w.cooked;
+          if (!w.own) return;
+          w.own = Object.assign({}, w.own);
+          whos.forEach(function (o) { delete w.own[o]; });
+          if (!Object.keys(w.own).length) delete w.own;
+        });
       });
     },
 
@@ -2255,6 +2423,14 @@ window.Store = (function () {
             var hit = (plan[d] || []).filter(function (e) { return idOfEntry(e) === id; });
             if (hit.length) refs.push({ path: 'weeks.' + wk + '.plan.' + d, hit: hit });
           });
+          // and off anybody's own breakfast, lunch or snack
+          var own = obj(state.weeks[wk].own);
+          Object.keys(own).forEach(function (w) {
+            Object.keys(obj(own[w])).forEach(function (k) {
+              var hit = own[w][k].filter(function (e) { return idOfEntry(e) === id; });
+              if (hit.length) refs.push({ path: 'weeks.' + wk + '.own.' + w + '.' + k, hit: hit });
+            });
+          });
         });
       }
 
@@ -2278,6 +2454,13 @@ window.Store = (function () {
           Object.keys(plan).forEach(function (d) {
             var kept = (plan[d] || []).filter(function (e) { return idOfEntry(e) !== id; });
             if (kept.length) plan[d] = kept; else delete plan[d];
+          });
+          var own = obj(state.weeks[k].own);
+          Object.keys(own).forEach(function (w) {
+            Object.keys(own[w]).forEach(function (s) {
+              var kept = own[w][s].filter(function (e) { return idOfEntry(e) !== id; });
+              if (kept.length) own[w][s] = kept; else delete own[w][s];
+            });
           });
         });
       });
@@ -2376,6 +2559,17 @@ window.Store = (function () {
       /* The household's people go with it: their dinner numbers were shared
          with the household, not with this phone. */
       state.diners = {}; write(LS.diners, {}); dinerRefused = false;
+      // and what they were having, which was there to be bought for
+      var whos = myWhos();
+      Object.keys(state.weeks).forEach(function (k) {
+        if (!state.weeks[k].own) return;
+        editWeek(k, function (w) {
+          var mine = {};
+          whos.forEach(function (o) { if (hasOwn(w.own, o)) mine[o] = w.own[o]; });
+          if (Object.keys(mine).length) w.own = mine; else delete w.own;
+        });
+      });
+      write(LS.weeks, state.weeks);
       everLive = false; lastSync = 0; setMerge(false);
       setStatus('local');
     },

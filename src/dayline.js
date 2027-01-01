@@ -48,6 +48,8 @@
   var mSlotName = app.mSlotName;
   var mToast = app.mToast;
   var mViewKey = app.mViewKey;
+  var mWeekPlace = app.mWeekPlace;
+  var mWeekSlots = app.mWeekSlots;
   var mWriteSlots = app.mWriteSlots;
   var renderMacros = app.renderMacros;
   var renderModal = app.renderModal;
@@ -248,10 +250,13 @@
     Object.keys(day).forEach(function (sk) {
       if (order[sk] === undefined) { order[sk] = 99; stops.push({ sk: sk, n: C.slots.names[sk] || 'Meal', onPlan: false }); }
     });
+    /* What the week has for a meal that is still empty, from today on: a
+       day gone by is what happened on it. */
+    var week = k >= todayKey() && !(C.act || {}).done ? mWeekSlots(k) : {};
     stops = stops.map(function (g) {
       var its = live(day[g.sk]), ate = its.filter(function (it) { return it.eaten; }).length;
       g.t = mTlAt(k, g.sk, day, us);
-      g.kind = its.length ? 'food' : g.onPlan && mSkipped(k, g.sk) ? 'skip' : g.onPlan && isHole(k, g.s, C, us) ? 'hole' : '';
+      g.kind = its.length ? 'food' : g.onPlan && week[g.sk] ? 'week' : g.onPlan && mSkipped(k, g.sk) ? 'skip' : g.onPlan && isHole(k, g.s, C, us) ? 'hole' : '';
       g.all = its.length > 0 && ate === its.length;
       g.part = ate > 0 && !g.all;
       g.its = its;
@@ -279,8 +284,9 @@
     var toPlan = act.noPlan ? 'plan' : act.room && !act.done && k >= todayKey() && C.slots.list.some(function (s) {
       return !live(day[s.k]).length && !mSkipped(k, s.k) && !goneBy(k, s.k, us, C.slots.list, C.nowSk);
     }) ? 'fill' : '';
-    var planH = !toPlan ? '' : doHTML(toPlan, toPlan === 'plan' ? 'Craft my plan' : ahead ? (k === nextKey(todayKey()) ? 'Plan tomorrow' : 'Plan this day') : any ? 'Plan the rest' : 'Plan today', any ? '' : ' tl-big');
-    if (ahead) planH = any ? '' : planH;             // a day to come that has food on it is planned: its meals say how to change it
+    var some = any || Object.keys(week).length > 0;
+    var planH = !toPlan ? '' : doHTML(toPlan, toPlan === 'plan' ? 'Craft my plan' : ahead ? (k === nextKey(todayKey()) ? 'Plan tomorrow' : 'Plan this day') : some ? 'Plan the rest' : 'Plan today', some ? '' : ' tl-big');
+    if (ahead) { planH = any ? '' : planH; if (stops.length && !any) { nowH += planH; planH = ''; } }             // a day to come that has food on it is planned: its meals say how to change it
     else if (stops.length) nowH += planH;
 
     if (!stops.length) {                               // a blank day says what it is first, and offers to plan it after
@@ -320,6 +326,17 @@
           '<div class="tl-ho"><button type="button" data-mopen="' + sk + '" data-madd="1" aria-label="Add food to ' + nm + '">Add</button>' +
             (hu ? '<button type="button" data-tlus="' + sk + '" aria-label="Log your usual ' + nm + ': ' + namesOf(hu) + '">Usual \u00b7 <span class="num">' + fmt(sumOf(hu).kcal) + ' kcal</span></button>' : '') +
             '<button type="button" class="tl-quiet" data-mskipgo="' + sk + '" aria-label="Skipped ' + nm + '">Skipped</button></div></section>';
+        return;
+      }
+      if (g.kind === 'week') {
+        /* On your week and not on your day: faded, as planned food is, and
+           one tap is "I ate it". On a day to come the tap puts it there, to
+           be changed; so do its dots today. */
+        var wi = week[g.sk], wk = sumOf(wi), what = namesOf(wi), inW = '<i class="tl-dot"></i><span class="tl-hn"><span class="tl-hr"><b class="serif">' + nm + '</b><span class="tl-k num">' + fmt(wk.kcal) + '<small> kcal</small></span></span>' +
+          '<span class="tl-sum">' + what + '</span><span class="tl-wk">On your week</span></span>';
+        h += '<section class="tl-g tl-plan tl-fromwk' + (after ? ' tl-after' : '') + '"' + pad() + '><div class="tl-gh"><span class="tl-t num">' + clock(g.t) + '</span>' +
+          '<button type="button" class="tl-gb" ' + (ahead ? 'data-tlwkopen' : 'data-tlwk') + '="' + sk + '" aria-label="' + nm + ', from your week: ' + what + ', ' + fmt(wk.kcal) + ' calories. Tap ' + (ahead ? 'to put it on this day' : 'when you\u2019ve eaten it') + '">' + inW + '</button>' +
+          (ahead ? '' : '<button type="button" class="tl-more" data-tlwkopen="' + sk + '" aria-label="Change ' + nm + '">' + I_DOTS + '</button>') + '</div></section>';
         return;
       }
       h += foodStop(g, C, { after: after, ahead: ahead, big: big, next: g === next, due: due, hint: hint, pad: pad, nm: nm, sk: sk });
@@ -432,7 +449,7 @@
 
   function mTlClick(e) {
     if (!mTlOn()) return false;
-    var b = e.target.closest('[data-tlunf], [data-tleat], [data-tlate], [data-tldo], [data-tlus]');
+    var b = e.target.closest('[data-tlunf], [data-tleat], [data-tlate], [data-tldo], [data-tlus], [data-tlwk], [data-tlwkopen]');
     if (!b) return false;
     var d = b.dataset, k = mViewKey(), day = mDay(k), u, sk;
     if (d.tlunf !== undefined) {
@@ -458,6 +475,18 @@
       S.tlPop = on ? k + '|' + sk : '';
       renderMacros();
       toastUndo('<b>' + esc((LIVE.BY_ID[it.id] || {}).name || 'Food') + '</b> ' + (on ? 'eaten, ' + whenOf(k, sk) + '.' : 'back to planned.'), u);
+      return true;
+    }
+    if (d.tlwk !== undefined || d.tlwkopen !== undefined) {
+      var ate = d.tlwk !== undefined;
+      sk = ate ? d.tlwk : d.tlwkopen; u = snap(k, [sk]);
+      if (!mWeekPlace(k, sk, ate)) { renderMacros(); return true; }       // the other phone took it off as you tapped
+      S.mType = null;
+      S.tlOpen = ate ? '' : k + '|' + sk;
+      S.mAmt = !ate && live(mDay(k)[sk]).length === 1 ? k + '|' + sk + ':0' : '';
+      if (ate) { S.tlPop = k + '|' + sk; hinted(); }
+      renderMacros();
+      toastUndo('<b>' + esc(mSlotName(sk)) + '</b> ' + (ate ? 'eaten, ' + whenOf(k, sk) + '.' : 'put on the day.'), u);
       return true;
     }
     if (d.tlate !== undefined) {

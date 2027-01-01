@@ -126,12 +126,17 @@ module.exports = {
     const lo = await p.evaluate(() => ['mon', 'tue', 'wed', 'thu'].map((d) => {
       const row = document.querySelector('#planGrid [data-dayopen][data-day="' + d + '"]');
       return row ? { day: d.toUpperCase(), id: row.dataset.dayopen, left: !!row.querySelector('.day-tag'),
-        swap: !!row.closest('.day-item').querySelector('[data-pswap]'), meta: (row.querySelector('small') || {}).textContent || '' } : null;
+        meta: (row.querySelector('small') || {}).textContent || '' } : null;
     }).filter(Boolean));
     const L = lo.filter((x) => x.left);
+    if (L[0]) {
+      await p.click('#planGrid [data-dayopen][data-day="' + L[0].day.toLowerCase() + '"]');
+      L[0].acts = await p.evaluate(() => [...document.querySelectorAll('.dsh-sheet [data-dsact]')].map((b) => b.dataset.dsact).join());
+      await p.click('.dsh-sheet .sheet-x');
+    }
     const cooked = L[0] && lo[lo.findIndex((x) => x === L[0]) - 1];
     t.ok('one leftovers night on the week: the dinner the night before, again, with nothing to swap, and the night before says so',
-      lo.length === 4 && L.length === 1 && cooked && cooked.id === L[0].id && !L[0].swap && /cooked ×[0-9.]+ · leftovers /.test(cooked.meta), JSON.stringify(lo));
+      lo.length === 4 && L.length === 1 && cooked && cooked.id === L[0].id && /open/.test(L[0].acts) && !/swap/.test(L[0].acts) && /cooked ×[0-9.]+ · leftovers /.test(cooked.meta), JSON.stringify(lo));
     const plan = await p.evaluate(() => ['mon', 'tue', 'wed', 'thu'].map((d) => window.Store.day(d)[0] || null));
     const lod = plan.find((e) => e && e.lo), src = plan.find((e) => e && !e.lo && lod && e.id === lod.id);
     t.ok('added to the week, the leftovers night is marked and the night before is cooked double',

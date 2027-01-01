@@ -624,9 +624,58 @@ module.exports = {
     t.ok('with nothing thrown', W.errs.length === 0, W.errs.join(' | '));
     await W.ctx.close();
 
+    // ---- what each of you is having, in one week --------------------------
+    /* Dinner is the household's; breakfast, and a dinner instead of the
+       shared one, are in the same week under whose they are (src/weekmeals.js).
+       Two phones planning at once must take nothing from each other, neither
+       shows the other's, and the one list buys for both. */
+    SRV.db[HP] = seedHouse({ members: ['alice', 'bob'] });
+    const O1 = await phone({ house: CODE, user: ALICE });
+    const O2 = await phone({ house: CODE });
+    n = since();
+    await O1.p.evaluate((wk) => window.Store.setOwn(wk, 'mon', 'b', [{ id: 27, x: 1 }, { id: 28, x: 2 }]), WK);
+    await O1.p.waitForTimeout(150);
+    w = writesFrom(n);
+    t.ok('a breakfast goes up as that one meal of hers, under her account',
+      w.length === 1 && same(w[0].data, { ['weeks.' + WK + '.own.alice.monb']: [27, { i: 28, x: 2 }] }), JSON.stringify(w));
+    // the other phone has not heard of it yet, and plans its own Monday
+    await O2.p.evaluate((wk) => window.Store.setOwn(wk, 'mon', 'b', [{ id: 29, x: 1 }]), WK);
+    await O2.p.waitForTimeout(150);
+    await poke(O1.p); await poke(O2.p);
+    const whoB = Object.keys(SRV.db[HP].weeks[WK].own).filter((k) => k !== 'alice');
+    const mineOn = (pg) => pg.evaluate((wk) => ({ own: window.Store.own(wk, 'mon', 'b').map((e) => e.id), all: window.Store.ownAll(wk).map((e) => e.id).sort().join(), mon: window.Store.day('mon').length }), WK);
+    const o1 = await mineOn(O1.p), o2 = await mineOn(O2.p);
+    t.ok('both Mondays are on the server, hers and the other phone’s, and the household’s dinners with them',
+      same(SRV.db[HP].weeks[WK].own.alice, { monb: [27, { i: 28, x: 2 }] }) && whoB.length === 1 && /^p/.test(whoB[0]) && same(SRV.db[HP].weeks[WK].own[whoB[0]], { monb: [29] }) &&
+        same(SRV.db[HP].weeks[WK].plan, seedHouse().weeks[WK].plan), JSON.stringify(SRV.db[HP].weeks[WK].own));
+    t.ok('each phone shows its own and buys for both', same(o1.own, [27, 28]) && same(o2.own, [29]) && o1.all === '27,28,29' && o2.all === o1.all, JSON.stringify({ o1, o2 }));
+    await O2.p.evaluate(() => window.Store.clearPlan());
+    await O2.p.waitForTimeout(150);
+    t.ok('Clear week on one phone takes the dinners and its own breakfasts, and leaves hers',
+      same(SRV.db[HP].weeks[WK].own, { alice: { monb: [27, { i: 28, x: 2 }] } }), JSON.stringify(SRV.db[HP].weeks[WK]));
+    await O2.p.evaluate((wk) => window.Store.setOwn(wk, 'tue', 'd', [{ id: 29, x: 1 }]), WK);
+    await O2.p.waitForTimeout(150);
+    await O2.p.evaluate(() => window.Store.leave());
+    await O2.p.waitForTimeout(200);
+    await poke(O1.p);
+    t.ok('leaving takes what you were having off the household’s week, so it is not bought for you',
+      same(Object.keys(SRV.db[HP].weeks[WK].own), ['alice']) && (await mineOn(O1.p)).all === '27,28', JSON.stringify(SRV.db[HP].weeks[WK].own));
+    t.ok('and the phone that left keeps its own, and nothing of hers',
+      await O2.p.evaluate((wk) => window.Store.own(wk, 'tue', 'd').map((e) => e.id).join() + '|' + window.Store.ownAll(wk).map((e) => e.id).join(), WK) === '29|29' &&
+        await O2.p.evaluate((wk) => Object.keys(JSON.parse(localStorage.getItem('bsc.weeks'))[wk].own).length === 1 && localStorage.getItem('bsc.weeks').indexOf('alice') < 0, WK));
+    t.ok('with nothing thrown', !O1.errs.length && !O2.errs.length, O1.errs.concat(O2.errs).join(' | '));
+    /* A week written by somebody else's hand: what is not a meal of a day, or
+       not a recipe, is dropped, and the rest stands. */
+    SRV.db[HP].weeks[WK].own = { alice: { monb: [27, { i: {} }, '<img src=x>', null], monz: [27], tueb: 'x' }, 'not ok!': { monb: [27] }, bob: { wedl: [{ i: 28, x: 'lots' }] } };
+    await poke(O1.p);
+    const odd = await O1.p.evaluate((wk) => window.Store.state.weeks[wk].own, WK);
+    t.ok('a hostile or broken entry never arrives, and the good ones beside it do', same(odd, { alice: { monb: [27] }, bob: { wedl: [28] } }), JSON.stringify(odd));
+    await O1.ctx.close(); await O2.ctx.close();
+
     // ---- an account deleted takes its name off the household ------------
     SRV.db[HP] = seedHouse({ members: ['alice', 'bob'], diners: { alice: dn('Alice', 550, 70), bob: dn('Bob', 400, 40) } });
     SRV.db['users/alice'] = { myday: {} };
+    SRV.db[HP].weeks[WK].own = { alice: { monb: [27] }, bob: { monb: [28] } };
     // her food log's years and her workouts' years, each a record under hers
     SRV.db['users/alice/days/2025'] = { myday: { d: { '2025_03_02': { v: { b: [] }, at: 1 } } } };
     SRV.db['users/alice/days/2026'] = { myday: {} };
@@ -640,6 +689,8 @@ module.exports = {
       !Object.keys(SRV.db).some((k) => k.indexOf('users/alice/') === 0), Object.keys(SRV.db).filter((k) => /^users\//.test(k)).join());
     t.ok('and its dinner numbers with it, leaving everybody else’s',
       same(SRV.db[HP].diners, { bob: dn('Bob', 400, 40) }), JSON.stringify(SRV.db[HP].diners));
+
+    t.ok('and her breakfasts off the week, leaving everybody else’s', same(SRV.db[HP].weeks[WK].own, { bob: { monb: [28] } }), JSON.stringify(SRV.db[HP].weeks[WK].own));
 
     // ---- an invite that can no longer be read reads as spent ------------
     SRV.denyGet['invites/tok-spent'] = true;

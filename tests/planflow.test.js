@@ -26,15 +26,15 @@ module.exports = {
     await p.waitForTimeout(300);
     const s0 = await p.evaluate(() => ({
       steps: document.querySelectorAll('.pstep, #planSteps').length,
-      k: document.querySelector('#view-plan .step-k').textContent,
+      k: document.getElementById('calSub').textContent + '|' + (document.querySelector('#planTabs [aria-pressed="true"]') || {}).textContent,
       banner: (document.querySelector('.setup-card b') || {}).textContent,
       next: (document.querySelector('#planNext .plan-next') || {}).textContent || '',
       rows: [...document.querySelectorAll('#planGrid .day-item-name')].map((b) => ({ open: b.dataset.dayopen, day: b.dataset.day })),
       ctl: document.querySelectorAll('#planGrid [data-mult], #planGrid [data-drop], #planGrid [data-prate]').length,
       tabs: [...document.querySelectorAll('.tabs .tab')].filter((b) => b.offsetParent).map((b) => b.dataset.view),
     }));
-    t.ok('Plan opens on the week, with no step bar, List and Pantry no longer tabs of their own, and Today first',
-      s0.steps === 0 && s0.k === 'Plan · the week' && s0.tabs.join() === 'today,browse,macros,train', JSON.stringify(s0));
+    t.ok('Plan opens on this week’s dinners, with no step bar, List and Pantry no longer tabs of their own, and Today first',
+      s0.steps === 0 && s0.k === 'This week|Dinner' && s0.tabs.join() === 'today,browse,macros,train', JSON.stringify(s0));
     t.ok('each dinner is one button that opens its day; the ×N, × and rating are off the rows',
       s0.rows.length === 4 && s0.rows.every((r) => r.open && r.day) && s0.ctl === 0, JSON.stringify(s0.rows));
     t.ok('the foot is the list: what to buy and what comes from the staples list', /^The list/.test(s0.next) && /from the staples list/.test(s0.next), s0.next);

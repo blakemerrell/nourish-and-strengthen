@@ -104,6 +104,21 @@ function ok(cond, what) { if (!cond) throw new Error(what); }
       B.S.toggleChecked('milk');
       await until(() => A.S.isChecked('milk'), 'alice hearing milk ticked');
     });
+    /* What each person is having that the household is not (the week's own,
+       src/sync.js): a new field, two writers at the same moment, and one of
+       them with no account at all. */
+    await check('each phone puts its own breakfast on the same Monday, and both are on the week', async () => {
+      const wk = A.S.activeWeek().id;
+      A.S.setOwn(wk, 'mon', 'b', [{ id: 27, x: 1 }]);
+      B.S.setOwn(wk, 'mon', 'b', [{ id: 28, x: 2 }]);
+      const all = (P) => P.S.ownAll(wk).map((e) => e.id + 'x' + e.x).sort().join();
+      await until(() => all(A) === '27x1,28x2' && all(B) === '27x1,28x2', 'both phones buying for both: alice has ' + all(A) + ', bob has ' + all(B));
+      const own = (await read('households/' + code)).weeks[wk].own;
+      ok(own.alice && JSON.stringify(own.alice.monb) === '[27]' && Object.keys(own).length === 2, 'server holds ' + JSON.stringify(own));
+      ok(B.S.own(wk, 'mon', 'b').map((e) => e.id).join() === '28', 'bob is shown ' + JSON.stringify(B.S.own(wk, 'mon', 'b')));
+      B.S.setOwn(wk, 'mon', 'b', []);
+      await until(() => all(A) === '27x1', 'alice hearing that bob took his off');
+    });
     await check('each phone says "synced" once the server has its write', async () => {
       A.S.addToDay(43, 'tue');
       await until(() => has(B.S, 'tue', 43), 'bob hearing dinner 43');

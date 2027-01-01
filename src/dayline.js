@@ -38,11 +38,11 @@
   var mFeHTML = app.mFeHTML;
   var mFeMarks = app.mFeMarks;
   var mFeShut = app.mFeShut;
-  var mFillDay = app.mFillDay;
   var mMealIs = app.mMealIs;
   var mTlRedraw = app.mTlRedraw;
   var mNowMins = app.mNowMins;
   var mOpenTargets = app.mOpenTargets;
+  var mPlanDay = app.mPlanDay;
   var mDaySlots = app.mDaySlots;
   var mReadSlots = app.mReadSlots;
   var mSetSkip = app.mSetSkip;
@@ -509,12 +509,7 @@
       return true;
     }
     if (d.tldo === 'plan') { mOpenTargets(); return true; }
-    if (d.tldo === 'fill') {
-      u = snap(k, mDaySlots(k).list.map(function (s) { return s.k; }));
-      mFillDay();
-      toastUndo('<b>Planned.</b> Tap a food once you have eaten it.', u);
-      return true;
-    }
+    if (d.tldo === 'fill') { mPlanDay(); return true; }                 // worked out in front of you first (src/planday.js)
     if (d.tldo === 'done' || d.tldo === 'open') { mCloseDay(); return true; }
     if (d.tldo === 'mark') {
       var us = mTlUsual(mDaySlots(k).list), now = k === todayKey() ? mNowMins() : 1440;

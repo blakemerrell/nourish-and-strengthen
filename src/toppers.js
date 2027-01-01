@@ -106,7 +106,7 @@
      place. */
   var MSIDE_NA_W = 100;
 
-  function mSideSlot(day) {
+  function mSideSlot(day, ok) {
     // the meal with the least roughage on it, and still open to changing
     var list = mDaySlots().list, best = null;
     list.forEach(function (s) {
@@ -120,19 +120,20 @@
          lock. "Any plate un-eaten" let a side onto a locked dinner, and onto
          a breakfast with one plate eaten and one still to come. */
       if (!items.length || !open || mSlotClosed(day, s.k)) return;
+      if (ok && !ok(null, s, 'fib')) return;          // not a meal that takes one (the Plan screen's snack)
       if (!best || fib < best.fib) best = { s: s, fib: fib };
     });
     return best ? best.s : null;
   }
 
-  function mSideUp(day, targets, near) {
+  function mSideUp(day, targets, near, ok) {
     var added = 0;
     var floor = (4 * targets.p + 4 * targets.c + 9 * targets.f) * MFIB_PER_K / 1000;
     for (var n = 0; n < MSIDE_MAX; n++) {
       var tot = mTotals(day);
       var gap = floor - (tot.all.fib || 0);
       if (gap < MSIDE_GAP) return added;
-      var slot = mSideSlot(day);
+      var slot = mSideSlot(day, ok);
       if (!slot) return added;
       /* The topper's ceiling applies here too. A side is also something Fill
          put on the plate that nobody asked for, and "never a condiment's worth
@@ -148,7 +149,7 @@
         if (r.ext && !mExtOk()) return;     // Fill does not shop
         if (!r.side) return;
         if (mNever(r.id)) return;
-        if (!mFoodMealOK(r, slot)) return;
+        if (!mFoodMealOK(r, slot) || (ok && !ok(r, slot, 'fib'))) return;
         if (!(mac.fib > 0) || !(mac.kcal > 0)) return;
         if (mac.fib * 100 / mac.kcal < MSIDE_DENS) return;
         if (mOnDay(day, r.id) || (near && near[r.id])) return;
@@ -206,7 +207,10 @@
       .map(function (o) { return o.s; });
   }
 
-  function mTopUp(day, targets, near) {
+  /* `ok(food, meal, why)`, when it is given, has the last word on what may
+     be added, here and for a side: the Plan screen shows its additions to somebody before they are
+     on the day, and keeps to what people put beside a dish (src/planday.js). */
+  function mTopUp(day, targets, near, ok) {
     var added = 0;
     for (var n = 0; n < MTOP_MAX; n++) {
       var tot = mTotals(day), R = {}, D = {};
@@ -227,7 +231,7 @@
          already should not stop a protein topper from landing on lunch. */
       for (var si = 0; si < slots.length && !best; si++) {
         slot = slots[si];
-        best = mTopPick(day, slot, R, D, near, naRoom, why);
+        best = mTopPick(day, slot, R, D, near, naRoom, why, ok);
       }
       if (!best) return added;
       (day[slot.k] = day[slot.k] || []).push({ id: best.r.id, x: best.x, eaten: 0, by: 'f', why: why });
@@ -237,13 +241,13 @@
   }
 
   /* The best single food for one meal's topper, or null. */
-  function mTopPick(day, slot, R, D, near, naRoom, why) {
+  function mTopPick(day, slot, R, D, near, naRoom, why, ok) {
       var best = null;
       LIVE.MFOODS.forEach(function (r) {
         if (r.eatout || r.eatoutPart) return;
         var mac = r.macro || {};
         if (r.ext && !mExtOk()) return;     // Fill does not shop
-        if (!mFoodMealOK(r, slot)) return;
+        if (!mFoodMealOK(r, slot) || (ok && !ok(r, slot, why))) return;
         if ((mac.kcal || 0) < MTOP_MIN) return;
         if (((mac.p || 0) + (mac.c || 0) + (mac.f || 0)) <= 0) return;
         /* Something you would eat, not something you cook in. On a very low

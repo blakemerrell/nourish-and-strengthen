@@ -3211,7 +3211,7 @@
 
   /* src/dayline.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
-  var DAYLINE = window.HiveParts.dayline({ mWeekHas: mWeekHas, MDAYS: MDAYS, S: S, dayKey: dayKey, keepingFocus: keepingFocus, keyDate: keyDate, mAddsEaten: mAddsEaten, mDay: mDay, mDayOrder: mDayOrder, mMealIs: mMealIs, mCloseDay: mCloseDay, mDoneAt: mDoneAt, mFeHTML: mFeHTML, mFeMarks: mFeMarks, mFeShut: mFeShut, mFillDay: mFillDay, mNowSlot: mNowSlot, mOpenTargets: mOpenTargets, renderModal: renderModal, mEditDay: mEditDay, mTlRedraw: mTlRedraw, mNowMins: mNowMins, mDaySlots: mDaySlots, mReadSlots: mReadSlots, mSetSkip: mSetSkip, mSkipped: mSkipped, mSlotName: mSlotName, mToast: mToast, mViewKey: mViewKey, mWeekPlace: mWeekPlace, mWeekSlots: mWeekSlots, mWriteSlots: mWriteSlots, renderMacros: renderMacros, todayKey: todayKey, LIVE: LIVE });
+  var DAYLINE = window.HiveParts.dayline({ mWeekHas: mWeekHas, MDAYS: MDAYS, S: S, dayKey: dayKey, keepingFocus: keepingFocus, keyDate: keyDate, mAddsEaten: mAddsEaten, mDay: mDay, mDayOrder: mDayOrder, mMealIs: mMealIs, mCloseDay: mCloseDay, mDoneAt: mDoneAt, mFeHTML: mFeHTML, mFeMarks: mFeMarks, mFeShut: mFeShut, mNowSlot: mNowSlot, mOpenTargets: mOpenTargets, mPlanDay: mPlanDay, renderModal: renderModal, mEditDay: mEditDay, mTlRedraw: mTlRedraw, mNowMins: mNowMins, mDaySlots: mDaySlots, mReadSlots: mReadSlots, mSetSkip: mSetSkip, mSkipped: mSkipped, mSlotName: mSlotName, mToast: mToast, mViewKey: mViewKey, mWeekPlace: mWeekPlace, mWeekSlots: mWeekSlots, mWriteSlots: mWriteSlots, renderMacros: renderMacros, todayKey: todayKey, LIVE: LIVE });
   function mTlOn() { return DAYLINE.mTlOn(); }
   function mTlSet(on) { var r = DAYLINE.mTlSet(on); mPlusSync(); return r; }
   function mTlSettle(day, k) { return DAYLINE.mTlSettle(day, k); }
@@ -3938,6 +3938,7 @@
   function mDpMeal(sk) { return DAYPICK.mDpMeal(sk); }
   function mDpClick(e) { return DAYPICK.mDpClick(e); }
   function mDpType() { return DAYPICK.mDpType(); }
+  function mDpGauges(M, noPlan, gone) { return DAYPICK.mDpGauges(M, noPlan, gone); }
 
   /* Done for the day. A statement, not a change: nothing is deleted,
      food can still be added, and pressing it again takes it back. The
@@ -4076,7 +4077,7 @@
 
   /* src/plansheet.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
-  var PLANSHEET = window.HiveParts.plansheet({ MGOAL_WORDS: MGOAL_WORDS, MPROT_WORDS: MPROT_WORDS, M_WDAY: M_WDAY, S: S, kcalOf: kcalOf, mBlockN: mBlockN, mBodyFat: mBodyFat, mCanSync: mCanSync, mCoachHTML: mCoachHTML, mFavDoneLabel: mFavDoneLabel, mFavPickBodyHTML: mFavPickBodyHTML, mGoalNote: mGoalNote, mGoalPace: mGoalPace, mInfoBtn: mInfoBtn, mInfoText: mInfoText, mMeasuredRowHTML: mMeasuredRowHTML, mPlanCalc: mPlanCalc, mProtLevel: mProtLevel, mReadProfile: mReadProfile, mReadSlots: mReadSlots, mReadTargets: mReadTargets, mScaleLb: mScaleLb, mTrainDays: mTrainDays, mTrainNSay: mTrainNSay, mTrainRowHTML: mTrainRowHTML, mtActNear: mtActNear, mtDash: mtDash, mtFactsHTML: mtFactsHTML, mtGoalWhat: mtGoalWhat, mtMealRow: mtMealRow, mtMealSumHTML: mtMealSumHTML, mtPlanLine: mtPlanLine, mtProtSay: mtProtSay, mtSaidBase: mtSaidBase, mtSaidBurn: mtSaidBurn, mtSaidGoal: mtSaidGoal, mtStatusHTML: mtStatusHTML, mtWhoLine: mtWhoLine });
+  var PLANSHEET = window.HiveParts.plansheet({ MGOAL_WORDS: MGOAL_WORDS, MPROT_WORDS: MPROT_WORDS, M_WDAY: M_WDAY, S: S, kcalOf: kcalOf, mBlockN: mBlockN, mBodyFat: mBodyFat, mCanSync: mCanSync, mCoachHTML: mCoachHTML, mFavDoneLabel: mFavDoneLabel, mFavPickBodyHTML: mFavPickBodyHTML, mGoalNote: mGoalNote, mGoalPace: mGoalPace, mInfoBtn: mInfoBtn, mInfoText: mInfoText, mMeasuredRowHTML: mMeasuredRowHTML, mPlanCalc: mPlanCalc, mProtLevel: mProtLevel, mReadProfile: mReadProfile, mReadSlots: mReadSlots, mReadTargets: mReadTargets, mScaleLb: mScaleLb, mTlOn: mTlOn, mTrainDays: mTrainDays, mTrainNSay: mTrainNSay, mTrainRowHTML: mTrainRowHTML, mtActNear: mtActNear, mtDash: mtDash, mtFactsHTML: mtFactsHTML, mtGoalWhat: mtGoalWhat, mtMealRow: mtMealRow, mtMealSumHTML: mtMealSumHTML, mtPlanLine: mtPlanLine, mtProtSay: mtProtSay, mtSaidBase: mtSaidBase, mtSaidBurn: mtSaidBurn, mtSaidGoal: mtSaidGoal, mtStatusHTML: mtStatusHTML, mtWhoLine: mtWhoLine });
   function macroTargetsHTML() { return PLANSHEET.macroTargetsHTML(); }
 
   // keeps two meals added in the same millisecond from sharing a key
@@ -4130,15 +4131,15 @@
   /* src/toppers.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
   var TOPPERS = window.HiveParts.toppers({ MX: MX, mExtOk: mExtOk, mFoodMealOK: mFoodMealOK, mNever: mNever, mOnDay: mOnDay, mDaySlots: mDaySlots, mSaltFibre: mSaltFibre, mSlotClosed: mSlotClosed, mSlotW: mSlotW, mTotals: mTotals, macroFit: macroFit, LIVE: LIVE });
-  function mSideUp(day, targets, near) { return TOPPERS.mSideUp(day, targets, near); }
-  function mTopUp(day, targets, near) { return TOPPERS.mTopUp(day, targets, near); }
+  function mSideUp(day, targets, near, ok) { return TOPPERS.mSideUp(day, targets, near, ok); }
+  function mTopUp(day, targets, near, ok) { return TOPPERS.mTopUp(day, targets, near, ok); }
   var MTOP_NA = TOPPERS.MTOP_NA;
 
   /* src/balance.js, handed what it reads of the app's and kept under its own
      names here, as declarations, so they answer from anywhere in this file. */
   var BALANCE = window.HiveParts.balance({ MFOOD_G_MAX: MFOOD_G_MAX, MTOP_NA: MTOP_NA, MW: MW, kcalOf: kcalOf, mDayTargets: mDayTargets, mEditDay: mEditDay, mLadder: mLadder, mMealAsk: mMealAsk, mDaySlots: mDaySlots, mSkipped: mSkipped, mSlotClosed: mSlotClosed, mTotals: mTotals, mViewKey: mViewKey, renderMacros: renderMacros, LIVE: LIVE });
   function mMealWants(day, targets) { return BALANCE.mMealWants(day, targets); }
-  function mBalanceDay(day, targets, own) { return BALANCE.mBalanceDay(day, targets, own); }
+  function mBalanceDay(day, targets, own, fit) { return BALANCE.mBalanceDay(day, targets, own, fit); }
   function mRebalance() { return BALANCE.mRebalance(); }
   var MX_ALL = BALANCE.MX_ALL;
   var MNA_CAP = BALANCE.MNA_CAP;
@@ -4176,6 +4177,19 @@
   function mDaySummary(k) { return POOL.mDaySummary(k); }
   function mTryAgain(sk) { return POOL.mTryAgain(sk); }
   function mNavDay(step) { return POOL.mNavDay(step); }
+
+  /* The Plan screen: src/planday.js, handed what it reads of the app's. */
+  var PLANDAY = window.HiveParts.planday({
+    LOVED: LOVED, MDAYS: MDAYS, S: S, amtOf: amtOf, close: close, dayKey: dayKey, kcalOf: kcalOf, keepingFocus: keepingFocus, keyDate: keyDate,
+    mBalanceDay: mBalanceDay, mCopyItems: mCopyItems, mDay: mDay, mDayOrder: mDayOrder, mDaySlots: mDaySlots, mDayTargets: mDayTargets,
+    mDpGauges: mDpGauges, mEditDay: mEditDay, mExtOk: mExtOk, mIsFav: mIsFav, mLongDate: mLongDate, mMealIs: mMealIs, mMealPool: mMealPool, mNearIds: mNearIds,
+    mNever: mNever, mOnDay: mOnDay, mOneOf: mOneOf, mOpenTargets: mOpenTargets, mRank: mRank, mReadSlots: mReadSlots, mSideUp: mSideUp,
+    mSkipped: mSkipped, mSlotSpokenFor: mSlotSpokenFor, mSlotW: mSlotW, mTlGone: mTlGone, mTlMissed: mTlMissed, mTlSaid: mTlSaid, mTlSnap: mTlSnap,
+    mTlUsualMeal: mTlUsualMeal, mTlWhen: mTlWhen, mTopUp: mTopUp, mViewKey: mViewKey, mWeekHas: mWeekHas, mWeekNo: mWeekNo,
+    mWeekOff: mWeekOff, mWeekSlotsFor: mWeekSlotsFor, pushSheet: pushSheet, rememberOpener: rememberOpener, renderMacros: renderMacros,
+    renderModal: renderModal, todayKey: todayKey, LIVE: LIVE
+  });
+  function mPlanDay() { PLANDAY.open(); }
 
   // ----------------------------------------------------------- shopping list
   /* The list itself is src/list.js. It is handed what it reads of the app's
@@ -4549,7 +4563,7 @@
     'data-scale', 'data-units', 'data-sync', 'data-edit', 'data-open', 'data-close', 'data-ed',
     'data-mopen', 'data-mview', 'data-meopen', 'data-msaved', 'data-mskipask', 'data-mskipgo', 'data-mskipno', 'data-mslotdel', 'data-mslotmove', 'data-mholdclose', 'data-maddslot', 'data-mslotpreset', 'data-maddpop', 'data-mtray', 'data-mswapx', 'data-mstep', 'data-mset', 'data-mdel', 'data-mpick', 'data-mtarg', 'data-mlock', 'data-mpin', 'data-mfav', 'data-mtry', 'data-mdot', 'data-tlunf', 'data-tlate', 'data-tleat', 'data-tltime', 'data-medit', 'data-mskip', 'data-msend', 'data-musualdone',
     'data-mtsex', 'data-mtgoal', 'data-mtext', 'data-mtact', 'data-mtprot', 'data-mtedit', 'data-mtmfold', 'data-mtsec', 'data-mtfree', 'data-mtuse', 'data-mtw', 'data-mysync', 'data-mpnew', 'data-mplook', 'data-nf', 'data-nfpick', 'data-nfsize', 'data-nfamt', 'data-scan',
-    'data-mmore', 'data-fppick', 'data-fpmore', 'data-fpstaples', 'data-mfsec', 'data-mfunpin', 'data-mfedit', 'data-mfdel', 'data-mfnew', 'data-mfadd', 'data-mffood', 'data-mfundo', 'data-nfcode', 'data-mpmode', 'data-mpshelf', 'data-mpkind', 'data-mpspot', 'data-mweek', 'data-mwtiles', 'data-mfold', 'data-mtrain', 'data-mtdee', 'data-mpfav', 'data-mline', 'data-mchart', 'data-mchartopen', 'data-mchartgo', 'data-mbal', 'data-mfmenu', 'data-mmenu', 'data-mamt', 'data-mswap', 'data-mmove', 'data-mmoveto', 'data-mexplode', 'data-mkeep', 'data-mkdo', 'data-mfood', 'data-mpills', 'data-mtrained', 'data-mgotrain', 'data-mtsync', 'data-mwhy', 'data-mdo', 'data-mallow', 'data-mbatch', 'data-mbsave', 'data-mbforget', 'data-minfo', 'data-mcrng', 'data-mfrom', 'data-mcopy', 'data-mfsadd', 'data-mfsmeal', 'data-mffix', 'data-mffno', 'data-mffsave', 'data-mhyd', 'data-hydmodal', 'data-hyd', 'data-hydmg', 'data-hydoz', 'data-mweekfold', 'data-mlog', 'data-mpslot', 'data-mheardundo', 'data-mrowopen', 'data-mpclear', 'data-dp', 'data-dpslot', 'data-dpshelf', 'data-dpone', 'data-dpadd', 'data-dpnew', 'data-fe', 'data-fegin', 'data-tldo', 'data-tlus'];
+    'data-mmore', 'data-fppick', 'data-fpmore', 'data-fpstaples', 'data-mfsec', 'data-mfunpin', 'data-mfedit', 'data-mfdel', 'data-mfnew', 'data-mfadd', 'data-mffood', 'data-mfundo', 'data-nfcode', 'data-mpmode', 'data-mpshelf', 'data-mpkind', 'data-mpspot', 'data-mweek', 'data-mwtiles', 'data-mfold', 'data-mtrain', 'data-mtdee', 'data-mpfav', 'data-mline', 'data-mchart', 'data-mchartopen', 'data-mchartgo', 'data-mbal', 'data-mfmenu', 'data-mmenu', 'data-mamt', 'data-mswap', 'data-mmove', 'data-mmoveto', 'data-mexplode', 'data-mkeep', 'data-mkdo', 'data-mfood', 'data-mpills', 'data-mtrained', 'data-mgotrain', 'data-mtsync', 'data-mwhy', 'data-mdo', 'data-mallow', 'data-mbatch', 'data-mbsave', 'data-mbforget', 'data-minfo', 'data-mcrng', 'data-mfrom', 'data-mcopy', 'data-mfsadd', 'data-mfsmeal', 'data-mffix', 'data-mffno', 'data-mffsave', 'data-mhyd', 'data-hydmodal', 'data-hyd', 'data-hydmg', 'data-hydoz', 'data-mweekfold', 'data-mlog', 'data-mpslot', 'data-mheardundo', 'data-mrowopen', 'data-mpclear', 'data-dp', 'data-dpslot', 'data-dpshelf', 'data-dpone', 'data-dpadd', 'data-dpnew', 'data-pd', 'data-pdfrom', 'data-pdre', 'data-pdsize', 'data-fe', 'data-fegin', 'data-tldo', 'data-tlus'];
 
   function focusKey(el) {
     if (!el || el === document.body || !el.getAttribute) return null;
@@ -4696,6 +4710,11 @@
     }
     if (S.loveSheet && !S.openId) {
       LOVED.drawSheet(root);
+      document.body.style.overflow = 'hidden';
+      return;
+    }
+    if (S.pd) {
+      PLANDAY.draw(root);
       document.body.style.overflow = 'hidden';
       return;
     }
@@ -7491,19 +7510,14 @@
     $('macroSweep').addEventListener('click', function () {
       mMenu(false, true);
       /* Pinned plates stay too: a pin is your routine for that meal, and
-         Blake expected the sweep to leave "locked or pinned items". */
-      var pinsOf = {};
-      mReadSlots().list.forEach(function (sl) {
-        pinsOf[sl.k] = (sl.pins || []).map(function (pn) { return String(pn.id); });
-      });
-      mEditDay(mViewKey(), function (d2) {
-        Object.keys(d2).forEach(function (sk) {
-          d2[sk] = (d2[sk] || []).filter(function (it) {
-            return it.eaten || it.l || (pinsOf[sk] || []).indexOf(String(it.id)) >= 0;
-          });
-        });
-      });
+         Blake expected the sweep to leave "locked or pinned items". The Plan
+         screen's Clear is this one, with an Undo. */
+      PLANDAY.sweep(mViewKey());
       renderMacros();
+    });
+    $('macroPlan').addEventListener('click', function () {
+      mMenu(false, true);
+      mPlanDay();
     });
     $('macroRebal').addEventListener('click', function () {
       mMenu(false, true);
@@ -10210,7 +10224,7 @@
       if (e.key === 'Escape' && S.filtPop) { filtersPop(false); return; }
       // Plan's sheets too: Plan my week, a day's dinner, Add to a day stayed up on Escape
       if (e.key === 'Escape' && (S.openId || S.syncOpen || S.macroPick || S.macroTargOpen || S.newFood ||
-        S.keepMeal || S.chartOpen || S.foodOpen || S.mCopyFrom || S.pwOpen || S.daySheet || S.kitSheet || S.loveSheet || S.addOpen ||
+        S.keepMeal || S.chartOpen || S.foodOpen || S.mCopyFrom || S.pwOpen || S.daySheet || S.kitSheet || S.loveSheet || S.pd || S.addOpen ||
         S.favPick || S.tdSheet || S.mDoneOpen || S.hydOpen || (WGAPI && WGAPI.isOpen && WGAPI.isOpen()))) close();
     });
   }
@@ -10391,6 +10405,7 @@
     S.daySheet = null;
     KIT.shut();
     LOVED.shut();
+    PLANDAY.shut();
     S.lvKeep = null;
     S.tdSheet = null;
     if (WGAPI.close) WGAPI.close();

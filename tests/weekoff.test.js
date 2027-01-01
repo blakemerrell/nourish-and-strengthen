@@ -59,8 +59,8 @@ module.exports = {
     await p.click('.tab[data-view="macros"]');
     await wait(p, 250);
     t.ok('and after the app is shut and opened', !(await ghost(p)));
-    await p.evaluate(() => { const b = document.querySelector('[data-tldo="fill"]'); if (b) b.click(); });
-    await wait(p, 500);
+    const plan = async (p) => { await tap(p, '[data-tldo="fill"]'); await tap(p, '[data-pd="put"]'); await wait(p, 350); };   // the Plan screen, and Put it on my day
+    await plan(p);
     const filled = await day(p);
     t.ok('Plan the rest finds something else', (filled.b || []).length > 0 && !Object.values(filled).some((l) => Array.isArray(l) && l.some((i) => i.id === OATS)), JSON.stringify(filled));
 
@@ -74,8 +74,7 @@ module.exports = {
     await tap(p, '[data-tlwk="b"]');
     await tap(p, '#mToast [data-tlundo]');
     t.ok('“I ate it”, undone, is your week’s again and not a no', /Overnight Oats/.test(await ghost(p)), await ghost(p));
-    await p.evaluate(() => document.querySelector('[data-tldo="fill"]').click());
-    await wait(p, 500);
+    await plan(p);
     await tap(p, '#mToast [data-tlundo]');
     t.ok('and so is a whole day planned and undone', /Overnight Oats/.test(await ghost(p)), await ghost(p));
     await tap(p, '[data-tlwkopen="b"]');

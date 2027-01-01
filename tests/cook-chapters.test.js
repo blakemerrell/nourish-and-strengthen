@@ -276,8 +276,12 @@ module.exports = {
     await dctx.close();
 
     /* 8. Android OTA fallback: missing local engraving fetches from live site; double-404 degrades to monogram */
+    /* No service worker in either context. The books are a tap further in than
+       they were, which on a busy machine is long enough for the worker to take
+       the page over; it then hands the drawing out of its own cache, the 404
+       below is never asked for, and both checks fail on an app that is right. */
     const gwBytes = fs.readFileSync(path.join(__dirname, '..', 'art', 'grandma-wilberg-s-kitchen.png'));
-    const fctx = await t.browser.newContext({ viewport: { width: 390, height: 844 } });
+    const fctx = await t.browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
     const fp = await fctx.newPage();
     fp.on('pageerror', (e) => errs.push('ota: ' + e.message));
     await fp.route('**/art/grandma-wilberg-s-kitchen.png', (route) => {
@@ -291,7 +295,10 @@ module.exports = {
     await fp.waitForTimeout(300);
     await books(fp);
     await fp.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await fp.waitForTimeout(500);
+    await fp.waitForFunction(() => {
+      const i = document.querySelector('#grid [data-chap^="2-10-"] img.chap-art');
+      return !!i && i.getAttribute('data-web') === '1' && i.naturalWidth > 0;
+    }, null, { timeout: 8000 }).catch(() => {});
     const recovered = await fp.evaluate(() => {
       const tile = document.querySelector('#grid [data-chap^="2-10-"]');
       const img = tile && tile.querySelector('img.chap-art');
@@ -306,7 +313,7 @@ module.exports = {
       JSON.stringify(recovered));
     await fctx.close();
 
-    const octx = await t.browser.newContext({ viewport: { width: 390, height: 844 } });
+    const octx = await t.browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
     const op = await octx.newPage();
     op.on('pageerror', (e) => errs.push('offline-art: ' + e.message));
     await op.route('**/art/grandma-wilberg-s-kitchen.png', (route) =>

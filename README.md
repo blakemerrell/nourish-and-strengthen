@@ -188,6 +188,15 @@ three ideas in one tab:
   measurably weaker, and never past RP's MRV. Reps in reserve step 3, 2, 1, 0; the
   last week is a deload at half the sets. Weights follow double progression: reach the
   top of the rep range and the next session adds the smallest jump the kit allows.
+- *A workout in progress* keeps one lift open and the rest a line each: what the lift asks,
+  then how far it got, then how it went. Tap a line to open it; *Swap* is on the line, and
+  holding a line drags it to a new place. The open lift says its aim and why in one place
+  ("Aim: 140 lb × 8, stop with 2 to spare"). The rep range and rest are left out unless you
+  are new to lifting or turn them on from the lift's ⋯. After a lift's last set it asks once
+  how many more you could do (or what RPE it was); the other sets' boxes stay, for when you
+  know. Answer, or tap *Done*, and the next lift with sets left opens. When every lift is done,
+  *Finish workout* is under the last of them. Settings → *In a workout* → *All open* puts
+  every lift open at once, as it was before.
 - *The logger* is Strong's. Each set shows what you did last time; empty boxes show
   the target, and ticking a set with them empty takes it. Ticking starts a rest timer
   (three minutes on compound lifts, ninety seconds on isolation, both changeable)
@@ -211,7 +220,8 @@ three ideas in one tab:
   a drop set (D) or a set to failure (F): warm-ups are never records or targets and rest a
   minute, a drop set follows with no rest, a failure set counts as nothing in reserve. Bars
   are named (Olympic 45, Short 33, EZ 15, Hex 75, Smith, none, or your own) and the plates
-  are drawn in competition colours. Each lift can keep its own rest, drawn between its sets.
+  are drawn in competition colours. Each lift can keep its own rest, drawn once, under the set you are on,
+  where it counts down after the tick.
   Once a working set is done, a badge beside the lift says how today compares, set for set
   with the same sets last time (never -100% before you start), or with the plan in a deload
   or wherever the plan asked for less: the change in volume, or tap for the volume, the reps
@@ -280,7 +290,11 @@ three ideas in one tab:
   barbells and pull-ups, two feet before one. The first workout opens with a short card
   on how a workout goes. A lift never done says how to find a starting weight, a barbell
   bench or squat says to set the safety bars first, and *How to do it* opens the lift's
-  steps, with a YouTube search when there's no link of your own. The words are plain
+  steps, with a YouTube search when there's no link of your own. Every lift in the library has
+  one animated picture (`art/lifts/`), on its card and, tapped, full size; *Pause* holds it
+  still. The pictures for your block, your routines and the workout you are in are put on the
+  phone ahead of time, for a gym with no signal. The whole library is 20 MB, so the rest are
+  kept as you look at them, and nothing is fetched ahead on a phone set to save data. The words are plain
   (*stop with 2 reps to spare*, *Last time*, *Front of thighs*, *Total lifted*), a changed
   weight says why, a tick with nothing to go on says what to type, and the Next card
   says when today's muscles are better rested a day. The review wants three sets a muscle

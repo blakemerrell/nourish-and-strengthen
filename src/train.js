@@ -920,7 +920,14 @@
       gy: cleanGy(p.gy),
       // the card on how a workout goes, shown to someone new until put away
       hw: p.hw === 1 ? 1 : 0,
-      hideExInfo: p.hideExInfo === 1 ? 1 : 0,
+      /* The line of facts under a lift's name (muscle, rep range, rest). Shown
+         to someone new, who is learning them; for anyone else the same facts
+         are a tap away in the lift's ⋯ until they ask for them on the card.
+         Blank until they have said either way, because the answer depends on
+         a quiz not yet taken. hideExInfo is the older switch, kept as a no. */
+      inf: p.inf === 1 || p.inf === 0 ? p.inf : p.hideExInfo === 1 ? 0 : null,
+      // in a workout: one lift open and the rest a line each (1), or every lift open (0)
+      fold: p.fold === 0 ? 0 : 1,
       // never ask your weight on a pull-up day
       nobw: p.nobw === 1 ? 1 : 0,
       // a block's weekly climb follows how far under maintenance Nourish says you eat
@@ -5106,16 +5113,25 @@
     });
     return DRAG.gs.map(function (grp) { return grp.map(function (j) { return by[j]; }).filter(Boolean); });
   }
-  function dragStart(grip, ev) {
-    var i = Number(grip.getAttribute('data-x'));
+  /* Or hold a folded lift anywhere on its line (Blake, 2027-01: he moves
+     lifts about when the gym is busy, and a mockup that took the handle away
+     would have taken that with it). A line is also what you tap to open it,
+     so the hold is longer there, and the finger is only taken hold of once
+     it is up: captured at once, the tap would land on the card instead of
+     the button under it, and open nothing. */
+  function dragStart(grip, ev, row) {
+    var i = Number(grip.getAttribute(row ? 'data-xi' : 'data-x'));
     if (!LIVE || !fin(i) || DRAG) return;
     var gs = moveGroups(), g = -1;
     gs.forEach(function (grp, k) { if (grp.indexOf(i) >= 0) g = k; });
     if (g < 0 || gs.length < 2) return;
     // lw and n: the workout the indices belong to, checked again at the drop
-    DRAG = { id: ev.pointerId, g: g, gs: gs, y0: ev.clientY, y: ev.clientY, on: false, t: 0, k: g, raf: 0, lw: LIVE.id, n: LIVE.x.length, mouse: ev.pointerType === 'mouse' };
-    try { grip.setPointerCapture(ev.pointerId); } catch (e) { /* an old browser: the document still hears the moves */ }
-    DRAG.t = setTimeout(dragFold, 220);
+    DRAG = { id: ev.pointerId, g: g, gs: gs, y0: ev.clientY, y: ev.clientY, on: false, t: 0, k: g, raf: 0, lw: LIVE.id, n: LIVE.x.length, mouse: ev.pointerType === 'mouse', el: row ? grip : null };
+    if (!row) grab(grip, ev.pointerId);
+    DRAG.t = setTimeout(dragFold, row ? 380 : 220);
+  }
+  function grab(el, id) {
+    try { el.setPointerCapture(id); } catch (e) { /* an old browser: the document still hears the moves */ }
   }
   function dragFold() {
     if (!DRAG || DRAG.on) return;
@@ -5124,6 +5140,7 @@
     if (!view || !mine) { DRAG = null; return; }
     var off = DRAG.y0 - mine.getBoundingClientRect().top;
     DRAG.on = true;
+    if (DRAG.el) grab(DRAG.el, DRAG.id);
     view.classList.add('tr-reo');
     // the held card stays under the finger while the rest fold away
     window.scrollBy(0, mine.getBoundingClientRect().top - (DRAG.y - off));
@@ -5545,7 +5562,7 @@
   function tick(xi, si, sure) {
     var x = LIVE.x[xi], s = x && x.s[si];
     if (!s) return;
-    if (s.t) { s.t = 0; x.open = 1; delete x.done; saveLive(); draw(); return; }
+    if (s.t) { s.t = 0; x.open = 1; delete x.done; if (!x.cc) setAt(xi); saveLive(); draw(); return; }
     var w = numIn(s.w), r = numIn(s.r), g = ghost(xi, si), miss = s.ty === 'm';
     if (w === null && g.w === null && onBody(x.e)) w = 0;
     /* A slipped finger, ticked, was a record, confetti and next week's
@@ -5573,6 +5590,8 @@
     s.w = w; s.r = r; s.t = Date.now();
     var p0 = partner(xi);
     LIVE.x.forEach(function (y, yi) { if (yi !== p0) delete y.open; });
+    // it stays the open one after its last set too, until you say how that went or Done
+    if (!x.cc) setAt(xi);
     S.need = null;
     var more = LIVE.x.some(function (y) { return !y.done && y.s.some(function (z) { return !z.t; }); });
     /* In a pair, the rest after a set is the short one: the other half goes
@@ -5589,10 +5608,9 @@
        first one again: brought into view, so the walk to it starts with
        the phone already showing it. */
     var cn = x.cc ? ccNext() : null, cel = cn ? $('trw-' + cn.x + '-' + cn.s) : null, card = cel && cel.closest ? cel.closest('.tr-ex') : null;
-    /* A glide, unless the phone has been asked for less motion — then the
-       card is simply there, which is where a glide would have ended up. */
-    var still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (card && card.scrollIntoView) { try { card.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }); } catch (e) { card.scrollIntoView(); } }
+    if (card) glide(card);
+    // the question after the last set, under the thumb that ticked it but perhaps behind the rest bar
+    else if (lastAsk(x) >= 0) glide(document.querySelector('#view-train .tr-lastq'), 'nearest');
   }
 
   /* Previous, paired again: last time's warm-ups beside this time's
@@ -5774,6 +5792,9 @@
       LIVE.rs.rung = 1;
       saveLive();
       ringRest();
+      // rested: the one rest on the lift goes on to the set you are up to now (restRow)
+      var tv = $('view-train');
+      if (tv && !tv.classList.contains('hide')) render();
     }
   }
 
@@ -6009,10 +6030,13 @@
   // Settings as a gear, so the tabs, the plate counter and it share one row
   var GEAR_ICO = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
     '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/></svg>';
-  function mediaThumb(e) {
+  function mediaThumb(e, tap) {
     var ex = lib(e), m = mediaFor(e, ex);
     if (m && m.src) {
-      return '<span class="tr-ex-thumb" aria-hidden="true"><img src="' + esc(m.src) + '" alt="" loading="lazy"></span>';
+      var pic = '<img src="' + esc(m.src) + '" alt="" loading="lazy">';
+      // on the lift you are doing, a tap opens the big one, with the steps
+      return tap ? '<button type="button" class="tr-ex-thumb" data-t="exhow" data-e="' + esc(e) + '" aria-label="How to do ' + esc(ex.n) + '">' + pic + '</button>'
+        : '<span class="tr-ex-thumb" aria-hidden="true">' + pic + '</span>';
     }
     return '<span class="tr-ex-thumb tr-ex-thumb-svg" aria-hidden="true"></span>';
   }
@@ -6037,7 +6061,9 @@
       var xi = p.x, x = LIVE.x[xi], ex = lib(x.e), note = noteOf(x.e);
       var armed = S.arm === 'rm:' + xi, nDone = x.s.filter(function (z) { return z.t; }).length;
       var pairedIdx = partner(xi);
-      body = '<div class="tr-pop-h tr-pop-head"><b class="tr-pop-title">' + esc(ex.n) + '</b>' +
+      var hm = musOf(x.e), hs = healAt(xi) && soreAsk().indexOf(hm) >= 0 ? srNow(hm) : null;
+      body = '<div class="tr-pop-h tr-pop-head"><b class="tr-pop-title">' + esc(ex.n) +
+          '<span class="tr-pop-sub">' + esc(mnameP(ex.m)) + ' \u00b7 ' + (x.fix ? 'main lift' : ex.rr[0] + '\u2013' + ex.rr[1] + ' reps') + '</span></b>' +
         '<button type="button" class="tr-pop-x" data-t="popclose" aria-label="Close menu">&times;</button></div>' +
         '<div class="tr-pop-list" role="menu">' +
           '<button type="button" class="tr-pop-it tr-pop-item" data-t="exsheet" data-e="' + esc(x.e) + '">' + EA_ICO.note + '<span>Lift details, history &amp; records</span></button>' +
@@ -6049,7 +6075,8 @@
           '<button type="button" class="tr-pop-it tr-pop-item" data-t="restpick" data-e="' + esc(x.e) + '"><span>\u23f1</span><span>Rest timer (' + clock(x.rest) + ')</span></button>' +
           '<button type="button" class="tr-pop-it tr-pop-item" data-t="fmpop" data-x="' + xi + '"><span>\ud83d\udcca</span><span>Set a Focus Metric</span></button>' +
           '<button type="button" class="tr-pop-it tr-pop-item" data-t="note" data-e="' + esc(x.e) + '">' + EA_ICO.note + '<span>' + (note ? 'Edit sticky note' : 'Add sticky note') + '</span></button>' +
-          '<button type="button" class="tr-pop-it tr-pop-item" data-t="exinfotog"><span>\u2139</span><span>' + (T.pr.hideExInfo ? 'Show exercise info' : 'Hide exercise info') + '</span></button>' +
+          (hs ? '<button type="button" class="tr-pop-it tr-pop-item" data-t="healopen" data-m="' + hm + '">' + EA_ICO.warm + '<span>' + esc(mname(hm) + ' ' + SORE_W[hs.v]) + ': change</span></button>' : '') +
+          '<button type="button" class="tr-pop-it tr-pop-item" data-t="exinfotog"><span>\u2139</span><span>' + (infoOn() ? 'Hide rep range and rest on the card' : 'Show rep range and rest on the card') + '</span></button>' +
           (x.s.length > 1 ? '<button type="button" class="tr-pop-it tr-pop-item" data-t="dropset" data-x="' + xi + '">' + EA_ICO.minus + '<span>Remove last unlogged set</span></button>' : '') +
           '<button type="button" class="tr-pop-it tr-pop-item danger tr-pop-danger' + (armed ? ' tr-lnk-arm' : '') + '" data-t="rmex" data-x="' + xi + '">' + EA_ICO.rm +
             '<span>' + (armed ? 'Tap again: remove (' + nDone + ' done)' : 'Remove exercise') + '</span></button>' +
@@ -6121,6 +6148,7 @@
     markTab();
     ticking();
     if (LIVE) wake();
+    if (view && !view.classList.contains('hide')) keepPics();
   }
 
   /* Workout, Progress, History (Blake, 2026-11-01). The block screen had
@@ -7522,8 +7550,11 @@
       // a workout called Workout needs no eyebrow saying so
       '<div>' + (ms || L.n !== 'Workout' ? '<div class="tr-eyebrow">' + (ms ? (L.dl ? 'Deload' : 'Week ' + (L.w + 1)) + ' \u00b7 ' + esc(ms.n.split(' \u00b7 ')[0]) : 'Workout') + '</div>' : '') +
         '<div class="tr-title">' + esc(L.n) + '</div>' +
-        (ms ? '<div class="tr-sub">' + (L.dl ? 'Light and easy: stop every set well short of failure.'
-          : L.ph ? esc(L.ph) : rirSay(L.rir).charAt(0).toUpperCase() + rirSay(L.rir).slice(1) + '.') + '</div>'
+        /* How hard the day is, in a sentence, where the lifts do not say it
+           themselves: an easy week, a strength day's phase, and for someone
+           new, who needs it in words. Otherwise it is on every lift's aim. */
+        (ms ? (L.dl || L.ph || T.pr.lvl === 0 ? '<div class="tr-sub">' + (L.dl ? 'Light and easy: stop every set well short of failure.'
+          : L.ph ? esc(L.ph) : rirSay(L.rir).charAt(0).toUpperCase() + rirSay(L.rir).slice(1) + '.') + '</div>' : '')
           : L.cc ? '<div class="tr-sub">One set at each machine, C1 to C' + stations().length + ', then round again. ' +
             clock(L.cc.sr) + ' to move on, ' + clock(L.cc.rr) + ' after each round; each set stopped about ' + (L.rir || 2) + ' reps short of failure.</div>' : '') +
       '</div>' +
@@ -7549,9 +7580,14 @@
       gs.forEach(function (grp, k) { if (grp.indexOf(i) >= 0) g = k; });
       html += exCard(x, i, labels[i], gs.length > 1 ? { up: g > 0, dn: g < gs.length - 1 } : null);
       var m = musOf(x.e);
-      if (lastOfMuscle(i) && fbReady(m)) html += fbCard(m);
+      // one question at a time: how the muscle felt waits for the last set's own question
+      if (lastOfMuscle(i) && fbReady(m) && !(lastAsk(x) >= 0 && (!foldOn() || x.cc || exOpen(i)))) html += fbCard(m);
     });
     if (L.mc && mcValid(L.mc)) html += mcCard(L.mc);
+    // every lift done: the one thing left, where the last of them was
+    else if (L.x.length && !L.x.some(exLeft) && L.x.some(function (x) { return x.s.some(function (s) { return s.t; }); }) && !L.x.some(function (x) { return lastAsk(x) >= 0; })) {
+      html += '<div class="tr-card tr-alldone"><div class="tr-title">That\u2019s every lift</div><button class="btn-primary tr-go" data-t="finish">Finish workout</button></div>';
+    }
     /* An empty workout has one thing to do, and it is the big button;
        throwing it away is there, and small. Finish is in the bar, one reach
        away from every card. */
@@ -7967,6 +8003,150 @@
     return false;
   }
 
+  /* ------------------------------------------- one lift open at a time
+   *
+   * A workout in progress was every lift laid open one under the other: six
+   * lifts, 4,127 px on a phone, five screens of boxes to do one set (Blake,
+   * 2027-01: "it sure feels really busy"). He goes through it from top to
+   * bottom, so the lift you are on is open and the rest are a line each:
+   * what it is, what it asks, and Swap. Tap a line to open that one instead.
+   *
+   * Which is open is kept on the lift itself (at), so it follows the lift
+   * when it is moved and is still there after a reload. With none marked it
+   * is the first with work left. A pair opens as one. A circuit's stations
+   * stay open together, because you walk round all of them. Settings has
+   * "All open" for anyone who jumps about and would rather scroll than tap. */
+  function foldOn() { return T.pr.fold !== 0; }
+  // a working set still to do, unless you said the lift was done
+  function exLeft(x) {
+    if (!x || x.done) return false;
+    var work = x.s.filter(function (s) { return !s.wu; });
+    return (work.length ? work : x.s).some(function (s) { return !s.t; });
+  }
+  function openGroup() {
+    var gs = moveGroups(), at = -1, first = -1;
+    gs.forEach(function (grp, k) {
+      grp.forEach(function (i) {
+        var x = LIVE.x[i];
+        if (x.cc) return;
+        if (x.at && at < 0) at = k;
+        if (first < 0 && exLeft(x)) first = k;
+      });
+    });
+    return at >= 0 ? gs[at] : first >= 0 ? gs[first] : [];
+  }
+  function exOpen(i) { return !LIVE.x[i].done && openGroup().indexOf(i) >= 0; }
+  function setAt(i) {
+    LIVE.x.forEach(function (x, k) { if (k === i) x.at = 1; else delete x.at; });
+  }
+  /* The lift to do after this one: the other half of its pair, then the ones
+     below it, then back round to any you passed over at the top. */
+  function nextUp(i) {
+    var gs = moveGroups(), g = 0;
+    gs.forEach(function (grp, k) { if (grp.indexOf(i) >= 0) g = k; });
+    for (var k = 0; k < gs.length; k++) {
+      var grp = gs[(g + k) % gs.length];
+      for (var j = 0; j < grp.length; j++) if (!LIVE.x[grp[j]].cc && exLeft(LIVE.x[grp[j]])) return grp[j];
+    }
+    return -1;
+  }
+  function glide(el, block) {
+    if (!el || !el.scrollIntoView) return;
+    /* A glide, unless the phone has been asked for less motion; then the
+       card is simply there, which is where a glide would have ended up. */
+    var still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    try { el.scrollIntoView({ block: block || 'start', behavior: still ? 'auto' : 'smooth' }); } catch (e) { el.scrollIntoView(); }
+  }
+  function exEl(i) { return document.querySelector('#view-train .tr-ex[data-xi="' + i + '"]'); }
+  /* Opening one lift folds another, often a tall one above it, and the page
+     jumped by a screen under the thumb that had just tapped. So the line you
+     tapped is held where it was while the rest folds, and then brought up. */
+  function openAt(i) {
+    var was = exEl(i), y = was ? was.getBoundingClientRect().top : null;
+    setAt(i);
+    saveLive();
+    draw();
+    var el = exEl(i);
+    if (!el) return;
+    if (y !== null) window.scrollBy(0, el.getBoundingClientRect().top - y);
+    var n = el.querySelector('.tr-ex-n');
+    if (n) n.focus({ preventScroll: true });
+    glide(el);
+  }
+  /* Done with a lift: it folds, and the next one opens. Where its muscle is
+     finished too, how that muscle felt is asked first, above the next lift,
+     and that is what comes into view. */
+  function exFinish(i) {
+    var x = LIVE.x[i], m = musOf(x.e);
+    x.done = 1; delete x.open;
+    if (!foldOn() || x.cc) { saveLive(); draw(); return; }
+    var nx = nextUp(i);
+    openAt(nx);
+    var ask = document.querySelector('#view-train .tr-fbc [data-m="' + m + '"]');
+    if (ask) glide(ask.closest('.tr-fbc'));
+    else if (nx < 0) glide(document.querySelector('#view-train .tr-alldone'), 'nearest');
+  }
+  /* Reps to spare, asked once. "It's really hard to know in the first set
+     sometimes, but the third or fourth set it's pretty obvious" (Blake,
+     2027-01), and the sums already take a last set's answer as speaking for
+     the ones before it (spareIn). So the boxes stay and stay optional, and
+     when the last working set is ticked with its own still blank, it is
+     asked for outright. Not in an easy week, where it drives nothing, nor
+     of a set that had none by its nature: all out, to failure, a drop. */
+  function lastAsk(x) {
+    if (!T.pr.rq || !LIVE || LIVE.dl || x.done) return -1;
+    var j = -1;
+    for (var k = 0; k < x.s.length; k++) {
+      if (x.s[k].wu) continue;
+      if (!x.s[k].t) return -1;
+      j = k;
+    }
+    return j < 0 || x.s[j].am || x.s[j].ty || numIn(x.s[j].q) !== null ? -1 : j;
+  }
+  function lastAskHTML(x, i) {
+    if (lastAsk(x) < 0) return '';
+    return '<div class="tr-lastq">' + (rpeOn()
+      ? segQ('Last set: what RPE was it?', 'lastq', '', [['0', '10'], ['1', '9'], ['2', '8'], ['3', '7'], ['4', '\u22646']], ' data-x="' + i + '"')
+      : segQ('Last set: how many more could you do?', 'lastq', '', [['0', '0'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4+']], ' data-x="' + i + '"')) + '</div>';
+  }
+
+  /* A folded lift: what it is, one line of what it asks or how it went, and
+     Swap while nothing of it is done (the machine is taken: one tap). */
+  function foldRow(x, i, label, mv) {
+    var ex = lib(x.e);
+    var work = x.s.filter(function (s) { return !s.wu; }), did = work.filter(function (s) { return s.t; }).length;
+    var any = x.s.some(function (s) { return s.t; }), over = any && !exLeft(x);
+    var say;
+    if (over) {
+      var b = exBest(x), n = x.s.filter(function (s) { return s.t && counts(s); }).length;
+      say = '<span class="tr-fold-ok" aria-hidden="true">\u2713</span> ' + n + ' set' + (n === 1 ? '' : 's') + (b ? ' \u00b7 best ' + esc(b) : '');
+    } else if (any) say = did + ' of ' + work.length + ' set' + (work.length === 1 ? '' : 's') + ' done';
+    else say = esc(foldAsk(x, i));
+    return '<div class="tr-card tr-ex tr-ex-fold' + (over ? ' is-over' : any ? ' is-part' : '') + (label ? ' tr-paired' : '') + '" data-xi="' + i + '">' +
+      (mv ? '<button class="tr-grip" data-x="' + i + '" aria-label="Move ' + esc(ex.n) + (label ? ' and its pair' : '') +
+        ': hold and drag, or use the arrow keys">' + EA_ICO.grip + '</button>' : '') +
+      '<div class="tr-ex-h">' +
+        (label ? '<span class="tr-pair" aria-label="Pair ' + label + '">' + label + '</span>' : '') +
+        mediaThumb(x.e) +
+        '<button class="tr-ex-n" data-t="exopen" data-x="' + i + '" aria-expanded="false"><span class="tr-fold-n">' + esc(ex.n) + '</span>' +
+          '<span class="tr-fold-s">' + (over ? '<span class="sr-only">Done: </span>' : '') + say + '</span></button>' +
+        (any ? '<span class="tr-fmw" id="trfm-' + i + '">' + fmHTML(i) + '</span>'
+          : '<button type="button" class="tr-fold-sw" data-t="swap" data-x="' + i + '" aria-label="Swap ' + esc(ex.n) + '">Swap</button>') +
+      '</div></div>';
+  }
+  /* "3 sets · 120 lb × 10": the sets, and the first one's numbers. A main
+     lift written set by set climbs, so it says from what to what. */
+  function foldAsk(x, i) {
+    var work = x.s.filter(function (s) { return !s.wu; }), n = work.length;
+    var out = n + ' set' + (n === 1 ? '' : 's');
+    var tw = x.fix ? work.map(function (s) { return s.tw; }).filter(fin) : [];
+    if (tw.length && Math.max.apply(null, tw) > Math.min.apply(null, tw)) {
+      return out + ' \u00b7 ' + fmtN(Math.min.apply(null, tw)) + ' to ' + fmtN(Math.max.apply(null, tw)) + ' ' + T.pr.u;
+    }
+    var a = aimOf(x, i);
+    return a ? out + ' \u00b7 ' + a.what.replace(/^Bodyweight/, 'bodyweight') : out;
+  }
+
   function exTucked(x, xi) {
     if (!x || !x.s.some(function (s) { return s.t; })) return false;
     if (x.done) return true;
@@ -7985,6 +8165,17 @@
     return tag + wStr + '\u00d7' + r;
   }
 
+  // today's best set of a lift, as "195 lb × 8"
+  function exBest(x) {
+    var u = (LIVE && LIVE.u) || T.pr.u;
+    var done = x.s.filter(function (s) { return s.t && counts(s); }).map(function (s) { return { w: numIn(s.w) || 0, r: numIn(s.r) || 0 }; });
+    var b = done.length ? (ASST[x.e] ? leastHelp(done, u) : topSet(done, u)) : null;
+    if (!b) return '';
+    return (onBody(x.e) ? (b.w > 0 ? '+' + fmtN(b.w) + ' ' + u : 'BW')
+      : ASST[x.e] ? fmtN(b.w) + ' ' + u + ' help'
+      : fmtN(b.w) + ' ' + u) + ' \u00d7 ' + b.r;
+  }
+
   function exKpiHTML(x, i) {
     var ex = lib(x.e), u = (LIVE && LIVE.u) || T.pr.u;
     var doneAll = x.s.filter(function (s) { return s.t; });
@@ -7997,13 +8188,8 @@
     } else if (doneWu.length) {
       kpis.push('<span class="tr-ex-kpi"><b>' + doneWu.length + '</b> warm-up' + (doneWu.length === 1 ? '' : 's') + '</span>');
     }
-    var best = workNorm.length ? (ASST[x.e] ? leastHelp(workNorm, u) : topSet(workNorm, u)) : null;
-    if (best) {
-      var bwStr = onBody(x.e) ? (best.w > 0 ? '+' + fmtN(best.w) + ' ' + u : 'BW')
-        : ASST[x.e] ? fmtN(best.w) + ' ' + u + ' help'
-        : fmtN(best.w) + ' ' + u;
-      kpis.push('<span class="tr-ex-kpi">Best <b>' + esc(bwStr + ' \u00d7 ' + best.r) + '</b></span>');
-    }
+    var best = exBest(x);
+    if (best) kpis.push('<span class="tr-ex-kpi">Best <b>' + esc(best) + '</b></span>');
     var vol = workNorm.reduce(function (sum, s) { return sum + Math.max(0, s.w) * s.r; }, 0);
     var repsTot = workNorm.reduce(function (sum, s) { return sum + s.r; }, 0);
     if (!ASST[x.e] && vol > 0) {
@@ -8030,24 +8216,46 @@
      was there, split across faint placeholders and a box that said "–".
      Nothing when every set is ticked, and only working sets: a warm-up's
      numbers are not the aim. */
-  function aimHTML(x, i) {
+  function aimOf(x, i) {
     var j = -1;
     for (var k = 0; k < x.s.length; k++) if (!x.s[k].t && !x.s[k].wu) { j = k; break; }
-    if (j < 0) return '';
+    if (j < 0) return null;
     var s = x.s[j], g = ghost(i, j), bodyOn = onBody(x.e);
     var reps = repsPh(x, s, g);
     var load = bodyOn ? (g.w > 0 ? '+' + fmtN(g.w) + ' ' + T.pr.u : 'Bodyweight')
       : g.w !== null && g.w !== undefined ? fmtN(g.w) + ' ' + T.pr.u : '';
-    var what = (load ? load + ' \u00d7 ' : '') + reps + (load ? '' : ' reps');
-    var rir = fin(x.rir) ? (x.rir > 0 ? 'stop with ' + x.rir + ' to spare' : 'to your last good rep') : '';
-    return '<div class="tr-aim" data-x="' + i + '"><b>Aim: ' + esc(what) + '</b>' + (rir ? '<span> \u00b7 ' + esc(rir) + '</span>' : '') + '</div>';
+    return { j: j, what: (load ? load + ' \u00d7 ' : '') + reps + (load ? '' : ' reps') };
   }
+  /* And why it is that, under it, until the first set is done: one more rep,
+     up a step, held back by how hard last time was. That was a coloured bar
+     of its own over the aim, saying the same numbers a second time. */
+  function aimHTML(x, i, fresh) {
+    var a = aimOf(x, i);
+    if (!a) return '';
+    var rir = fin(x.rir) ? (x.rir > 0 ? 'stop with ' + x.rir + ' to spare' : 'to your last good rep') : '';
+    var wy = fresh ? whyW(x) : '', up = wy ? whyWKind(x) : '', ef = fresh ? efNote(x, i) : '';
+    return '<div class="tr-aim" data-x="' + i + '"><div><b>Aim: ' + esc(a.what) + '</b>' + (rir ? '<span> \u00b7 ' + esc(rir) + '</span>' : '') + '</div>' +
+      (wy ? '<div class="tr-aim-why' + (up === 'w' || up === 'r' ? ' is-up' : '') + '">' + esc(wy) + '</div>' : '') + ef + '</div>';
+  }
+  // the line of facts under a lift's name: on for someone new, off until asked for otherwise
+  function infoOn() { return T.pr.inf === null ? T.pr.lvl === 0 : !!T.pr.inf; }
 
+  /* The set whose rest is drawn under it: the one you are resting from until
+     the rest is up, or else the next working set to do. -1 when nothing
+     follows it. */
+  function restRow(x, i) {
+    var rs = LIVE.rs, j = -1;
+    if (rs && !rs.rung && rs.x === i && (!rs.e || rs.e === x.e) && x.s[rs.s] && x.s[rs.s].t && !x.s[rs.s].wu && x.s[rs.s + 1] && !x.s[rs.s + 1].t) j = rs.s;
+    for (var k = 0; j < 0 && k < x.s.length; k++) if (!x.s[k].wu && !x.s[k].t) j = k;
+    return j < x.s.length - 1 ? j : -1;
+  }
   function exCard(x, i, label, mv) {
     var ex = lib(x.e);
     var rq = !!T.pr.rq;
     var nb = T.pr.lvl === 0;
-    if (exTucked(x, i)) {
+    var fold = foldOn() && !x.cc;
+    if (fold && !exOpen(i)) return foldRow(x, i, label, mv);
+    if (!fold && exTucked(x, i)) {
       return '<div class="tr-card tr-ex tr-ex-tuck' + (label ? ' tr-paired' : '') + (rq ? ' tr-rq' : '') + '" data-xi="' + i + '">' +
         (mv ? '<button class="tr-grip" data-x="' + i + '" aria-label="Move ' + esc(ex.n) + (label && !x.cc ? ' and its pair' : '') +
           ': hold and drag, or use the arrow keys">' + EA_ICO.grip + '</button>' : '') +
@@ -8067,6 +8275,7 @@
     var mate = label ? LIVE.x[partner(i)] : null;
     var cue = backCue(ex);
     var num = 0, bodyOn = onBody(x.e), lf = lowFirst(i);
+    var rr = restRow(x, i);
     var rows = x.s.map(function (s, j) {
       var g = ghost(i, j);
       var ph = bodyOn && !(g.w > 0) ? 'BW' : g.w !== null ? fmtN(g.w) : '';
@@ -8100,8 +8309,10 @@
       '<div class="tr-lo" id="trlo-' + i + '-' + j + '" aria-live="polite">' + (j === lf.j ? esc(lf.t) : '') + '</div>' +
       /* The rest that follows this set, between it and the next, the way
          Strong draws it — between working sets (or none before a drop set),
-         while warm-ups stay unsplit. Tap it to adjust the rest timer. */
-      (j < x.s.length - 1 && !s.wu ? (function () {
+         while warm-ups stay unsplit. Tap it to adjust the rest timer. Only on
+         the set you are on (restRow): one between every pair of sets was four
+         clocks on a lift, and Blake (2027-01-02) needs the one. */
+      (j === rr ? (function () {
         var rdef = x.s[j + 1].ty === 'd' ? 'no rest' : clock(restAfter(i, j));
         return '<div class="tr-rdiv"><button type="button" class="tr-rdiv-b" id="trrdiv-' + i + '-' + j + '" data-t="restpick" data-e="' + esc(x.e) + '" data-x="' + i + '" data-s="' + j + '" data-rest-default="' + esc(rdef) + '" aria-label="Rest after this set: ' +
           (x.s[j + 1].ty === 'd' ? 'none, a drop set follows' : clock(restAfter(i, j))) + '. Change the rest for ' + esc(ex.n) + '">' +
@@ -8111,16 +8322,37 @@
     // nothing ticked yet on this lift: the notes for before the first set
     var fresh = !x.s.some(function (s) { return s.t; });
     var nWork = x.s.filter(counts).length;
-    var wy = whyW(x), wyk = wy ? whyWKind(x) : '';
     var ms = LIVE.ms ? T.ms[LIVE.ms] : null;
-    // the reps in reserve when they are not the day's, which the header says
+    // the reps in reserve when they are not the day's, which the header says to someone new
     var rirHere = x.rir !== null && x.rir !== undefined && !(ms && x.rir === LIVE.rir);
     // the bar when it is not the usual one
     var barHere = onBar(ex) && (barSet(x.e) || barAt(x.e) !== T.pr.bar);
     var first = fresh && nb;
-    var armed = S.arm === 'rm:' + i, nDone = x.s.filter(function (z) { return z.t; }).length;
+    var nDone = x.s.filter(function (z) { return z.t; }).length;
     var workSets = x.s.filter(function (z) { return !z.wu; });
     var allWorkDone = workSets.length > 0 && workSets.every(function (z) { return z.t; });
+    var nxt = fold && allWorkDone ? nextUp(i) : -1, nxn = nxt >= 0 ? lib(LIVE.x[nxt].e).n : '';
+    /* Under the name, only what you need to do this lift. "Hamstrings \u00b7 6\u201310
+       reps \u00b7 rest 2:30 \u00b7 Hide info" was a line on every card, and the aim and
+       the rest pills say the parts of it that matter; the lift's \u22ef has the
+       rest. Someone new still gets it all, and anyone can turn it back on. */
+    var full = infoOn();
+    var facts = full ? esc(mnameP(ex.m)) + ' \u00b7 ' + (x.fix ? 'main lift, set by set'
+          : (nb ? nWork + ' set' + (nWork === 1 ? '' : 's') + ' of ' : '') + ex.rr[0] + '\u2013' + ex.rr[1] + ' reps') +
+        (rirHere ? ' \u00b7 ' + (nb ? (x.rir ? 'stop with ' + x.rir + ' rep' + (x.rir === 1 ? '' : 's') + ' to spare' : 'to your last good rep') : effSay(x.rir)) : '') +
+        (x.cc && LIVE.cc ? ccSay(i)
+          : mate ? ' \u00b7 alternate with ' + esc(lib(mate.e).n) + ', ' + clock(T.pr.rp) + ' between'
+          : ' \u00b7 <button class="tr-lnk tr-barl" data-t="restpick" data-e="' + esc(x.e) + '" aria-label="Rest ' + clock(x.rest) + ' for ' + esc(ex.n) + '. Change">rest ' + clock(x.rest) + '</button>') +
+        (fin(x.tm) ? ' \u00b7 training max ' + fmtN(x.tm) + ' ' + T.pr.u : '') +
+        (nb ? ' \u00b7 <button class="tr-lnk tr-barl" data-t="exhow" data-e="' + esc(x.e) + '">how to</button>' : '')
+      : [x.cc && LIVE.cc ? ccSay(i).replace(/^ \u00b7 t/, 'T') : mate ? 'Alternate with ' + esc(lib(mate.e).n) + ', ' + clock(T.pr.rp) + ' between' : '',
+        fin(x.tm) ? 'Training max ' + fmtN(x.tm) + ' ' + T.pr.u : ''].filter(Boolean).join(' \u00b7 ');
+    var info = (facts ? '<span class="tr-ex-m">' + facts + '</span>' : '') +
+      (full && nb && x.s.some(function (s) { return s.wu; }) ? '<span class="tr-ex-m">W is a warm-up: done, not counted, and a short rest after it.</span>' : '') +
+      (cue ? '<span class="tr-cue">' + esc(cue) + '</span>' : '') +
+      (x.swn ? '<span class="tr-ex-m">' + esc(x.swn) + '</span>' : '') +
+      homeNote(x, i) +
+      (full && nb ? firstTime(x) : '');
     return '<div class="tr-card tr-ex' + (label ? ' tr-paired' : '') + (rq ? ' tr-rq' : '') + '" data-xi="' + i + '">' +
       /* Hold it and every card folds to its name, to be dragged where it
          goes, the way Strong does it; the arrow keys move it a place. */
@@ -8128,30 +8360,12 @@
         ': hold and drag, or use the arrow keys">' + EA_ICO.grip + '</button>' : '') +
       '<div class="tr-ex-h">' +
         (label ? '<span class="tr-pair" aria-label="' + (x.cc ? 'Station ' : 'Pair ') + label + '">' + label + '</span>' : '') +
-        mediaThumb(x.e) +
+        mediaThumb(x.e, true) +
         // new to lifting, the name opens how it is done
         '<button class="tr-ex-n" data-t="' + (nb ? 'exhow' : 'exsheet') + '" data-e="' + esc(x.e) + '">' + esc(ex.n) + '</button>' +
         '<span class="tr-fmw" id="trfm-' + i + '">' + fmHTML(i) + '</span>' +
         '<button type="button" class="tr-expop-b" data-t="expop" data-x="' + i + '" aria-label="More options for ' + esc(ex.n) + '">\u22ef</button>' +
-        '<div class="tr-ex-info' + (T.pr.hideExInfo ? ' is-hidden' : '') + '">' +
-          '<span class="tr-ex-m">' + esc(mnameP(ex.m)) + ' \u00b7 ' + (x.fix ? 'main lift, set by set'
-              : (nb ? nWork + ' set' + (nWork === 1 ? '' : 's') + ' of ' : '') + ex.rr[0] + '\u2013' + ex.rr[1] + ' reps') +
-            (rirHere ? ' \u00b7 ' + (nb ? (x.rir ? 'stop with ' + x.rir + ' rep' + (x.rir === 1 ? '' : 's') + ' to spare' : 'to your last good rep') : effSay(x.rir)) : '') +
-            (x.cc && LIVE.cc ? ccSay(i)
-              : mate ? ' \u00b7 alternate with ' + esc(lib(mate.e).n) + ', ' + clock(T.pr.rp) + ' between'
-              : ' \u00b7 <button class="tr-lnk tr-barl" data-t="restpick" data-e="' + esc(x.e) + '" aria-label="Rest ' + clock(x.rest) + ' for ' + esc(ex.n) + '. Change">rest ' + clock(x.rest) + '</button>') +
-            (fin(x.tm) ? ' \u00b7 training max ' + fmtN(x.tm) + ' ' + T.pr.u : '') +
-            (nb ? ' \u00b7 <button class="tr-lnk tr-barl" data-t="exhow" data-e="' + esc(x.e) + '">how to</button>' : '') +
-            ' \u00b7 <button type="button" class="tr-lnk tr-barl tr-ex-infotog" data-t="exinfotog" aria-label="Hide exercise explanation">Hide info</button>' +
-          '</span>' +
-          (nb && x.s.some(function (s) { return s.wu; }) ? '<span class="tr-ex-m">W is a warm-up: done, not counted, and a short rest after it.</span>' : '') +
-          (cue ? '<span class="tr-cue">' + esc(cue) + '</span>' : '') +
-          (x.swn ? '<span class="tr-ex-m">' + esc(x.swn) + '</span>' : '') +
-          homeNote(x, i) +
-          (fresh ? efNote(x, i) : '') +
-          (nb ? firstTime(x) : '') +
-        '</div>' +
-        (T.pr.hideExInfo ? '<button type="button" class="tr-lnk tr-ex-infoshow" data-t="exinfotog" aria-label="Show exercise explanation">Show info</button>' : '') +
+        (info ? '<div class="tr-ex-info">' + info + '</div>' : '') +
         (barHere || x.s.some(function (s) { return s.am; }) || ASST[x.e] || (first && SAFETY[x.e]) ? '<div class="tr-ex-safety">' +
           (barHere ? '<span class="tr-ex-m"><button class="tr-lnk tr-barl" data-t="barpick" data-e="' + esc(x.e) + '" aria-label="' + esc(barName(x.e)) + ' for ' + esc(ex.n) + ': ' +
             fmtN(barAt(x.e)) + ' ' + T.pr.u + '. Change">' + esc(barLabelAt(x.e)) + '</button></span>' : '') +
@@ -8159,47 +8373,58 @@
           (ASST[x.e] ? '<span class="tr-ex-m">Type the machine\u2019s help as the weight: less help is progress.</span>' : '') +
           (first && SAFETY[x.e] ? '<div class="tr-first tr-safe"><b>Safety first.</b> ' + esc(SAFETY[x.e]) + '</div>' : '') +
         '</div>' : '') +
-        ((wy && fresh) || note ? '<button type="button" class="tr-cue-bar' + (note ? ' tr-exnt' : '') + (wy && fresh ? ' tr-ovl tr-ovl-' + wyk : '') + '" data-t="note" data-e="' + esc(x.e) + '" aria-label="' + esc((note ? 'Your note on ' + ex.n + ': ' + note + '. ' : '') + (wy && fresh ? wy + '. ' : '') + 'Edit') + '">' +
-          '<span class="tr-cue-txt">' +
-            (note ? '<span class="tr-exnt-l">Note</span> ' + esc(note) : '') +
-            (note && wy && fresh ? '<span class="tr-cue-sep">\u00b7</span>' : '') +
-            (wy && fresh ? '<span class="tr-cue-wy">' + esc(wy) + '</span>' : '') +
-          '</span>' +
-          '<span class="tr-cue-ed" aria-hidden="true">' + (note ? 'Edit' : '+ Note') + '</span>' +
+        // your own note on it, when you have written one; the lift's \u22ef is where to add one
+        (note ? '<button type="button" class="tr-cue-bar tr-exnt" data-t="note" data-e="' + esc(x.e) + '" aria-label="' + esc('Your note on ' + ex.n + ': ' + note + '. Edit') + '">' +
+          '<span class="tr-cue-txt"><span class="tr-exnt-l">Note</span> ' + esc(note) + '</span>' +
+          '<span class="tr-cue-ed" aria-hidden="true">Edit</span>' +
         '</button>' : '') +
       '</div>' +
-      aimHTML(x, i) +
+      aimHTML(x, i, fresh) +
       healHTML(i) +
-      '<div class="tr-set tr-set-h" aria-hidden="true"><span>Set</span><span>' + (nb ? 'Last time' : 'Previous') + '</span><span>' + (bodyOn ? '+' : '') + T.pr.u + '</span><span>Reps</span>' +
+      '<div class="tr-set tr-set-h" aria-hidden="true"><span>Set</span><span><span class="tr-pv-l">' + (nb ? 'Last time' : 'Previous') + '</span><span class="tr-pv-s">Last</span></span><span>' + (bodyOn ? '+' : '') + T.pr.u + '</span><span>Reps</span>' +
         (rq ? (rpeOn() ? '<span title="Rate of perceived exertion">RPE</span>' : '<span title="Reps to spare: how many more you could have done">Spare</span>') : '') + '<span></span></div>' +
       rows +
-      /* Under the sets, only what is done to the sets: another set, first and
-         dark as the thing done most, and one fewer. Warm-ups, Plates, Swap,
-         Note and Remove were a row of seven beside them, the same five the
-         lift's ⋯ already holds (#trPop, since #194); the redesign's review
-         (2026-11-07) counted seven equal buttons on a card as the thing to
-         cut, and 2b moves them to the ⋯ alone. */
+      lastAskHTML(x, i) +
+      /* Under the sets, only what is done to the sets: another set, and one
+         fewer. Warm-ups, Plates, Swap, Note and Remove were a row of seven
+         beside them, the same five the lift's ⋯ already holds (#trPop, since
+         #194); the redesign's review (2026-11-07) counted seven equal buttons
+         on a card as the thing to cut, and 2b moved them to the ⋯ alone. Swap
+         came back in 2027-01: Blake uses it on any day the gym is busy, and
+         two taps in was one too many. + Set is no longer dark, because the
+         one dark thing on the card is the set to tick and the green is Done. */
       '<div class="tr-ex-a">' +
         '<button class="tr-ea tr-ea-add" data-t="addset" data-x="' + i + '" aria-label="Add a set of ' + esc(ex.n) + '">' + EA_ICO.plus + '<span>Set</span></button>' +
         (x.s.length > 1 ? eaBtn('dropset', 'minus', 'Set', ' data-x="' + i + '"', 'Take off the last set') : '') +
+        eaBtn('swap', 'swap', 'Swap', ' data-x="' + i + '"', 'Swap ' + ex.n) +
       '</div>' +
       /* Done, at the foot of the card (Blake, 2026-11-06). Beside the name it
          shared a line with the "14 reps vs last" badge and the menu, and on a
          phone the menu fell to a line of its own under the name. Here it is
          the last thing under the sets, where a finished lift's thumb already
          is, and green once every working set is ticked. */
-      (nDone > 0 ? '<button type="button" class="tr-ex-done-b tr-ex-done-foot' + (allWorkDone ? ' is-ready' : '') + '" data-t="exdone" data-x="' + i + '" aria-label="Mark ' + esc(ex.n) + ' complete and collapse">\u2713 Done</button>' : '') +
+      (nDone > 0 ? '<button type="button" class="tr-ex-done-b tr-ex-done-foot' + (allWorkDone ? ' is-ready' : '') + '" data-t="exdone" data-x="' + i + '" aria-label="' +
+        esc(nxn ? 'Done with ' + ex.n + ', next: ' + nxn : 'Mark ' + ex.n + ' complete and collapse') + '">\u2713 Done' + (nxn ? '<span class="tr-done-nx">Next: ' + esc(nxn) + '</span>' : '') + '</button>' : '') +
     '</div>';
   }
 
   /* How a muscle healed since you last trained it, asked at its first
      exercise rather than all together before the first set: a line when
      last time's answer stands, the three answers when it doesn't, or when
-     the line is tapped. */
+     the line is tapped. The line is for before you start: once a set of the
+     muscle is done it goes, and the lift's ⋯ still has it. With one lift open
+     at a time it is asked on whichever of them you opened first. */
+  function healAt(i) {
+    if (!foldOn() || LIVE.x[i].cc) return firstOfMuscle(i);
+    var m = musOf(LIVE.x[i].e);
+    for (var j = 0; j < i; j++) if (musOf(LIVE.x[j].e) === m && exOpen(j)) return false;
+    return true;
+  }
   function healHTML(i) {
     var m = musOf(LIVE.x[i].e);
-    if (!firstOfMuscle(i) || soreAsk().indexOf(m) < 0) return '';
+    if (!healAt(i) || soreAsk().indexOf(m) < 0) return '';
     var now = srNow(m), open = LIVE.sro && LIVE.sro[m];
+    if (now && !open && trainedNow(m)) return '';
     if (now && !open) {
       var say = mname(m) + ' ' + SORE_W[now.v];
       return '<button class="tr-heal" data-t="healopen" data-m="' + m + '" aria-label="' + esc(say + (now.pre ? ', as last time' : '') + '. Change') + '">' +
@@ -8256,8 +8481,11 @@
       if (ASST[x.e] && d < 0) return fmtN(-d) + ' ' + T.pr.u + ' less help \u2014 you hit the top of the range last time.';
       return 'Up ' + fmtN(d) + ' ' + T.pr.u + ' \u2014 you hit the top of the range last time.';
     }
-    if (k === 'r') return (s.tw > 0 ? 'Same weight \u2014 aim' : 'Aim') + ' for ' + s.tr + ' reps, one more than last time.';
-    if (k === 'hold') return (s.tw > 0 ? 'Hold ' + fmtN(s.tw) + ' ' + T.pr.u + ' \u2014 own ' : 'Own ') + s.tr + ' reps across all sets.';
+    if (k === 'r') {
+      var up = s.tr - s.pr, more = up === 1 ? 'one more rep' : up + ' more reps';
+      return (s.tw > 0 ? 'Same weight, ' + more : more.charAt(0).toUpperCase() + more.slice(1)) + ' than last time.';
+    }
+    if (k === 'hold') return 'Same as last time: own ' + s.tr + ' reps across all sets.';
     return '';
   }
 
@@ -8410,7 +8638,7 @@
       if (fin(f.j)) said.push((T.pr.bk ? 'back & joints ' : 'joints ') + JOINT_W[f.j]);
       // last time's answers, standing: said as that, so a line nobody tapped doesn't read as one somebody did
       var pre = Object.keys(all.pre).length > 0;
-      return '<button class="tr-card tr-ask tr-fbt" data-t="fbopen" data-m="' + m + '">' +
+      return '<button class="tr-card tr-ask tr-fbt' + (foldOn() ? ' tr-fbt-q' : '') + '" data-t="fbopen" data-m="' + m + '">' +
         '<span class="tr-fbt-n">' + esc(mname(m)) + '</span>' +
         '<span class="tr-fbt-s">' + esc(said.length ? said.join(' \u00b7 ') + (pre ? ' \u00b7 as last time' : '') : 'not rated yet') + '</span>' +
         '<span class="tr-fbt-e">' + (said.length ? (pre ? 'Change' : 'Edit') : 'Rate') + '</span></button>' + (f.j === 2 ? HURT_NOTE : '');
@@ -10331,592 +10559,6 @@
     return '<div class="tr-first"><b>First time?</b> ' + how + '</div>';
   }
 
-  function exRigOf(e, ex) {
-    ex = ex || lib(e);
-    var p = ex.p || '';
-    if (e === 'cgbp') return 'bench-flat';
-    if (e === 'bench-dip') return 'dip';
-    if (e === 'diamond' || e === 'pike-pushup' || e === 'dec-pushup' || e === 'cg-pushup' || e === 'hspu') return 'pushup';
-    if (e === 'calf-lp') return 'leg-press';
-    if (e === 'belt-squat') return 'squat';
-    if (p === 'incline') return 'bench-incline';
-    if (p === 'flat') return ex.q === 'bw' ? 'pushup' : 'bench-flat';
-    if (p === 'dip') return 'dip';
-    if (p === 'fly') return ex.m === 'rear' ? 'rear-delt' : 'fly';
-    if (p === 'vert') return 'vert-pull';
-    if (p === 'horiz') return 'horiz-row';
-    if (ex.m === 'back' && p === 'iso') return 'pullover';
-    if (p === 'machine') return 'leg-press';
-    if (p === 'single') return 'lunge-split';
-    if (p === 'ext') return 'leg-ext';
-    if (p === 'squat') return 'squat';
-    if (p === 'hinge') return 'hinge';
-    if (p === 'curl') return 'leg-curl';
-    if (p === 'thrust') return 'hip-thrust';
-    if (ex.m === 'glutes' && p === 'iso') return 'glute-iso';
-    if (p === 'raise') return 'lat-raise';
-    if (ex.m === 'rear') return 'rear-delt';
-    if (p === 'press') return 'ohp';
-    if (ex.m === 'chest') return ex.q === 'bw' ? 'pushup' : 'bench-flat';
-    if (ex.m === 'back') return 'horiz-row';
-    if (ex.m === 'quads') return 'squat';
-    if (ex.m === 'hams') return 'hinge';
-    if (ex.m === 'glutes') return 'hip-thrust';
-    if (ex.m === 'front') return 'ohp';
-    if (ex.m === 'side') return 'lat-raise';
-    if (ex.m === 'biceps') return 'bicep-curl';
-    if (ex.m === 'triceps') return 'tricep-ext';
-    if (ex.m === 'calves') return 'calf-raise';
-    if (ex.m === 'traps') return 'shrug';
-    if (ex.m === 'abs') return 'core';
-    return 'squat';
-  }
-
-  function exAnimSVG(e, ex) {
-    ex = ex || lib(e);
-    var rig = exRigOf(e, ex);
-    var q = ex.q || 'bb';
-    var sp = 'calcMode="spline" keyTimes="0;0.45;0.55;1" keySplines="0.4 0 0.2 1;0.2 0 0.2 1;0.4 0 0.2 1" dur="2.6s" repeatCount="indefinite"';
-    var rot = function (v0, v1) {
-      return '<animateTransform attributeName="transform" type="rotate" values="' + v0 + ';' + v1 + ';' + v1 + ';' + v0 + '" ' + sp + '/>';
-    };
-    var tr = function (v0, v1) {
-      return '<animateTransform attributeName="transform" type="translate" values="' + v0 + ';' + v1 + ';' + v1 + ';' + v0 + '" ' + sp + '/>';
-    };
-    var pulse = '<animate attributeName="opacity" values="0.45;0.95;0.95;0.45" ' + sp + '/>';
-    var propWeight = function (x, y) {
-      if (q === 'bb' || q === 'sm') {
-        return '<g transform="translate(' + x + ',' + y + ')">' +
-          '<rect x="-5" y="-13" width="10" height="26" rx="2" fill="#38bdf8" stroke="#0284c7" stroke-width="1.2"/>' +
-          '<rect x="-8" y="-9" width="3" height="18" rx="1" fill="#7dd3fc"/>' +
-          '<circle cx="0" cy="0" r="3.5" fill="#e2e8f0"/>' +
-        '</g>';
-      }
-      if (q === 'db') {
-        return '<g transform="translate(' + x + ',' + y + ')">' +
-          '<rect x="-8" y="-4" width="16" height="8" rx="2" fill="#38bdf8" stroke="#0284c7" stroke-width="1"/>' +
-          '<rect x="-10" y="-6" width="4" height="12" rx="1.5" fill="#7dd3fc"/>' +
-          '<rect x="6" y="-6" width="4" height="12" rx="1.5" fill="#7dd3fc"/>' +
-        '</g>';
-      }
-      if (q === 'cb' || q === 'mc') {
-        return '<g transform="translate(' + x + ',' + y + ')">' +
-          '<circle cx="0" cy="0" r="5" fill="#f59e0b" stroke="#fde68a" stroke-width="1.5"/>' +
-        '</g>';
-      }
-      return '';
-    };
-    var scene = '', cue = '2s control ↓ · 1s drive ↑';
-
-    if (rig === 'bench-flat') {
-      cue = '2s lower to chest · 1s press up';
-      scene =
-        '<line x1="25" y1="172" x2="295" y2="172" class="ea-floor"/>' +
-        '<rect x="68" y="132" width="136" height="10" rx="4" class="ea-bench"/>' +
-        '<rect x="82" y="142" width="8" height="30" class="ea-frame"/><rect x="184" y="142" width="8" height="30" class="ea-frame"/>' +
-        (q === 'bb' ? '<line x1="106" y1="62" x2="106" y2="172" class="ea-rack"/>' : '') +
-        '<path d="M 118 68 L 118 110" class="ea-path"/>' +
-        '<circle cx="84" cy="121" r="10" class="ea-head"/>' +
-        '<path d="M 96 125 Q 134 118 176 126 L 198 130 L 222 148 L 226 170" class="ea-limb"/>' +
-        '<ellipse cx="122" cy="119" rx="16" ry="7" class="ea-mus">' + pulse + '</ellipse>' +
-        '<g transform="translate(114,122)">' +
-          '<g>' + rot('-12 0 0', '58 0 0') +
-            '<line x1="0" y1="0" x2="0" y2="-28" class="ea-arm"/>' +
-            '<g transform="translate(0,-28)">' +
-              '<g>' + rot('12 0 0', '-58 0 0') +
-                '<line x1="0" y1="0" x2="0" y2="-26" class="ea-arm"/>' +
-                propWeight(0, -28) +
-              '</g>' +
-            '</g>' +
-          '</g>' +
-        '</g>';
-    } else if (rig === 'bench-incline') {
-      cue = '2s lower to upper chest · 1s press';
-      scene =
-        '<line x1="25" y1="172" x2="295" y2="172" class="ea-floor"/>' +
-        (q === 'sm' ? '<line x1="132" y1="36" x2="132" y2="172" class="ea-rack"/>' : '<line x1="112" y1="48" x2="112" y2="172" class="ea-rack"/>') +
-        '<path d="M 96 92 L 154 142 L 188 136" class="ea-bench-stroke"/>' +
-        '<line x1="112" y1="110" x2="112" y2="172" class="ea-frame"/><line x1="168" y1="140" x2="168" y2="172" class="ea-frame"/>' +
-        '<path d="M 132 54 L 132 98" class="ea-path"/>' +
-        '<circle cx="106" cy="84" r="10" class="ea-head"/>' +
-        '<path d="M 114 94 L 154 134 L 192 132 L 210 170" class="ea-limb"/>' +
-        '<ellipse cx="128" cy="102" rx="13" ry="7" transform="rotate(35 128 102)" class="ea-mus">' + pulse + '</ellipse>' +
-        '<g transform="translate(124,102)">' +
-          '<g>' + rot('-8 0 0', '55 0 0') +
-            '<line x1="0" y1="0" x2="4" y2="-26" class="ea-arm"/>' +
-            '<g transform="translate(4,-26)">' +
-              '<g>' + rot('8 0 0', '-55 0 0') +
-                '<line x1="0" y1="0" x2="4" y2="-24" class="ea-arm"/>' +
-                propWeight(4, -26) +
-              '</g>' +
-            '</g>' +
-          '</g>' +
-        '</g>';
-    } else if (rig === 'pushup') {
-      var isPike = e === 'pike-pushup', isInc = e === 'inc-pushup';
-      cue = '2s chest to floor · 1s press up';
-      scene =
-        '<line x1="25" y1="170" x2="295" y2="170" class="ea-floor"/>' +
-        (isInc ? '<rect x="196" y="142" width="44" height="28" rx="4" class="ea-bench"/>' : '') +
-        '<path d="M 206 112 L 206 146" class="ea-path"/>' +
-        '<g transform="translate(82,166)">' +
-          '<g>' + rot('0 0 0', isPike ? '14 0 0' : '16 0 0') +
-            (isPike
-              ? '<path d="M 0 0 L 54 -68 L 116 -26" class="ea-limb"/>' +
-                '<circle cx="126" cy="-18" r="9" class="ea-head"/>' +
-                '<ellipse cx="104" cy="-34" rx="11" ry="6" class="ea-mus">' + pulse + '</ellipse>'
-              : '<path d="M 0 0 L 66 -24 L 126 -46" class="ea-limb"/>' +
-                '<circle cx="140" cy="-51" r="9.5" class="ea-head"/>' +
-                '<ellipse cx="112" cy="-38" rx="14" ry="6" transform="rotate(-19 112 -38)" class="ea-mus">' + pulse + '</ellipse>') +
-          '</g>' +
-        '</g>' +
-        '<line x1="210" y1="' + (isInc ? '142' : '168') + '" x2="196" y2="136" class="ea-arm">' +
-          '<animate attributeName="y2" values="122;148;148;122" ' + sp + '/>' +
-        '</line>';
-    } else if (rig === 'dip') {
-      cue = '2s lower shoulders below elbows · 1s lockout';
-      scene =
-        '<line x1="25" y1="176" x2="295" y2="176" class="ea-floor"/>' +
-        '<path d="M 116 176 L 116 96 L 196 96" class="ea-frame-stroke"/>' +
-        '<path d="M 160 66 L 160 102" class="ea-path"/>' +
-        '<g>' + tr('0,0', '0,26') +
-          '<circle cx="164" cy="48" r="10" class="ea-head"/>' +
-          '<path d="M 160 60 L 148 106 L 138 140 L 122 152" class="ea-limb"/>' +
-          '<ellipse cx="158" cy="76" rx="9" ry="13" class="ea-mus">' + pulse + '</ellipse>' +
-          '<line x1="156" y1="66" x2="146" y2="96" class="ea-arm"/>' +
-        '</g>' +
-        '<circle cx="146" cy="96" r="4" fill="#f59e0b"/>';
-    } else if (rig === 'fly') {
-      cue = '2s wide stretch · 1s hug together';
-      scene =
-        '<circle cx="160" cy="48" r="11" class="ea-head"/>' +
-        '<path d="M 136 66 L 184 66 L 176 132 L 144 132 Z" class="ea-torso"/>' +
-        '<ellipse cx="149" cy="86" rx="11" ry="9" class="ea-mus">' + pulse + '</ellipse>' +
-        '<ellipse cx="171" cy="86" rx="11" ry="9" class="ea-mus">' + pulse + '</ellipse>' +
-        '<path d="M 86 88 Q 120 118 152 94" class="ea-path"/><path d="M 234 88 Q 200 118 168 94" class="ea-path"/>' +
-        '<g transform="translate(136,74)">' +
-          '<g>' + rot('-10 0 0', '-62 0 0') +
-            '<line x1="0" y1="0" x2="-46" y2="8" class="ea-arm"/>' +
-            propWeight(-50, 8) +
-          '</g>' +
-        '</g>' +
-        '<g transform="translate(184,74)">' +
-          '<g>' + rot('10 0 0', '62 0 0') +
-            '<line x1="0" y1="0" x2="46" y2="8" class="ea-arm"/>' +
-            propWeight(50, 8) +
-          '</g>' +
-        '</g>';
-    } else if (rig === 'vert-pull') {
-      var isPullup = q === 'bw' || e === 'as-pullup';
-      cue = isPullup ? '1s pull chest to bar · 2s full hang' : '1s drive elbows to ribs · 2s stretch up';
-      scene = isPullup
-        ? '<line x1="90" y1="34" x2="230" y2="34" class="ea-rack"/>' +
-          '<path d="M 160 88 L 160 52" class="ea-path"/>' +
-          '<line x1="134" y1="34" x2="144" y2="66" class="ea-arm"><animate attributeName="y2" values="76;46;46;76" ' + sp + '/></line>' +
-          '<line x1="186" y1="34" x2="176" y2="66" class="ea-arm"><animate attributeName="y2" values="76;46;46;76" ' + sp + '/></line>' +
-          '<g>' + tr('0,16', '0,-18') +
-            '<circle cx="160" cy="60" r="10" class="ea-head"/>' +
-            '<path d="M 140 74 L 180 74 L 170 126 L 150 126 Z" class="ea-torso"/>' +
-            '<ellipse cx="144" cy="94" rx="7" ry="15" class="ea-mus">' + pulse + '</ellipse>' +
-            '<ellipse cx="176" cy="94" rx="7" ry="15" class="ea-mus">' + pulse + '</ellipse>' +
-            '<line x1="153" y1="126" x2="153" y2="172" class="ea-limb"/><line x1="167" y1="126" x2="167" y2="172" class="ea-limb"/>' +
-          '</g>'
-        : '<line x1="25" y1="176" x2="295" y2="176" class="ea-floor"/>' +
-          '<path d="M 96 176 L 96 24 L 164 24" class="ea-rack"/>' +
-          '<rect x="136" y="136" width="44" height="8" rx="3" class="ea-bench"/>' +
-          '<line x1="160" y1="24" x2="160" y2="54" class="ea-cable"><animate attributeName="y2" values="46;86;86;46" ' + sp + '/></line>' +
-          '<path d="M 160 48 L 160 88" class="ea-path"/>' +
-          '<circle cx="162" cy="74" r="10" class="ea-head"/>' +
-          '<path d="M 146 88 L 178 88 L 172 136 L 152 136 Z" class="ea-torso"/>' +
-          '<ellipse cx="148" cy="106" rx="7" ry="14" class="ea-mus">' + pulse + '</ellipse>' +
-          '<ellipse cx="176" cy="106" rx="7" ry="14" class="ea-mus">' + pulse + '</ellipse>' +
-          '<g>' + tr('0,0', '0,38') +
-            '<line x1="130" y1="48" x2="190" y2="48" class="ea-bar"/>' +
-            '<line x1="134" y1="48" x2="148" y2="88" class="ea-arm"/>' +
-            '<line x1="186" y1="48" x2="176" y2="88" class="ea-arm"/>' +
-          '</g>';
-    } else if (rig === 'horiz-row') {
-      var isSeated = e === 'cb-row' || e === 'mc-row';
-      cue = '1s pull to ribs & squeeze · 2s reach';
-      scene = isSeated
-        ? '<line x1="25" y1="172" x2="295" y2="172" class="ea-floor"/>' +
-          '<rect x="82" y="64" width="12" height="108" class="ea-frame"/>' +
-          '<rect x="158" y="138" width="56" height="8" rx="3" class="ea-bench"/>' +
-          '<path d="M 118 110 L 166 110" class="ea-path"/>' +
-          '<circle cx="182" cy="70" r="10" class="ea-head"/>' +
-          '<path d="M 182 82 L 180 138 L 134 138 L 116 168" class="ea-limb"/>' +
-          '<ellipse cx="184" cy="104" rx="8" ry="15" class="ea-mus">' + pulse + '</ellipse>' +
-          '<g>' + tr('0,0', '36,0') +
-            '<line x1="94" y1="110" x2="140" y2="110" class="ea-cable"/>' +
-            '<line x1="180" y1="90" x2="140" y2="110" class="ea-arm"/>' +
-            propWeight(140, 110) +
-          '</g>'
-        : '<line x1="25" y1="172" x2="295" y2="172" class="ea-floor"/>' +
-          '<path d="M 176 142 L 154 106" class="ea-path"/>' +
-          '<circle cx="192" cy="68" r="10" class="ea-head"/>' +
-          '<path d="M 182 74 L 128 104 L 142 138 L 136 170" class="ea-limb"/>' +
-          '<ellipse cx="156" cy="88" rx="16" ry="7" transform="rotate(-28 156 88)" class="ea-mus">' + pulse + '</ellipse>' +
-          '<g transform="translate(174,80)">' +
-            '<g>' + rot('0 0 0', '38 0 0') +
-              '<line x1="0" y1="0" x2="2" y2="32" class="ea-arm"/>' +
-              '<g transform="translate(2,32)">' +
-                '<g>' + rot('0 0 0', '-55 0 0') +
-                  '<line x1="0" y1="0" x2="4" y2="28" class="ea-arm"/>' +
-                  propWeight(4, 30) +
-                '</g>' +
-              '</g>' +
-            '</g>' +
-          '</g>';
-    } else if (rig === 'pullover') {
-      cue = '2s overhead lat stretch · 1s sweep to hips';
-      scene =
-        '<line x1="25" y1="172" x2="295" y2="172" class="ea-floor"/>' +
-        '<line x1="94" y1="26" x2="94" y2="172" class="ea-rack"/>' +
-        '<path d="M 132 58 Q 112 96 148 124" class="ea-path"/>' +
-        '<circle cx="176" cy="58" r="10" class="ea-head"/>' +
-        '<path d="M 172 70 L 160 120 L 166 170" class="ea-limb"/>' +
-        '<ellipse cx="164" cy="92" rx="8" ry="15" class="ea-mus">' + pulse + '</ellipse>' +
-        '<g transform="translate(168,74)">' +
-          '<g>' + rot('0 0 0', '-64 0 0') +
-            '<line x1="0" y1="0" x2="-38" y2="-16" class="ea-arm"/>' +
-            propWeight(-40, -16) +
-          '</g>' +
-        '</g>';
-    } else if (rig === 'squat') {
-      cue = '2s sit deep between hips · 1s drive up';
-      scene =
-        '<line x1="25" y1="174" x2="295" y2="174" class="ea-floor"/>' +
-        '<line x1="118" y1="30" x2="118" y2="174" class="ea-rack"/>' +
-        '<path d="M 158 58 L 158 106" class="ea-path"/>' +
-        '<g transform="translate(162,170)">' +
-          '<line x1="-10" y1="0" x2="14" y2="0" class="ea-limb"/>' +
-          '<g>' + rot('0 0 0', '24 0 0') +
-            '<line x1="0" y1="0" x2="-4" y2="-42" class="ea-limb"/>' +
-            '<g transform="translate(-4,-42)">' +
-              '<g>' + rot('0 0 0', '-78 0 0') +
-                '<line x1="0" y1="0" x2="-6" y2="-44" class="ea-limb"/>' +
-                '<ellipse cx="-3" cy="-22" rx="7" ry="16" class="ea-mus">' + pulse + '</ellipse>' +
-                '<g transform="translate(-6,-44)">' +
-                  '<circle cx="0" cy="0" r="7" class="ea-mus">' + pulse + '</circle>' +
-                  '<g>' + rot('0 0 0', '58 0 0') +
-                    '<line x1="0" y1="0" x2="6" y2="-48" class="ea-limb"/>' +
-                    '<circle cx="10" cy="-60" r="9.5" class="ea-head"/>' +
-                    (q === 'db' ? propWeight(18, -42) : propWeight(4, -46)) +
-                  '</g>' +
-                '</g>' +
-              '</g>' +
-            '</g>' +
-          '</g>' +
-        '</g>';
-    } else if (rig === 'leg-press') {
-      cue = '2s lower sled deep · 1s press without locking';
-      scene =
-        '<line x1="25" y1="174" x2="295" y2="174" class="ea-floor"/>' +
-        '<line x1="76" y1="48" x2="210" y2="164" class="ea-rack"/>' +
-        '<path d="M 176 154 L 214 154 L 236 122" class="ea-bench-stroke"/>' +
-        '<path d="M 122 84 L 154 112" class="ea-path"/>' +
-        '<circle cx="228" cy="112" r="9.5" class="ea-head"/>' +
-        '<line x1="222" y1="122" x2="196" y2="150" class="ea-limb"/>' +
-        '<g>' + tr('0,0', '28,24') +
-          '<rect x="104" y="64" width="14" height="44" rx="3" transform="rotate(41 111 86)" fill="#38bdf8"/>' +
-          '<line x1="120" y1="92" x2="162" y2="112" class="ea-limb"/>' +
-          '<ellipse cx="176" cy="130" rx="14" ry="7" transform="rotate(35 176 130)" class="ea-mus">' + pulse + '</ellipse>' +
-        '</g>';
-    } else if (rig === 'lunge-split') {
-      cue = '2s drop back knee · 1s drive through front foot';
-      scene =
-        '<line x1="25" y1="174" x2="295" y2="174" class="ea-floor"/>' +
-        '<rect x="212" y="138" width="38" height="36" rx="4" class="ea-bench"/>' +
-        '<path d="M 152 62 L 152 98" class="ea-path"/>' +
-        '<g>' + tr('0,0', '0,26') +
-          '<circle cx="152" cy="48" r="9.5" class="ea-head"/>' +
-          '<line x1="152" y1="60" x2="152" y2="110" class="ea-limb"/>' +
-          '<ellipse cx="136" cy="124" rx="14" ry="7" transform="rotate(-25 136 124)" class="ea-mus">' + pulse + '</ellipse>' +
-          '<line x1="152" y1="110" x2="120" y2="136" class="ea-limb"/>' +
-          '<line x1="152" y1="110" x2="184" y2="144" class="ea-limb"/>' +
-          (q === 'db' ? propWeight(152, 98) : '') +
-        '</g>' +
-        '<line x1="120" y1="136" x2="116" y2="174" class="ea-limb"/>' +
-        '<line x1="184" y1="144" x2="218" y2="138" class="ea-limb"/>';
-    } else if (rig === 'leg-ext') {
-      cue = '1s kick to full quad squeeze · 2s lower';
-      scene =
-        '<line x1="25" y1="174" x2="295" y2="174" class="ea-floor"/>' +
-        '<path d="M 112 72 L 122 126 L 172 126" class="ea-bench-stroke"/>' +
-        '<line x1="132" y1="126" x2="132" y2="174" class="ea-frame"/>' +
-        '<path d="M 178 164 Q 214 156 222 124" class="ea-path"/>' +
-        '<circle cx="122" cy="58" r="10" class="ea-head"/>' +
-        '<path d="M 122 70 L 128 122 L 174 122" class="ea-limb"/>' +
-        '<ellipse cx="152" cy="117" rx="16" ry="7" class="ea-mus">' + pulse + '</ellipse>' +
-        '<g transform="translate(174,122)">' +
-          '<g>' + rot('0 0 0', '-76 0 0') +
-            '<line x1="0" y1="0" x2="4" y2="44" class="ea-limb"/>' +
-            '<circle cx="6" cy="40" r="5" fill="#f59e0b"/>' +
-          '</g>' +
-        '</g>';
-    } else if (rig === 'hinge') {
-      cue = '2s push hips back (neutral spine) · 1s lock hips';
-      scene =
-        '<line x1="25" y1="174" x2="295" y2="174" class="ea-floor"/>' +
-        '<path d="M 164 102 L 164 146" class="ea-path"/>' +
-        '<line x1="150" y1="174" x2="148" y2="136" class="ea-limb"/>' +
-        '<line x1="148" y1="136" x2="134" y2="102" class="ea-limb"/>' +
-        '<ellipse cx="136" cy="120" rx="7" ry="15" class="ea-mus">' + pulse + '</ellipse>' +
-        '<circle cx="132" cy="100" r="8" class="ea-mus">' + pulse + '</circle>' +
-        '<g transform="translate(134,102)">' +
-          '<g>' + rot('8 0 0', '66 0 0') +
-            '<line x1="0" y1="0" x2="6" y2="-48" class="ea-limb"/>' +
-            '<circle cx="10" cy="-60" r="9.5" class="ea-head"/>' +
-            '<g transform="translate(6,-44)">' +
-              '<g>' + rot('-8 0 0', '-66 0 0') +
-                '<line x1="0" y1="0" x2="4" y2="44" class="ea-arm"/>' +
-                propWeight(4, 46) +
-              '</g>' +
-            '</g>' +
-          '</g>' +
-        '</g>';
-    } else if (rig === 'leg-curl') {
-      var isSeat = e === 'seated-curl';
-      cue = '1s curl heels toward glutes · 2s stretch out';
-      scene = isSeat
-        ? '<line x1="25" y1="174" x2="295" y2="174" class="ea-floor"/>' +
-          '<path d="M 112 72 L 122 124 L 172 124" class="ea-bench-stroke"/>' +
-          '<line x1="134" y1="124" x2="134" y2="174" class="ea-frame"/>' +
-          '<path d="M 218 124 Q 212 156 176 164" class="ea-path"/>' +
-          '<circle cx="122" cy="58" r="10" class="ea-head"/>' +
-          '<path d="M 122 70 L 128 122 L 174 122" class="ea-limb"/>' +
-          '<ellipse cx="152" cy="127" rx="16" ry="6" class="ea-mus">' + pulse + '</ellipse>' +
-          '<g transform="translate(174,122)">' +
-            '<g>' + rot('-74 0 0', '0 0 0') +
-              '<line x1="0" y1="0" x2="4" y2="44" class="ea-limb"/>' +
-              '<circle cx="6" cy="40" r="5" fill="#f59e0b"/>' +
-            '</g>' +
-          '</g>'
-        : '<line x1="25" y1="174" x2="295" y2="174" class="ea-floor"/>' +
-          '<rect x="74" y="126" width="132" height="10" rx="4" class="ea-bench"/>' +
-          '<line x1="92" y1="136" x2="92" y2="174" class="ea-frame"/><line x1="186" y1="136" x2="186" y2="174" class="ea-frame"/>' +
-          '<path d="M 232 120 Q 224 84 188 78" class="ea-path"/>' +
-          '<circle cx="84" cy="114" r="9.5" class="ea-head"/>' +
-          '<line x1="96" y1="118" x2="190" y2="120" class="ea-limb"/>' +
-          '<ellipse cx="166" cy="116" rx="16" ry="6" class="ea-mus">' + pulse + '</ellipse>' +
-          '<g transform="translate(190,120)">' +
-            '<g>' + rot('0 0 0', '-82 0 0') +
-              '<line x1="0" y1="0" x2="44" y2="2" class="ea-limb"/>' +
-              '<circle cx="40" cy="-2" r="5" fill="#f59e0b"/>' +
-            '</g>' +
-          '</g>';
-    } else if (rig === 'hip-thrust') {
-      cue = '1s drive hips to tabletop & squeeze · 2s lower';
-      scene =
-        '<line x1="25" y1="172" x2="295" y2="172" class="ea-floor"/>' +
-        '<rect x="64" y="116" width="44" height="56" rx="5" class="ea-bench"/>' +
-        '<path d="M 156 146 L 156 112" class="ea-path"/>' +
-        '<circle cx="94" cy="98" r="9.5" class="ea-head"/>' +
-        '<g>' + tr('0,28', '0,0') +
-          '<line x1="104" y1="112" x2="158" y2="112" class="ea-limb"/>' +
-          '<line x1="158" y1="112" x2="204" y2="118" class="ea-limb"/>' +
-          '<ellipse cx="154" cy="116" rx="13" ry="8" class="ea-mus">' + pulse + '</ellipse>' +
-          (q !== 'bw' ? propWeight(156, 104) : '') +
-        '</g>' +
-        '<line x1="204" y1="118" x2="208" y2="172" class="ea-limb"/>';
-    } else if (rig === 'glute-iso') {
-      cue = '1s extend & squeeze glute · 2s controlled return';
-      scene =
-        '<line x1="25" y1="172" x2="295" y2="172" class="ea-floor"/>' +
-        '<line x1="110" y1="48" x2="110" y2="172" class="ea-rack"/>' +
-        '<path d="M 164 162 Q 198 152 214 122" class="ea-path"/>' +
-        '<circle cx="146" cy="58" r="9.5" class="ea-head"/>' +
-        '<path d="M 146 70 L 152 116 L 148 172" class="ea-limb"/>' +
-        '<circle cx="156" cy="114" r="9" class="ea-mus">' + pulse + '</circle>' +
-        '<g transform="translate(154,116)">' +
-          '<g>' + rot('0 0 0', '-48 0 0') +
-            '<line x1="0" y1="0" x2="8" y2="52" class="ea-limb"/>' +
-          '</g>' +
-        '</g>';
-    } else if (rig === 'lat-raise') {
-      cue = '1s sweep out to shoulder height · 2s lower';
-      scene =
-        '<line x1="25" y1="174" x2="295" y2="174" class="ea-floor"/>' +
-        '<path d="M 112 122 Q 94 94 96 68" class="ea-path"/><path d="M 208 122 Q 226 94 224 68" class="ea-path"/>' +
-        '<circle cx="160" cy="44" r="10" class="ea-head"/>' +
-        '<path d="M 138 62 L 182 62 L 174 120 L 146 120 Z" class="ea-torso"/>' +
-        '<line x1="150" y1="120" x2="148" y2="174" class="ea-limb"/><line x1="170" y1="120" x2="172" y2="174" class="ea-limb"/>' +
-        '<circle cx="134" cy="66" r="8" class="ea-mus">' + pulse + '</circle>' +
-        '<circle cx="186" cy="66" r="8" class="ea-mus">' + pulse + '</circle>' +
-        '<g transform="translate(134,66)">' +
-          '<g>' + rot('0 0 0', '78 0 0') +
-            '<line x1="0" y1="0" x2="-6" y2="48" class="ea-arm"/>' +
-            propWeight(-6, 50) +
-          '</g>' +
-        '</g>' +
-        '<g transform="translate(186,66)">' +
-          '<g>' + rot('0 0 0', '-78 0 0') +
-            '<line x1="0" y1="0" x2="6" y2="48" class="ea-arm"/>' +
-            propWeight(6, 50) +
-          '</g>' +
-        '</g>';
-    } else if (rig === 'rear-delt') {
-      cue = '1s pull wide with elbows high · 2s return';
-      scene =
-        '<line x1="25" y1="174" x2="295" y2="174" class="ea-floor"/>' +
-        '<line x1="88" y1="36" x2="88" y2="174" class="ea-rack"/>' +
-        '<path d="M 122 68 L 170 68" class="ea-path"/>' +
-        '<circle cx="176" cy="52" r="10" class="ea-head"/>' +
-        '<path d="M 176 64 L 176 120 L 172 174" class="ea-limb"/>' +
-        '<circle cx="178" cy="70" r="8.5" class="ea-mus">' + pulse + '</circle>' +
-        '<g>' + tr('0,0', '38,0') +
-          '<line x1="88" y1="68" x2="132" y2="68" class="ea-cable"/>' +
-          '<line x1="176" y1="72" x2="132" y2="68" class="ea-arm"/>' +
-          propWeight(132, 68) +
-        '</g>';
-    } else if (rig === 'ohp') {
-      cue = '1s press overhead to lockout · 2s lower to chin';
-      scene =
-        '<line x1="25" y1="174" x2="295" y2="174" class="ea-floor"/>' +
-        '<path d="M 112 76 L 112 32" class="ea-path"/><path d="M 208 76 L 208 32" class="ea-path"/>' +
-        '<circle cx="160" cy="60" r="10" class="ea-head"/>' +
-        '<path d="M 138 76 L 182 76 L 174 128 L 146 128 Z" class="ea-torso"/>' +
-        '<line x1="150" y1="128" x2="148" y2="174" class="ea-limb"/><line x1="170" y1="128" x2="172" y2="174" class="ea-limb"/>' +
-        '<circle cx="136" cy="78" r="8" class="ea-mus">' + pulse + '</circle>' +
-        '<circle cx="184" cy="78" r="8" class="ea-mus">' + pulse + '</circle>' +
-        '<g>' + tr('0,0', '0,-42') +
-          (q === 'bb' ? '<line x1="96" y1="72" x2="224" y2="72" class="ea-bar"/>' : '') +
-          '<line x1="136" y1="78" x2="116" y2="72" class="ea-arm"/>' +
-          '<line x1="184" y1="78" x2="204" y2="72" class="ea-arm"/>' +
-          propWeight(112, 72) + propWeight(208, 72) +
-        '</g>';
-    } else if (rig === 'bicep-curl') {
-      cue = '1s curl without swinging · 2s full stretch down';
-      scene =
-        '<line x1="25" y1="174" x2="295" y2="174" class="ea-floor"/>' +
-        '<path d="M 184 134 Q 204 104 182 78" class="ea-path"/>' +
-        '<circle cx="152" cy="46" r="10" class="ea-head"/>' +
-        '<path d="M 150 58 L 148 118 L 146 174" class="ea-limb"/>' +
-        '<line x1="152" y1="68" x2="154" y2="104" class="ea-arm"/>' +
-        '<ellipse cx="158" cy="86" rx="6.5" ry="12" class="ea-mus">' + pulse + '</ellipse>' +
-        '<g transform="translate(154,104)">' +
-          '<g>' + rot('0 0 0', '-112 0 0') +
-            '<line x1="0" y1="0" x2="28" y2="28" class="ea-arm"/>' +
-            propWeight(30, 30) +
-          '</g>' +
-        '</g>';
-    } else if (rig === 'tricep-ext') {
-      var isSkull = e === 'skull', isOh = e === 'cb-oh-ext' || e === 'db-oh-ext';
-      cue = '1s extend elbows to lockout · 2s controlled bend';
-      scene = isSkull
-        ? '<line x1="25" y1="172" x2="295" y2="172" class="ea-floor"/>' +
-          '<rect x="68" y="132" width="136" height="10" rx="4" class="ea-bench"/>' +
-          '<line x1="84" y1="142" x2="84" y2="172" class="ea-frame"/><line x1="184" y1="142" x2="184" y2="172" class="ea-frame"/>' +
-          '<path d="M 88 86 Q 102 62 122 68" class="ea-path"/>' +
-          '<circle cx="86" cy="120" r="10" class="ea-head"/>' +
-          '<path d="M 98 124 L 184 126 L 214 170" class="ea-limb"/>' +
-          '<line x1="116" y1="120" x2="112" y2="86" class="ea-arm"/>' +
-          '<ellipse cx="109" cy="102" rx="5.5" ry="11" class="ea-mus">' + pulse + '</ellipse>' +
-          '<g transform="translate(112,86)">' +
-            '<g>' + rot('-72 0 0', '8 0 0') +
-              '<line x1="0" y1="0" x2="4" y2="-28" class="ea-arm"/>' +
-              propWeight(4, -30) +
-            '</g>' +
-          '</g>'
-        : isOh
-        ? '<line x1="25" y1="174" x2="295" y2="174" class="ea-floor"/>' +
-          '<path d="M 136 62 Q 146 30 166 28" class="ea-path"/>' +
-          '<circle cx="160" cy="64" r="10" class="ea-head"/>' +
-          '<path d="M 158 76 L 156 126 L 154 174" class="ea-limb"/>' +
-          '<line x1="158" y1="78" x2="148" y2="44" class="ea-arm"/>' +
-          '<ellipse cx="148" cy="60" rx="6" ry="12" class="ea-mus">' + pulse + '</ellipse>' +
-          '<g transform="translate(148,44)">' +
-            '<g>' + rot('-88 0 0', '10 0 0') +
-              '<line x1="0" y1="0" x2="8" y2="-26" class="ea-arm"/>' +
-              propWeight(8, -28) +
-            '</g>' +
-          '</g>'
-        : '<line x1="25" y1="174" x2="295" y2="174" class="ea-floor"/>' +
-          '<path d="M 206 174 L 206 28 L 184 28" class="ea-rack"/>' +
-          '<path d="M 178 90 Q 184 114 166 132" class="ea-path"/>' +
-          '<circle cx="148" cy="48" r="10" class="ea-head"/>' +
-          '<path d="M 146 60 L 144 120 L 142 174" class="ea-limb"/>' +
-          '<line x1="148" y1="68" x2="152" y2="102" class="ea-arm"/>' +
-          '<ellipse cx="144" cy="84" rx="6" ry="12" class="ea-mus">' + pulse + '</ellipse>' +
-          '<g transform="translate(152,102)">' +
-            '<g>' + rot('-58 0 0', '22 0 0') +
-              '<line x1="0" y1="0" x2="26" y2="18" class="ea-arm"/>' +
-              propWeight(28, 19) +
-            '</g>' +
-          '</g>';
-    } else if (rig === 'calf-raise') {
-      cue = '2s deep heel stretch · 1s rise high onto toes';
-      scene =
-        '<line x1="25" y1="174" x2="295" y2="174" class="ea-floor"/>' +
-        '<rect x="148" y="158" width="38" height="16" rx="3" class="ea-bench"/>' +
-        '<path d="M 134 168 L 134 142" class="ea-path"/>' +
-        '<g transform="translate(162,158)">' +
-          '<g>' + rot('10 0 0', '-18 0 0') +
-            '<line x1="6" y1="0" x2="-22" y2="6" class="ea-limb"/>' +
-            '<line x1="-14" y1="2" x2="-14" y2="-56" class="ea-limb"/>' +
-            '<ellipse cx="-20" cy="-32" rx="6.5" ry="14" class="ea-mus">' + pulse + '</ellipse>' +
-            '<line x1="-14" y1="-56" x2="-14" y2="-104" class="ea-limb"/>' +
-            '<circle cx="-14" cy="-116" r="9.5" class="ea-head"/>' +
-          '</g>' +
-        '</g>';
-    } else if (rig === 'shrug') {
-      cue = '1s shrug straight to ears & hold · 2s lower';
-      scene =
-        '<line x1="25" y1="174" x2="295" y2="174" class="ea-floor"/>' +
-        '<path d="M 116 74 L 116 54" class="ea-path"/><path d="M 204 74 L 204 54" class="ea-path"/>' +
-        '<circle cx="160" cy="46" r="10" class="ea-head"/>' +
-        '<path d="M 138 68 L 182 68 L 174 124 L 146 124 Z" class="ea-torso"/>' +
-        '<line x1="150" y1="124" x2="148" y2="174" class="ea-limb"/><line x1="170" y1="124" x2="172" y2="174" class="ea-limb"/>' +
-        '<g>' + tr('0,0', '0,-12') +
-          '<ellipse cx="144" cy="62" rx="11" ry="6" transform="rotate(-22 144 62)" class="ea-mus">' + pulse + '</ellipse>' +
-          '<ellipse cx="176" cy="62" rx="11" ry="6" transform="rotate(22 176 62)" class="ea-mus">' + pulse + '</ellipse>' +
-          '<line x1="134" y1="68" x2="128" y2="118" class="ea-arm"/>' +
-          '<line x1="186" y1="68" x2="192" y2="118" class="ea-arm"/>' +
-          propWeight(128, 120) + propWeight(192, 120) +
-        '</g>';
-    } else {
-      // core ('cb-crunch', 'hang-raise', 'ab-wheel', 'crunch', etc.)
-      var isHang = e === 'hang-raise';
-      cue = '1s curl ribs & pelvis together · 2s control back';
-      scene = isHang
-        ? '<line x1="100" y1="26" x2="220" y2="26" class="ea-rack"/>' +
-          '<path d="M 176 158 Q 204 134 198 102" class="ea-path"/>' +
-          '<line x1="152" y1="26" x2="156" y2="58" class="ea-arm"/><line x1="168" y1="26" x2="164" y2="58" class="ea-arm"/>' +
-          '<circle cx="160" cy="52" r="9.5" class="ea-head"/>' +
-          '<line x1="160" y1="64" x2="160" y2="112" class="ea-limb"/>' +
-          '<ellipse cx="164" cy="94" rx="6.5" ry="13" class="ea-mus">' + pulse + '</ellipse>' +
-          '<g transform="translate(160,112)">' +
-            '<g>' + rot('0 0 0', '-78 0 0') +
-              '<line x1="0" y1="0" x2="4" y2="48" class="ea-limb"/>' +
-            '</g>' +
-          '</g>'
-        : '<line x1="25" y1="166" x2="295" y2="166" class="ea-floor"/>' +
-          '<path d="M 96 146 Q 112 118 134 114" class="ea-path"/>' +
-          '<path d="M 164 158 L 202 126 L 228 164" class="ea-limb"/>' +
-          '<ellipse cx="144" cy="148" rx="15" ry="6.5" class="ea-mus">' + pulse + '</ellipse>' +
-          '<g transform="translate(164,158)">' +
-            '<g>' + rot('0 0 0', '34 0 0') +
-              '<line x1="0" y1="0" x2="-58" y2="-4" class="ea-limb"/>' +
-              '<circle cx="-70" cy="-8" r="9.5" class="ea-head"/>' +
-            '</g>' +
-          '</g>';
-    }
-
-    var still = !!(S.exPaused || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches));
-    if (still) scene = scene.replace(/repeatCount="indefinite"/g, 'repeatCount="0"');
-
-    return '<div class="tr-ex-anim-card" data-rig="' + esc(rig) + '">' +
-      '<div class="tr-ex-anim-head">' +
-        '<span class="tr-ex-anim-tag">● ' + esc(mname(ex.m)) + ' · ' + esc(EQUIP[ex.q] || 'Lift') + '</span>' +
-        '<span class="tr-ex-anim-cue">' + esc(cue) + '</span>' +
-        '<button type="button" class="ghost tr-expause-b" data-t="expause" data-e="' + esc(e) + '" aria-pressed="' + !!S.exPaused + '">' + (S.exPaused ? '\u25b6 Play' : '\u23f8 Pause') + '</button>' +
-      '</div>' +
-      '<svg class="tr-ex-anim" viewBox="0 0 320 190" role="img" aria-label="Animated form demonstration for ' + esc(ex.n) + '">' +
-        scene +
-      '</svg>' +
-    '</div>';
-  }
-
   function mediaFor(e, ex) {
     if (MEDIA[e]) return MEDIA[e];
     if (!ex || !ex.own) return null;
@@ -10937,6 +10579,59 @@
     return null;
   }
 
+  // a page opens moving, unless the phone asks for less motion
+  function lessMotion() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  /* Paused: an animated picture has no pause of its own, so its first frame is
+     drawn in its place. */
+  function stillPic(img) {
+    var c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.className = 'tr-media'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', img.alt);
+    try { c.getContext('2d').drawImage(img, 0, 0); } catch (e) { return; }
+    img.replaceWith(c);
+  }
+  /* A picture the phone has not got and cannot fetch. */
+  function picMiss(el) {
+    var box = document.createElement('div');
+    box.className = 'tr-note tr-media-miss';
+    box.textContent = 'This picture isn\u2019t on your phone yet. It shows once you have a signal.';
+    var sub = el.nextElementSibling;
+    if (sub && sub.classList && sub.classList.contains('tr-sub')) sub.remove();
+    var bar = el.previousElementSibling;
+    if (bar && bar.classList && bar.classList.contains('tr-media-bar')) bar.remove();
+    el.replaceWith(box);
+  }
+  /* The pictures of every lift in your block, your routines and the workout
+     you are in, put on the phone ahead of time. The worker keeps a picture
+     once it has been seen, so the first session of a block in a gym with no
+     signal had none. Only what is missing, one at a time, once for each list
+     of lifts, and not on a phone set to save data. The whole library is 20 MB,
+     so the rest still come as you look at them. The Android app has no
+     worker: it answers from its own files, and one it has to go and get it
+     writes among them, so asking is all there is to do. */
+  var PICS = '';
+  function keepPics() {
+    var app = !!window.NourishAndroid;
+    if (!app && (!window.caches || !navigator.serviceWorker || !navigator.serviceWorker.controller)) return;
+    if (navigator.onLine === false) return;
+    if (navigator.connection && navigator.connection.saveData) return;
+    var ids = {}, take = function (x) { if (x && x.e) ids[x.e] = 1; };
+    if (LIVE) LIVE.x.forEach(take);
+    var ms = T.act && T.ms[T.act];
+    if (ms && ms.days) ms.days.forEach(function (d) { (d.s || []).forEach(take); });
+    Object.keys(T.rt || {}).forEach(function (k) { var r = T.rt[k]; ((r && (r.x || r.s)) || []).forEach(take); });
+    var src = uniq(Object.keys(ids).map(function (e) { var m = mediaFor(e, lib(e)); return m && m.src; }).filter(Boolean)).sort();
+    var key = src.join();
+    if (!src.length || key === PICS) return;
+    PICS = key;
+    var next = function () {
+      var u = src.shift();
+      if (!u || PICS !== key) return;
+      (app ? fetch(u) : window.caches.match(u).then(function (hit) { return hit ? null : fetch(u); })).then(next, function () { PICS = ''; });
+    };
+    setTimeout(next, 3000);
+  }
+
   function exAbout(e, ex) {
     var steps = HOWTO[e], m = mediaFor(e, ex), link = linkOf(e), note = noteOf(e), cue = backCue(ex);
     var r = records(e), ss = sessionsOf(e);
@@ -10945,16 +10640,21 @@
       '<div><small>Heaviest</small><b>' + (r.w > 0 ? fmtN(r.w) + ' ' + T.pr.u : '\u2014') + '</b></div>' +
       '<div><small>Sessions</small><b>' + ss.length + '</b></div>' +
     '</div>' : '';
-    var mediaHTML = (m && !S.exPaused) ? (
+    /* One picture, the animated one. Pause used to swap it for a stick figure
+       drawn in code, and so did a picture that would not load; Blake
+       (2027-01-02): "I do not love the little stick figure ones... I'd rather
+       just have the animated ones always available." Paused, it is the same
+       picture held still (stillPic); not to be had, it says so (picMiss). */
+    var mediaHTML = m ? (
       '<div class="tr-media-bar">' +
-        '<span class="tr-ex-anim-tag">● ' + esc(mname(ex.m)) + ' · ' + esc(EQUIP[ex.q] || 'Lift') + '</span>' +
-        '<button type="button" class="ghost tr-expause-b" data-t="expause" data-e="' + esc(e) + '" aria-pressed="false">\u23f8 Pause</button>' +
+        '<span class="tr-media-tag">' + esc(mname(ex.m)) + ' \u00b7 ' + esc(EQUIP[ex.q] || 'Lift') + '</span>' +
+        '<button type="button" class="ghost tr-expause-b" data-t="expause" data-e="' + esc(e) + '" aria-pressed="' + !!S.exPaused + '">' + (S.exPaused ? '\u25b6 Play' : '\u23f8 Pause') + '</button>' +
       '</div>' +
       (m.kind === 'video'
-        ? '<video class="tr-media" data-e="' + esc(e) + '" src="' + esc(m.src) + '" muted loop playsinline autoplay aria-label="' + esc(ex.n) + '"></video>'
-        : '<img class="tr-media" data-e="' + esc(e) + '" src="' + esc(m.src) + '" alt="' + esc(ex.n) + '">') +
+        ? '<video class="tr-media" data-e="' + esc(e) + '" src="' + esc(m.src) + '" muted loop playsinline' + (S.exPaused ? '' : ' autoplay') + ' aria-label="' + esc(ex.n) + '"></video>'
+        : '<img class="tr-media" data-e="' + esc(e) + '"' + (S.exPaused ? ' data-still="1"' : '') + ' src="' + esc(m.src) + '" alt="' + esc(ex.n) + '">') +
       (m.credit ? '<div class="tr-sub">' + esc(m.credit) + '</div>' : '')
-    ) : exAnimSVG(e, ex);
+    ) : '';
     return sumKPI + mediaHTML +
       (steps ? '<ol class="tr-howto">' + steps.map(function (st) { return '<li>' + esc(st) + '</li>'; }).join('') + '</ol>'
         : '<div class="tr-note">' + (ex.own ? 'One of your own, so no steps are written for it. ' : '') + 'A how-to link on its note shows here.</div>') +
@@ -12064,6 +11764,8 @@
         chips('s-fmo', fmOn() ? 1 : 0, [[1, 'How today compares'], [0, 'Nothing']]) +
         '<div class="tr-hint">' + (fmOn() ? 'Once a working set is done, a badge beside the lift says how today compares with last time, set for set, or with the plan in a lighter week. Tap it for volume, reps or your best set; each lift remembers its choice.'
           : 'No badge beside the lifts.') + '</div></div>' +
+      '<div class="tr-q"><div class="tr-ql">In a workout</div>' + chips('s-fold', p.fold, [[1, 'One lift open'], [0, 'All open']]) +
+        '<div class="tr-hint">The lift you\u2019re on is open and the rest are a line each, with Swap on it; tap a line to open that lift. All open is less tapping if you jump about the gym, and more scrolling.</div></div>' +
       '<div class="tr-q"><div class="tr-ql">Plates on the bar</div>' +
         chips('s-pl', p.pl, [['row', 'In every set'], ['type', 'While typing'], ['off', 'Off']]) +
         '<div class="tr-hint">' + (p.pl === 'row' ? 'Each barbell set shows what goes on each side, where Previous was; last time\u2019s numbers sit under it.'
@@ -12083,7 +11785,7 @@
       '<div class="tr-q"><div class="tr-ql">Weekly sets and your calories</div>' + chips('s-nph', p.nph, [[1, 'Follow Nourish'], [0, 'Ignore']]) +
         '<div class="tr-hint">Eating well under maintenance slows recovery, so a block\u2019s weekly sets climb less: to 85% of the usual ceiling a quarter to a half percent of your weight a week under, 70% and one set at a time past that. Read from what Nourish says you eat, and kept for each week as it starts.</div></div>' +
       '<div class="tr-q"><div class="tr-ql">Effort on each set</div>' + chips('s-rq', p.rq, [[0, 'Don\u2019t ask'], [1, 'Log it']]) +
-        '<div class="tr-hint">A box beside every set for how hard it was. Optional on each set; the review holds it against what the plan asked.</div></div>' +
+        '<div class="tr-hint">A box beside every set, optional on each, and one question after a lift\u2019s last set, when it\u2019s easiest to tell. That one answer stands in for the sets you left blank.</div></div>' +
       /* Its own question, not a second row under the first: it also says
          how the plan's targets read, logged or not. */
       '<div class="tr-q"><div class="tr-ql">Effort scale</div>' + chips('s-eff', p.eff, [['rir', 'Reps to spare'], ['rpe', 'RPE']]) +
@@ -12263,7 +11965,10 @@
     }
     var everywhere = !!(S.never && gone);
     if (sh.mode === 'add' && LIVE) {
+      // nothing left open to finish first: the one you added is the one to do
+      var idle = !openGroup().some(function (j) { return exLeft(LIVE.x[j]); });
       LIVE.x.push(liveEx(e, 3));
+      if (idle) setAt(LIVE.x.length - 1);
       saveLive();
     } else if (sh.mode === 'swap' && LIVE && LIVE.x[sh.x]) {
       var old = LIVE.x[sh.x];
@@ -12271,6 +11976,7 @@
       nx.rir = old.rir;
       nx.p = old.p || 0;
       if (old.sl) nx.sl = old.sl;
+      if (old.at) nx.at = 1;
       /* A main lift keeps its day: the ramp, the working sets and the
          all-out one, at the new lift's own training max where there is one.
          The wave's max for the old lift then stays where it is, and it says
@@ -13380,7 +13086,7 @@
     if (t !== 'expop' && t !== 'fmpop' && t !== 'popclose' && !keepPopArm && S.pop) { S.pop = null; drawPop(); }
     if (t === 'popclose') { S.pop = null; drawPop(); return; }
     if (t === 'exinfotog') {
-      T.pr.hideExInfo = T.pr.hideExInfo ? 0 : 1;
+      T.pr.inf = infoOn() ? 0 : 1;
       stamp('pr');
       draw();
       return;
@@ -13725,8 +13431,12 @@
     if (t === 'rest') {
       if (!LIVE || !LIVE.rs) return;
       if (v === 'skip') LIVE.rs = null;
-      else { LIVE.rs.end += Number(v) * 1000; LIVE.rs.dur = Math.max(1, LIVE.rs.dur + Number(v)); }
+      else {
+        LIVE.rs.end += Number(v) * 1000; LIVE.rs.dur = Math.max(1, LIVE.rs.dur + Number(v));
+        if (LIVE.rs.end > Date.now()) LIVE.rs.rung = 0; // more time after it was up: it rings again when that is
+      }
       saveLive(); drawRest();
+      if (v === 'skip') render(); // the one rest between the sets moves on to the next
       if (S.sheet && S.sheet.k === 'rest') drawSheet();
       return;
     }
@@ -13746,17 +13456,21 @@
     }
     if (t === 'exdone' && LIVE) {
       var xd0 = LIVE.x[num('data-x')];
-      if (xd0 && xd0.s.some(function (z) { return z.t; })) {
-        xd0.done = 1; delete xd0.open;
-        saveLive(); draw();
-      }
+      if (xd0 && xd0.s.some(function (z) { return z.t; })) exFinish(num('data-x'));
+      return;
+    }
+    // how many more the last set had in it: said, and the lift is done
+    if (t === 'lastq' && LIVE) {
+      var xq = LIVE.x[num('data-x')], jq = xq ? lastAsk(xq) : -1;
+      if (jq >= 0) { xq.s[jq].q = String(v); exFinish(num('data-x')); }
       return;
     }
     if (t === 'exopen' && LIVE) {
       var xo0 = LIVE.x[num('data-x')];
       if (xo0) {
         xo0.open = 1; delete xo0.done;
-        saveLive(); draw();
+        if (foldOn() && !xo0.cc) openAt(num('data-x'));
+        else { saveLive(); draw(); }
       }
       return;
     }
@@ -13781,7 +13495,12 @@
       var rx = num('data-x'), rdone = LIVE.x[rx] && LIVE.x[rx].s.some(function (z) { return z.t; });
       if (rdone && S.arm !== 'rm:' + rx) { S.arm = 'rm:' + rx; draw(); return; }
       S.arm = '';
-      LIVE.x.splice(rx, 1); saveLive(); draw(); return;
+      // the open one taken out: the next one down opens, not the first left over at the top
+      var rat = LIVE.x[rx].at, rnx = null;
+      if (rat) { LIVE.x[rx].done = 1; rnx = LIVE.x[nextUp(rx)] || null; }
+      LIVE.x.splice(rx, 1);
+      if (rnx) setAt(LIVE.x.indexOf(rnx));
+      saveLive(); draw(); return;
     }
     if (t === 'swap') {
       var cx = lib(LIVE.x[num('data-x')].e);
@@ -14007,8 +13726,8 @@
     if (t === 'extab' && S.sheet && S.sheet.k === 'ex') { S.sheet.tab = v === 'summary' ? 'about' : v; drawSheet(); return; }
 
     // the records
-    if (t === 'exsheet') { S.exPaused = false; openSheet({ k: 'ex', e: el.getAttribute('data-e'), eyebrow: 'Lift', title: lib(el.getAttribute('data-e')).n }); return; }
-    if (t === 'exhow') { S.exPaused = false; openSheet({ k: 'ex', e: el.getAttribute('data-e'), eyebrow: 'Lift', title: lib(el.getAttribute('data-e')).n, tab: 'about' }); return; }
+    if (t === 'exsheet') { S.exPaused = lessMotion(); openSheet({ k: 'ex', e: el.getAttribute('data-e'), eyebrow: 'Lift', title: lib(el.getAttribute('data-e')).n }); return; }
+    if (t === 'exhow') { S.exPaused = lessMotion(); openSheet({ k: 'ex', e: el.getAttribute('data-e'), eyebrow: 'Lift', title: lib(el.getAttribute('data-e')).n, tab: 'about' }); return; }
     if (t === 'wosheet') { openSheet({ k: 'wo', id: el.getAttribute('data-id'), eyebrow: 'Workout', title: 'Workout' }); return; }
     if (t === 'woedit') {
       var we = T.wo[el.getAttribute('data-id')];
@@ -14156,6 +13875,7 @@
       saveLive(); draw(); return;
     }
     if (t === 's-fmo') { T.pr.fmo = Number(v) ? (T.pr.lvl === 0 ? 2 : 1) : 0; stamp('pr'); drawSheet(); draw(); return; }
+    if (t === 's-fold') { T.pr.fold = Number(v) ? 1 : 0; stamp('pr'); drawSheet(); draw(); return; }
     if (t === 's-pl') { T.pr.pl = ['row', 'type', 'off'].indexOf(v) >= 0 ? v : 'row'; stamp('pr'); drawSheet(); draw(); return; }
     if (t === 's-rc') { T.pr.rc = Number(v); stamp('pr'); drawSheet(); return; }
     if (t === 's-ri') { T.pr.ri = Number(v); stamp('pr'); drawSheet(); return; }
@@ -14276,9 +13996,11 @@
     // a lift's handle: hold and drag it to where it goes
     document.addEventListener('pointerdown', function (e) {
       var grip = e.target && e.target.closest && e.target.closest('#view-train .tr-grip');
-      if (!grip || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      e.preventDefault();
-      dragStart(grip, e);
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (grip) { e.preventDefault(); dragStart(grip, e); return; }
+      // anywhere on a folded lift's line but its Swap, or the badge you can tap
+      var row = e.target && e.target.closest && e.target.closest('#view-train .tr-ex-fold');
+      if (row && row.querySelector('.tr-grip') && !e.target.closest('.tr-fold-sw, .tr-fmw')) dragStart(row, e, true);
     });
     document.addEventListener('pointermove', dragMove, { passive: false });
     /* The handle lets a finger scroll (pan-y), so once the hold is up the
@@ -14467,31 +14189,28 @@
     });
     document.addEventListener('error', function (e) {
       var el = e.target;
-      if (!el || !el.classList || !el.classList.contains('tr-media')) return;
-      var exId = el.getAttribute('data-e');
-      if (!exId) return;
+      if (!el || !el.classList || el.tagName !== 'IMG') return;
+      var big = el.classList.contains('tr-media');
+      if (!big && !(el.parentNode && el.parentNode.classList && el.parentNode.classList.contains('tr-ex-thumb'))) return;
       /* The Play Store app runs from a copy of the site on the phone, and its
          update fetches the code, not the art: the 44 lifts added on
          2026-11-05 had no GIF there, and Blake's Renegade Row and
-         Chest-Supported T-Bar Row showed the stick figure (a bent-over row,
-         right for neither). So a picture the copy lacks is fetched once from
-         the site itself before the stick figure stands in. */
+         Chest-Supported T-Bar Row had none. So a picture the copy lacks is
+         fetched once from the site itself, the small ones on the cards too. */
       var own = el.getAttribute('src') || '';
       if (!el.getAttribute('data-web') && /^art\/lifts\//.test(own) && location.hostname !== SITE_HOST) {
         el.setAttribute('data-web', '1');
         el.src = SITE_ROOT + own;
         return;
       }
-      /* The stick figure draws its own tag and Pause; the photo's bar above
-         it said both again (2026-11-06). */
-      var bar = el.previousElementSibling;
-      if (bar && bar.classList && bar.classList.contains('tr-media-bar')) bar.remove();
-      var sub = el.nextElementSibling;
-      if (sub && sub.classList && sub.classList.contains('tr-sub')) sub.remove();
-      var wrap = document.createElement('div');
-      wrap.innerHTML = exAnimSVG(exId, lib(exId));
-      if (wrap.firstElementChild) el.replaceWith(wrap.firstElementChild);
+      if (big) picMiss(el);
     }, true);
+    document.addEventListener('load', function (e) {
+      var el = e.target;
+      if (el && el.tagName === 'IMG' && el.getAttribute('data-still')) stillPic(el);
+    }, true);
+    // a signal again: the picture that was missing, if its page is still open
+    window.addEventListener('online', function () { if (document.querySelector('.tr-media-miss')) drawSheet(); });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) return;
       if (newDay()) { wake(); render(); return; }
@@ -14836,7 +14555,7 @@
       e1rm: e1rm, plateMath: plateMath, review: review, merge: merge, payload: payload,
       rirFor: rirFor, nextSlot: nextSlot, prsIn: prsIn, lib: lib, SPLITS: SPLITS, MUS: MUS,
       estDay: estDay, barred: barred, KEEP_SPLITS: KEEP_SPLITS, HABITS: HABITS, weeksOf: weeksOf, nextTm: nextTm, tmOf: tmOf, outgrown: outgrown,
-      weekPlanSets: weekPlanSets, weekLoggedSets: weekLoggedSets, anatMapSVG: anatMapSVG, secMusclesOf: secMusclesOf, exMuscleMap: exMuscleMap, exRigOf: exRigOf, exAnimSVG: exAnimSVG, MEDIA: MEDIA, exAbout: exAbout, mediaThumb: mediaThumb, exThumbHTML: exThumbHTML,
+      weekPlanSets: weekPlanSets, weekLoggedSets: weekLoggedSets, anatMapSVG: anatMapSVG, secMusclesOf: secMusclesOf, exMuscleMap: exMuscleMap, MEDIA: MEDIA, exAbout: exAbout, mediaThumb: mediaThumb, exThumbHTML: exThumbHTML,
       recommend: recommend, PROGS: PROGS, FOCUS: FOCUS, KITS: KITS, axWeek: axWeek, defaultsPr: defaultsPr,
       MOVES: MOVES, mcScore: mcScore, sgParse: sgParse, sgMatch: sgMatch, sgGuess: sgGuess, sgList: sgList, csvRows: csvRows, ntKey: ntKey,
       LIB_LIST: LIB_LIST, slotDone: slotDone, barFor: barFor, barLabel: barLabel, onBar: onBar, liftE1: liftE1, stackHTML: stackHTML, elapsed: elapsed,

@@ -5,7 +5,7 @@
  * checks feed the real functions logged workouts and read the answer back,
  * through window.Train._. The rest drive the screen the way a thumb would. */
 
-const { liftAct, liftHas } = require('./fixtures/liftmenu.js');
+const { liftAct, liftHas, openLift } = require('./fixtures/liftmenu.js');
 const DAY = 864e5;
 
 /* A workout as the logger saves one, dated days ago. */
@@ -228,6 +228,7 @@ module.exports = {
     await p.click('#trainRoot [data-t="pickex"][data-e="hammer"]');
     await p.waitForTimeout(100);
     const hi = await p.evaluate(() => window.Train._.state().LIVE.x.length - 1);
+    await openLift(p, hi);
     await p.click(`[data-t="tick"][data-x="${hi}"][data-s="0"]`);
     await p.waitForTimeout(100);
     d = await p.evaluate((hi) => ({
@@ -245,7 +246,7 @@ module.exports = {
     // a phone that dies mid-session
     await p.reload();
     await p.waitForTimeout(200);
-    d = await p.evaluate(() => ({ n: document.querySelectorAll('.tr-set.done').length, dot: document.querySelector('.tab[data-view="train"]').classList.contains('tr-tab-live') }));
+    d = await p.evaluate(() => ({ n: window.Train._.state().LIVE.x.reduce((n, x) => n + x.s.filter((z) => z.t).length, 0), dot: document.querySelector('.tab[data-view="train"]').classList.contains('tr-tab-live') }));
     t.ok('a reload comes back to the same workout, sets and all', d.n === 2, d.n);
     t.ok('and the tab carries a dot while one is open', d.dot);
 
@@ -1686,11 +1687,14 @@ module.exports = {
     await p.click('.tab[data-view="train"]');
     await p.click('[data-t="start"]');
     const tickAll = async (xi) => {
+      await openLift(p, xi);
       const n = await p.evaluate((xi) => window.Train._.state().LIVE.x[xi].s.length, xi);
       for (let j = 0; j < n; j++) {
         await p.fill(`#trw-${xi}-${j}`, '100'); await p.fill(`#trr-${xi}-${j}`, '10');
         await p.click(`[data-t="tick"][data-x="${xi}"][data-s="${j}"]`);
       }
+      // the last set's own question comes first, when sets have a spare box
+      if (await p.$('[data-t="lastq"][data-v="1"]')) await p.click('[data-t="lastq"][data-v="1"]');
     };
     // the first exercise whose muscle appears only once today
     const solo = await p.evaluate(() => {
@@ -1730,6 +1734,7 @@ module.exports = {
       const L = window.Train._.state().LIVE, lib = window.Train._.lib;
       return L.x.findIndex((x) => ms.indexOf(lib(x.e).m) < 0);
     }, [m, m2]);
+    await openLift(p, third);
     await p.fill(`#trw-${third}-0`, '50'); await p.fill(`#trr-${third}-0`, '10');
     await p.click(`[data-t="tick"][data-x="${third}"][data-s="0"]`);
     r = await p.evaluate((m2) => ((document.querySelector(`.tr-fbt[data-m="${m2}"]`) || {}).textContent || ''), m2);
@@ -1859,14 +1864,14 @@ module.exports = {
     r = await p.evaluate(() => { const s = window.Train._.state(); return s.T.ms[s.LIVE.ms].days[s.LIVE.d].s.map((x) => x.e); });
     t.ok('a second swap, for the rest of the block, replaces what the plan had, not today’s stand-in', r[0] === to && r.indexOf(orig0) < 0, JSON.stringify({ r, orig0, to }));
 
-    // under a lift: + Set and − Set alone (2b, 2026-11-20); the rest in its ⋯; a handle in its corner
+    // under a lift: + Set and − Set (2b, 2026-11-20), and Swap again since 2027-01; the rest in its ⋯; a handle in its corner
     r = await p.evaluate(() => {
       const c = document.querySelectorAll('.tr-ex')[0], bs = [...c.querySelectorAll('.tr-ex-a button')];
       return { ts: bs.map((b) => b.dataset.t), rows: new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top))).size,
         words: bs.every((b) => { const w = b.querySelector('span'); return !!w && !!w.textContent.trim() && getComputedStyle(w).display !== 'none'; }),
         first: bs[0] && bs[0].dataset.t, grip: !!c.querySelector('.tr-grip'), old: !!c.querySelector('.tr-mv, .tr-ex > .tr-addset') };
     });
-    t.ok('under a lift: + Set and − Set only, adding a set first', r.ts.join() === 'addset,dropset' && r.first === 'addset', r.ts.join());
+    t.ok('under a lift: + Set, − Set and Swap only, adding a set first', r.ts.join() === 'addset,dropset,swap' && r.first === 'addset', r.ts.join());
     t.ok('on one row, each with its word', r.rows === 1 && r.words, JSON.stringify(r));
     t.ok('a handle to move it, and no arrows or a second add-set row left behind', r.grip && !r.old, JSON.stringify(r));
     t.ok('Swap, a note and Remove are in the lift\u2019s ⋯',
@@ -2420,8 +2425,10 @@ module.exports = {
     t.ok('where the loading changes, the plates are drawn again', r.chg === '45, 35 a side' && !r.same, JSON.stringify(r));
     await p.fill('#trw-0-2', '');
     // the bar: said on the card only when it is not the usual one
-    r = await p.evaluate(() => ({ bench: !!document.querySelector('.tr-ex [data-t="barpick"][data-e="bb-bench"]'),
-      curl: (document.querySelector('.tr-ex [data-t="barpick"][data-e="ez-curl"]') || {}).textContent || '' }));
+    r = { bench: await p.evaluate(() => !!document.querySelector('.tr-ex [data-t="barpick"][data-e="bb-bench"]')) };
+    await openLift(p, 1);
+    r.curl = await p.evaluate(() => (document.querySelector('.tr-ex [data-t="barpick"][data-e="ez-curl"]') || {}).textContent || '');
+    await openLift(p, 0);
     t.ok('the usual bar is not spelled out on every barbell lift; a different one is', !r.bench && r.curl === 'EZ bar 15 lb', JSON.stringify(r));
     await liftAct(p, 'plates', 0);
     r = await p.evaluate(() => [...document.querySelectorAll('.tr-barr')].map((b) => b.textContent).join('|'));
@@ -2449,9 +2456,12 @@ module.exports = {
     r = await p.evaluate(() => ({ strip: document.querySelectorAll('.tr-plrow').length,
       on: [...document.querySelectorAll('.tr-prev-pl.on')].map((e) => e.id).join(),
       stk: [...document.querySelectorAll('.tr-prev-pl')].filter((e) => e.querySelector('.tr-stk')).map((e) => e.id).join(),
-      rest: document.getElementById('trpl-0-2').textContent, curl: document.getElementById('trpl-1-0').textContent }));
+      rest: document.getElementById('trpl-0-2').textContent }));
+    await openLift(p, 1);
+    Object.assign(r, await p.evaluate(() => ({ curl: document.getElementById('trpl-1-0').textContent, curlOn: document.getElementById('trpl-1-0').classList.contains('on') })));
+    await openLift(p, 0);
     t.ok('while typing: the plates sit in the row of the next set to do, where Previous was, not in a strip under it',
-      r.strip === 0 && r.on === 'trpl-0-0,trpl-1-0' && r.stk === 'trpl-0-0', JSON.stringify(r));
+      r.strip === 0 && r.on === 'trpl-0-0' && r.curlOn && r.stk === 'trpl-0-0', JSON.stringify(r));
     t.ok('a next set with no weight yet and no last time is left blank, not dashed', r.curl === '', JSON.stringify(r));
     t.ok('the other sets show last time', r.rest === '—', JSON.stringify(r));
     await p.focus('#trw-0-2');
@@ -2560,22 +2570,33 @@ module.exports = {
     t.ok('a warm-up is lettered W, a drop set D, and the working sets numbered past them', r === 'W,1,2,D', r);
     await p.fill('#trw-0-0', '95'); await p.fill('#trr-0-0', '10');
     await p.click('[data-t="tick"][data-x="0"][data-s="0"]');
+    const pills = () => p.evaluate(() => [...document.querySelectorAll('.tr-rdiv-b')].map((b) => b.id.replace('trrdiv-', '') + ' ' + b.dataset.restDefault).join(','));
     r = await p.evaluate(() => ({ ghost: document.getElementById('trw-0-1').placeholder, rest: window.Train._.state().LIVE.rs.dur }));
     t.ok('a warm-up’s weight is not carried into the working sets', r.ghost !== '95', r.ghost);
     t.ok('and it is followed by a minute’s rest, not the full three', r.rest === 60, r.rest);
+    r = await pills();
+    t.ok('the rest is drawn once, under the working set you are on, and not after a warm-up', r === '0-1 3:00', r);
     await p.fill('#trw-0-1', '185'); await p.fill('#trr-0-1', '8');
     await p.click('[data-t="tick"][data-x="0"][data-s="1"]');
     await p.fill('#trw-0-2', '185'); await p.fill('#trr-0-2', '8');
     await p.click('[data-t="tick"][data-x="0"][data-s="2"]');
     r = await p.evaluate(() => window.Train._.state().LIVE.rs);
     t.ok('and no rest before a drop set', r === null, JSON.stringify(r));
-    r = await p.evaluate(() => [...document.querySelectorAll('.tr-rdiv-b')].map((b) => b.textContent).join(','));
-    t.ok('the rest between sets is drawn between working sets (and none before a drop set), not after warm-ups', r === '3:00,no rest', r);
-    await p.click('.tr-ex-m [data-t="restpick"]');
+    r = await pills();
+    t.ok('and with only the last set to go there is no rest left to draw', r === '', r);
+    await p.click('[data-t="tick"][data-x="0"][data-s="2"]');
+    r = await pills();
+    t.ok('a set a drop set follows says no rest', r === '0-2 no rest', r);
+    await p.click('[data-t="tick"][data-x="0"][data-s="1"]');
+    r = await pills();
+    t.ok('undo a set, and the rest goes back under it', r === '0-1 3:00', r);
+    await p.click('.tr-rdiv-b');
     await p.click('[data-t="restset"][data-v="120"]');
     r = await p.evaluate(() => ({ live: window.Train._.state().LIVE.x[0].rest, kept: window.Train._.state().T.pr.rests.nbbbench,
-      div: [...document.querySelectorAll('.tr-rdiv-b')].map((b) => b.textContent).join(','), meta: document.querySelector('.tr-ex-m').textContent }));
-    t.ok('a lift’s rest can be its own, and it is remembered', r.live === 120 && r.kept && r.kept.s === 120 && r.div === '2:00,no rest' && /rest 2:00/.test(r.meta), JSON.stringify(r));
+      div: [...document.querySelectorAll('.tr-rdiv-b')].map((b) => b.textContent).join(',') }));
+    t.ok('a lift’s rest can be its own, and it is remembered', r.live === 120 && r.kept && r.kept.s === 120 && r.div === '2:00', JSON.stringify(r));
+    await p.click('[data-t="tick"][data-x="0"][data-s="1"]');
+    await p.click('[data-t="tick"][data-x="0"][data-s="2"]');
     r = await p.evaluate(() => [...document.querySelectorAll('#trpl-0-1 .tr-stk-p')].map((b) => b.className).join('|'));
     t.ok('plates are coloured the way competition plates are: a 45 blue, a 25 green', /pl-lb-45/.test(r) && /pl-lb-25/.test(r), r);
     await p.fill('#trw-0-3', '135'); await p.fill('#trr-0-3', '6');
@@ -2857,6 +2878,7 @@ module.exports = {
     // bodyweight: the reps, and nothing to tap through
     await p.click('[data-t="addex"]');
     await p.click('.tr-pick[data-e="pullup"]');
+    await openLift(p, 1);
     await p.fill('#trr-1-0', '10');
     await p.click('[data-t="tick"][data-x="1"][data-s="0"]');
     r = await p.evaluate(() => { const c = document.getElementById('trfm-1'), b = c && c.firstElementChild; return { txt: c ? c.textContent : '', tag: b ? b.tagName : '' }; });
@@ -2921,6 +2943,7 @@ module.exports = {
     t.ok('with the weight worked out from what you last lifted', r.sq === 'bb-squat' && r.tw === 225, JSON.stringify(r));
     await p.click('[data-t="tick"][data-x="0"][data-s="0"]');
     await p.click('[data-t="tick"][data-x="0"][data-s="1"]');
+    await openLift(p, 1);
     await p.fill('#trw-1-0', '135'); await p.fill('#trr-1-0', '10');
     await p.click('[data-t="tick"][data-x="1"][data-s="0"]');
     await p.click('[data-t="finish"]');
@@ -3119,6 +3142,7 @@ module.exports = {
     t.ok('and the question folds to one line you can change', !r.card && /You 188\.4 lbChange$/.test(r.tuck), JSON.stringify(r));
     r = await p.evaluate((k) => { const H = window.Hive; return { again: H.weigh(k, 187), fix: H.weigh(k, 187.2, { was: 188.4 }) }; }, today());
     t.ok('Nourish never lets it write over a day already weighed, except to correct its own number', r.again.had === 188.4 && r.fix.ok === true, JSON.stringify(r));
+    await openLift(p, 1);
     await p.fill('#trr-1-0', '8');
     await p.click('[data-t="tick"][data-x="1"][data-s="0"]');
     await p.click('[data-t="finish"]');
@@ -3428,11 +3452,11 @@ module.exports = {
       await p.click('[data-t="empty"]');
       await p.click('[data-t="addex"]');
       await p.click('.tr-pick[data-e="bb-bench"]');
-      r = await p.evaluate(() => { const c = document.querySelector('.tr-ex'); return { txt: c.querySelector('.tr-ex-h').textContent,
-        ovl: !!c.querySelector('.tr-ovl.tr-ovl-w'), first: !!c.querySelector('.tr-first'),
-        how: !!c.querySelector('[data-t="exhow"]'), head: c.querySelector('.tr-set-h').textContent }; });
+      r = await p.evaluate(() => { const c = document.querySelector('.tr-ex'); return { txt: (c.querySelector('.tr-aim') || {}).textContent || '',
+        ovl: !!c.querySelector('.tr-aim-why.is-up'), first: !!c.querySelector('.tr-first'),
+        how: !!c.querySelector('.tr-ex-info [data-t="exhow"]'), head: c.querySelector('.tr-set-h').textContent }; });
       if (lvl === 0) t.ok('new to lifting: “Up 5 lb — you hit the top of the range last time.”', /Up 5 lb — you hit the top of the range last time\./.test(r.txt) && r.ovl, r.txt);
-      else t.ok('experienced lifters (lvl ' + lvl + ') also get the progressive overload pill while keeping Previous and hiding beginner notes',
+      else t.ok('experienced lifters (lvl ' + lvl + ') also get the progressive overload line under the aim while keeping Previous and hiding beginner notes',
         /Up 5 lb — you hit the top of the range last time\./.test(r.txt) && r.ovl && !r.first && !r.how && /Previous/.test(r.head), JSON.stringify(r));
       await p.close();
     }
@@ -3473,11 +3497,12 @@ module.exports = {
       heal: [...document.querySelectorAll('.tr-ex .tr-heal-q')].length, btn: Math.round(document.querySelector('.tr-heal-q .tr-sqb').getBoundingClientRect().height),
       muscles: window.Train._.soreAsk().length } : null; });
     t.ok('before you start: only the back is asked up front, not a wall of every muscle', r && r.qs.length === 1 && r.qs[0] === 'How’s your back today?' && r.sore === 0, JSON.stringify(r));
-    t.ok('how each muscle healed is asked at its own first exercise, a thumb tall', r && r.muscles >= 2 && r.heal === r.muscles && r.btn >= 44, JSON.stringify(r));
+    t.ok('how a muscle healed is asked on the lift that is open, a thumb tall, and not for the ones still folded', r && r.muscles >= 2 && r.heal === 1 && r.btn >= 44, JSON.stringify(r));
     await p.click('[data-t="bk"][data-v="0"]');
     r = await p.evaluate(() => (document.querySelector('.tr-start .tr-fbt-s') || {}).textContent || '');
     t.ok('the back answered, the card folds to a line', r === 'Back good', r);
-    const sm = await p.evaluate(() => [...new Set([...document.querySelectorAll('.tr-heal-q [data-t="sore"]')].map((b) => b.dataset.m))]);
+    const sm = await p.evaluate(() => window.Train._.soreAsk());
+    const firstOf = (m) => p.evaluate((m) => window.Train._.state().LIVE.x.findIndex((x) => window.Train._.lib(x.e).m === m), m);
     await p.click(`[data-t="sore"][data-m="${sm[0]}"][data-v="1"]`);
     r = await p.evaluate((m) => ({ line: (document.querySelector(`.tr-heal[data-m="${m}"]`) || {}).textContent || '', sr: window.Train._.state().LIVE.sr[m] }), sm[0]);
     t.ok('answered, a muscle’s question folds to a line of what you said', /healed just in time/.test(r.line) && !/as last time/.test(r.line) && r.sr === 1, JSON.stringify(r));
@@ -3485,7 +3510,7 @@ module.exports = {
     await p.click(`[data-t="sore"][data-m="${sm[0]}"][data-v="2"]`);
     r = await p.evaluate((m) => (document.querySelector(`.tr-heal[data-m="${m}"]`) || {}).textContent || '', sm[0]);
     t.ok('the line opens to change it', /still sore/.test(r), r);
-    for (const m of sm.slice(1)) await p.click(`[data-t="sore"][data-m="${m}"][data-v="0"]`);
+    for (const m of sm.slice(1)) { await openLift(p, await firstOf(m)); await p.click(`[data-t="sore"][data-m="${m}"][data-v="0"]`); }
     // the first lift done, as asked, and its feedback given: the whole session, saved
     await p.evaluate(() => {
       const _ = window.Train._, L = _.state().LIVE;
@@ -3517,8 +3542,13 @@ module.exports = {
     await p.click('.tr-done [data-t="close"]').catch(() => {});
     await p.click('.tab[data-view="train"]');
     await p.click('[data-t="start"]');
-    r = await p.evaluate((m0) => ({ q: [...document.querySelectorAll('.tr-heal-q [data-t="sore"]')].map((b) => b.dataset.m).filter((m, i, a) => a.indexOf(m) === i),
-      lines: [...document.querySelectorAll('.tr-heal')].map((e) => e.textContent), m0 }), sm[0]);
+    r = { q: [], lines: [] };
+    for (const m of sm) {
+      await openLift(p, await firstOf(m));
+      const h = await p.evaluate(() => ({ q: [...document.querySelectorAll('.tr-heal-q [data-t="sore"]')].map((b) => b.dataset.m).filter((m, i, a) => a.indexOf(m) === i),
+        lines: [...document.querySelectorAll('.tr-heal')].map((e) => e.textContent) }));
+      r.q.push(...h.q); r.lines.push(...h.lines);
+    }
     t.ok('next time, each muscle’s healing starts as last time said, in a line, and is not asked',
       r.lines.length === sm.length - 1 && r.lines.every((l) => /recovered early · as last time/.test(l)), JSON.stringify(r));
     t.ok('but one that was still sore is never assumed to be still: that one is asked again', r.q.length === 1 && r.q[0] === sm[0], JSON.stringify(r));
@@ -3869,7 +3899,7 @@ module.exports = {
       return { n: L.n, cc: !!L.cc && L.x.every((x) => x.cc), labels: [...document.querySelectorAll('.tr-ex .tr-pair')].map((e) => e.textContent).join(),
         say: (document.querySelector('.tr-ex .tr-ex-m') || {}).textContent || '', sub: (document.querySelector('.tr-live-h .tr-sub') || {}).textContent || '' }; });
     t.ok('started, the stations are C1 to C8, each saying what comes next', r.n === 'Machine circuit' && r.cc && r.labels === 'C1,C2,C3,C4,C5,C6,C7,C8' &&
-      /then Leg Press, 0:40 to get there/.test(r.say) && /then round again/.test(r.sub), JSON.stringify(r));
+      /^Then Leg Press, 0:40 to get there/.test(r.say) && /then round again/.test(r.sub), JSON.stringify(r));
     await p.fill('#trw-0-0', '100'); await p.fill('#trr-0-0', '12');
     await p.click('[data-t="tick"][data-x="0"][data-s="0"]');
     r = await p.evaluate(() => window.Train._.state().LIVE.rs.dur);
@@ -4997,20 +5027,14 @@ module.exports = {
 
     const anims = await p.evaluate(() => {
       const _ = window.Train._;
-      const rigs = new Set();
-      let allValid = true, allMedia = true;
-      const ids = [];
+      let allMedia = true;
+      const ids = [], srcs = [];
       _.LIB_LIST.forEach((ex) => {
         ids.push(ex.id);
-        const rig = _.exRigOf(ex.id, ex);
-        rigs.add(rig);
-        const html = _.exAnimSVG(ex.id, ex);
-        if (!/class="tr-ex-anim"/.test(html) || !/<animate/.test(html) || !/class="ea-mus"/.test(html) || !/class="ea-path"/.test(html)) {
-          allValid = false;
-        }
         const m = _.MEDIA[ex.id];
         const about = _.exAbout(ex.id, ex);
         const expectedSrc = ex.id === 'mc-ohp' ? 'art/lifts/sm-ohp.gif' : 'art/lifts/' + ex.id + '.gif';
+        if (m) srcs.push(m.src);
         if (!m || m.src !== expectedSrc || !/class="tr-media"/.test(about) || !/gymvisual\.com/.test(about)) {
           allMedia = false;
         }
@@ -5018,20 +5042,20 @@ module.exports = {
       // Verify front-delt primary exercises (bb-ohp) highlight side shoulder polygon as hm-pri
       const ohpMap = _.exMuscleMap(_.lib('bb-ohp'));
       const ohpPriOk = /data-mus="side"[^>]*hm-pri/.test(ohpMap);
-      // Verify offline/error fallback swaps .tr-media img for .tr-ex-anim-card
+      // a picture that will not load: the site's own copy, and after that a line saying so
       const holder = document.createElement('div');
       holder.innerHTML = _.exAbout('bb-bench', _.lib('bb-bench'));
       document.body.appendChild(holder);
       const img = holder.querySelector('img.tr-media');
       /* The phone's copy may lack a picture (the Play Store app's update
-         fetches code, not art): the first miss tries the site itself, and
-         only a second miss draws the stick figure, under one tag and one
-         Pause rather than two (2026-11-06). */
+         fetches code, not art): the first miss tries the site itself. A
+         second used to draw a stick figure; Blake, 2027-01-02: "I don't
+         think I need them." Now it is a line, with no Pause over nothing. */
       if (img) img.dispatchEvent(new Event('error'));
       const triedWeb = !!img && /^https:\/\/blakemerrell\.github\.io\/nourish-and-strengthen\/art\/lifts\/bb-bench\.gif/.test(img.getAttribute('src') || '');
       if (img) img.dispatchEvent(new Event('error'));
-      const fallbackOk = triedWeb && !!holder.querySelector('.tr-ex-anim-card') && !holder.querySelector('img.tr-media') &&
-        !holder.querySelector('.tr-media-bar') && holder.querySelectorAll('.tr-expause-b, [data-t="expause"]').length <= 1;
+      const fallbackOk = triedWeb && /shows once you have a signal/.test((holder.querySelector('.tr-media-miss') || {}).textContent || '') &&
+        !holder.querySelector('img.tr-media, .tr-media-bar, [data-t="expause"], svg animate');
       holder.remove();
       const sgOk = _.sgMatch('T Bar Row') === 'lm-row' &&
         _.sgMatch('Barbell Standing Wrist Curl') === 'bb-wrist-curl' &&
@@ -5062,24 +5086,28 @@ module.exports = {
       const customAbout = _.exAbout('cx-custom-1', _.lib('cx-custom-1'));
       delete _.state().T.cx['cx-custom-1'];
       const unkAbout = _.exAbout('cx-deleted', _.lib('cx-deleted'));
-      const customUsesGif = /class="tr-media"/.test(customAbout) && !/class="tr-ex-anim-card"/.test(customAbout) && /class="tr-ex-anim-card"/.test(unkAbout);
-      return { count: _.LIB_LIST.length, ids, rigCount: rigs.size, allValid, allMedia, ohpPriOk, fallbackOk, sgOk, customUsesGif };
+      // a lift since deleted has no picture, and nothing drawn in its place
+      const customUsesGif = /class="tr-media"/.test(customAbout) && !/tr-media/.test(unkAbout);
+      return { count: _.LIB_LIST.length, ids, allMedia, ohpPriOk, fallbackOk, sgOk, customUsesGif };
     });
     const fs = require('fs'), path = require('path');
     const gifsOnDisk = anims.count === 203 && anims.ids.every((id) => {
       const fp = path.join(__dirname, '..', 'art', 'lifts', id + '.gif');
       if (!fs.existsSync(fp)) return false;
       const b = fs.readFileSync(fp);
-      return b.length > 1000 && b.slice(0, 3).toString('ascii') === 'GIF';
+      // and it moves: more than one frame
+      const frames = b.toString('latin1').split('\x21\xF9\x04').length - 1;
+      return b.length > 1000 && b.slice(0, 3).toString('ascii') === 'GIF' && frames > 1;
     });
-    t.ok('Every exercise in LIB_LIST (all 203 lifts) and custom exercises use a local 3D anatomical GIF in art/lifts/, with offline SVG error fallback',
-      anims.count === 203 && anims.rigCount === 24 && anims.allValid && anims.allMedia && anims.ohpPriOk && anims.fallbackOk && anims.sgOk && anims.customUsesGif && gifsOnDisk,
+    t.ok('Every exercise in LIB_LIST (all 203 lifts) and custom exercises use a local animated 3D picture in art/lifts/; one that will not load says so, with no stick figure in its place',
+      anims.count === 203 && anims.allMedia && anims.ohpPriOk && anims.fallbackOk && anims.sgOk && anims.customUsesGif && gifsOnDisk,
       JSON.stringify(Object.assign({}, anims, { ids: anims.ids.length, gifsOnDisk })));
 
     // ---- Exercise card ✓ Done collapse & crisp KPI summary row ----
     await p.close();
+    // with every lift open (Settings, In a workout): a done one tucks into its numbers
     p = await t.fresh();
-    await seed(p, { pr: { qz: 1, u: 'lb' }, act: '', ms: {}, cx: {}, ax: {}, wo: {
+    await seed(p, { pr: { qz: 1, u: 'lb', fold: 0 }, act: '', ms: {}, cx: {}, ax: {}, wo: {
       prev1: wo('prev1', '', -1, -1, 3, [
         { e: 'bb-bench', s: [{ w: 185, r: 8 }, { w: 185, r: 8 }, { w: 185, r: 8 }] },
         { e: 'bb-row', s: [{ w: 155, r: 8 }, { w: 155, r: 8 }] }

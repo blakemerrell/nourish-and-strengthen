@@ -324,14 +324,27 @@ three ideas in one tab:
   motion, and Options can turn both off. Finishing a workout ticks "trained today" on
   Nourish. A workout that set records names them, lift by lift, under the confetti; and
   Today's workout card shows this week's body map, small, lit the same way.
-- *The review* is *This week*, *This block* or *All time*. This week opens with *Light it
-  up*: the body map, each muscle going green as it gets the week's planned hard sets, a
+- *Progress* opens on **your goal**: how far down (or up) you are and how far to go, when you
+  get there at this pace, and four lines of proof — the scale's seven-day average and its
+  three-week pace beside the plan's, your lifts over four weeks (on a cut, holding counts as
+  winning), your waist, typed in place once a week, and the month's photos. The weight, the
+  percent and the date come from the same sums as Nourish's morning card, so the two tabs
+  say one of each. Under them, at most **one change to try**, and only when something is off:
+  eat a little more when you are losing too fast, take the easy week early when lifts slide,
+  reach the protein you already have before changing calories, then the number that brings a
+  late date back. It never offers less food while your lifts are going down, and calls a flat
+  scale with a shrinking waist what it is. Nothing moves until you press it, *Undo* puts back
+  exactly what was there, and *Keep* is quiet for a week. What you answered stays on this
+  phone. On a morning you have weighed in, with weight to lose, Today asks for the waist too.
+- Under the goal, *Light it up*: the body map, each muscle going green as it gets the week's planned hard sets, a
   ring and a count of the muscles lit, the ones left and by how many sets, a small figure
   of every block week, and how many weeks running the whole body lit (a week just
   finished stays on the map for two days). *Recovery* colours the same map by how rested
-  each muscle is; any muscle opens its own sheet of sets by week and strength. The week
-  card says which parts of the plan are on track (pace, workouts, protein, calories) and
-  draws each box's week under its number. The longer two are six cards — on pace (the
+  each muscle is; any muscle opens its own sheet of sets by week and strength, and the list
+  of them all is a tap under the map. Then a line each for the rest. *This week in numbers*
+  opens in place and says which parts of the plan are on track (pace, workouts, protein,
+  calories), each box's week drawn under its number. *Body*, *Recovery* and the *Lab* look
+  over *This block* or *All time*, in six cards — on pace (the
   trend to your goal weight and when you get there), keeping muscle (weight against
   strength), the body map coloured by how each muscle's lifts moved, *helping or hurting*
   (a bar a habit — protein, carbs, calories, sleep, steps, creatine, caffeine, recovery —
@@ -339,7 +352,7 @@ three ideas in one tab:
   workouts after protein, carb and sleep days of each kind — each a sentence and a picture,
   with *The math* under it: rates with their 95% intervals, r with its n and p, and nothing
   said until each kind of day has three workouts behind it.
-- *This week* holds the last seven days against the research, as rules rather than
+- *Recovery* also holds the last seven days against the research, as rules rather than
   opinions: weekly hard sets per muscle against the 10–20 band, how often each muscle
   is trained, reps per set against 5–30, rest measured from the gap between ticks,
   and whether each lift is climbing or has slid two sessions running. Strength over time,
@@ -795,6 +808,7 @@ src/balance.js        balancing the day: the plates in play re-sized onto target
 src/daycopy.js        the day as plain text, and the button that copies it
 src/mealtools.js      one meal: its portions balanced, and kept as a food of your own
 src/sync.js           saving, and sharing between devices
+src/goal.js           the goal card at the top of Progress: how far along, the four proofs, one change to decide on
 src/train.js          the Strengthen tab: the block, the logger, records and the review
 src/today.js          Today: the one screen a busy person opens, each card a door into its tab
 src/cook.js           Cook: shared sub-nav, quick filter chips, card + planning, Walmart on Week, hash routes

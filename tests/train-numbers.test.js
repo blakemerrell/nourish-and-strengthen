@@ -78,6 +78,7 @@ module.exports = {
     });
     await p.click('.tab[data-view="train"]');
     await p.click('[data-t="sub"][data-v="progress"]');
+    await p.click('[data-t="pgweek"]');
     const box = await p.evaluate(() => { const e = document.querySelector('.tr-wkr-s .tr-wkv'); return e ? e.textContent.replace(/\s+/g, ' ') : ''; });
     r = await p.evaluate(() => ({ pill: document.querySelector('.tr-chk-conf').textContent, big: document.querySelector('.tr-wkr-s .tr-kpi-val').textContent }));
     t.ok('the percent beside On track says what it is a percent of', /^● \d+% logged$/.test(r.pill), JSON.stringify(r));

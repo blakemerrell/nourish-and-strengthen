@@ -178,6 +178,27 @@ What the front of the Workout tab settled, where the mockup left it open:
 - **Nourish's effect on the sets is one line**, "Sets climb slowly while you
   eat less", with the numbers and the undo behind *Why?*.
 
+What the goal page settled, where his answers left it open:
+
+- **One weight, one percent, one date.** The goal card reads Nourish's own
+  sums (`Hive.goalNow`), the ones behind Eat's morning card, and the Body page
+  and the lines under the map now read the card. There were three.
+- **Muscle before speed.** The suggestions come in a coach's order
+  (`advise` in `src/goal.js`): losing too fast, lifts sliding, protein, the
+  target he already has, and only then a different number. Eat's morning card
+  may still offer a lower number on a morning the goal page holds it back,
+  because nothing on the Eat cards changes.
+- **Answered is answered.** A change gets a week before anything else is
+  asked; *Keep* is quiet for a week here and for the day on Eat.
+- **The waist is asked for on Today** only on a weigh-in morning, of somebody
+  with weight to lose who has never measured, with a × that is the switch in
+  Share & settings. After the first one it shows as it always did.
+- **"This week" is gone from How far back**: on Body, Recovery and the Lab it
+  drew the same as This block. The week is its own fold.
+- **The Lab has no pill**, only its line; the checks are on Recovery alone.
+- The body map stays near the top (Blake, 2026-11-01: it "motivates me"), its
+  list of muscles folded.
+
 ## The plan, in order
 
 Small steps, one PR each, each one useful on its own. Ship the cheap,
@@ -254,8 +275,8 @@ Split ownership by file so agents work in parallel without merge collisions:
 | 7e Yesterday, tomorrow and a first day | Done | Claude | #254 |
 | 9a Train: the numbers say what happened | Done | Claude | #255 |
 | 9b Train: a calmer workout, part one: the workout in progress | Done | Claude | #256 |
-| 9b part two: the front of the Workout tab | In review | Claude | |
-| 9c Train: Progress opens on your goal | Not started | | |
+| 9b part two: the front of the Workout tab | Done | Claude | #257 |
+| 9c Train: Progress opens on your goal | In review | Claude | |
 | 9d Train: an easy mode for somebody new to lifting | Needs a mockup first | | |
 
 ## Decisions from Blake, 2026-11-20 (these override the 2026-11-19 list where they differ)

@@ -262,7 +262,8 @@ module.exports = {
       document.querySelector('#view-train [data-t="pgtog"][data-v="on-pace"]').click();
       const paceExpanded = !document.querySelector('#view-train [data-pg="on-pace"] .tr-pg-body.is-collapsed');
 
-      document.querySelector('#view-train [data-t="pgtab"][data-v="lab"]').click();
+      document.querySelector('#view-train [data-t="pgtab"][data-v="overview"]').click();
+      document.querySelector('#view-train .tr-pg-dirb[data-v="lab"]').click();
       const labCards = [...document.querySelectorAll('#view-train .tr-pg')].map((c) => c.dataset.pg).join(',');
       document.querySelector('#view-train [data-t="pgtog"][data-v="muscles"]').click();
       const musclesCollapsed = !!document.querySelector('#view-train [data-pg="muscles"] .tr-pg-body.is-collapsed') &&
@@ -273,7 +274,7 @@ module.exports = {
 
       return { mapOnWeek, dirOnOverview, hasStrModeBtn, strModeActive, bodyCards, hasTrendsCard, hasPgTog, paceCollapsed, paceExpanded, labCards, musclesCollapsed, blockLabOk };
     });
-    t.ok('Pillar 3 (Unified Progress): 4-lens Hub (Overview · Body · Recovery · Lab), calm Overview directory, Body & Lab cards collapsible with L0 takeaway',
+    t.ok('Pillar 3 (Unified Progress): Goal · Body · Recovery and the Lab, a line for each on the goal page, Body & Lab cards collapsible with L0 takeaway',
       p3.mapOnWeek && p3.dirOnOverview && p3.hasStrModeBtn && p3.strModeActive &&
       p3.bodyCards === 'on-pace,keeping-muscle' && p3.hasTrendsCard && p3.hasPgTog &&
       p3.paceCollapsed && p3.paceExpanded && p3.labCards === 'what-helps-your-lifts,muscles' &&

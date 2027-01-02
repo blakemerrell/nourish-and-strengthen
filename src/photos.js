@@ -138,6 +138,29 @@
     });
   }
 
+  /* What there is, without the pictures: the months with a photo in them, and
+     whether this month's two are taken. For the goal card on Strengthen's
+     Progress (src/goal.js), which hears of a change by the event below. */
+  function state() {
+    return open().then(function (db) {
+      return new Promise(function (ok) {
+        var rq = db.transaction(STORE, 'readonly').objectStore(STORE).getAllKeys();
+        rq.onsuccess = function () {
+          var ks = (rq.result || []).map(String), mk = monthKey(), seen = {};
+          db.close();
+          ks.forEach(function (k) { seen[k.split(':')[0]] = 1; });
+          ok({ months: Object.keys(seen).sort(), front: ks.indexOf(mk + ':front') >= 0, side: ks.indexOf(mk + ':side') >= 0 });
+        };
+        rq.onerror = function () { db.close(); ok({ months: [], front: false, side: false }); };
+      });
+    });
+  }
+  function changed() {
+    var ev = document.createEvent('Event');
+    ev.initEvent('hhphotos', false, false);
+    document.dispatchEvent(ev);
+  }
+
   document.addEventListener('change', function (e) {
     var inp = e.target;
     if (!inp || !inp.getAttribute || !inp.getAttribute('data-photo')) return;
@@ -145,7 +168,7 @@
     if (!f) return;
     shrink(f).then(function (b) {
       return tx('readwrite', function (st) { return st.put(b, key); });
-    }).then(function () { inp.value = ''; return fill(document); })
+    }).then(function () { inp.value = ''; changed(); return fill(document); })
       .catch(function () { /* nothing kept: the slot stays as it was */ });
   });
   document.addEventListener('click', function (e) {
@@ -153,9 +176,9 @@
     if (!b) return;
     var key = b.getAttribute('data-photodel');
     tx('readwrite', function (st) { return st.delete(key); })
-      .then(function () { return fill(document); })
+      .then(function () { changed(); return fill(document); })
       .catch(function () { /* left as it was */ });
   });
 
-  window.HHPhotos = { slotsHTML: slotsHTML, fill: fill, monthKey: monthKey };
+  window.HHPhotos = { slotsHTML: slotsHTML, fill: fill, monthKey: monthKey, state: state };
 })();

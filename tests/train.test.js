@@ -547,17 +547,19 @@ module.exports = {
     await reads(W({ kcal: 1900, pd: [1, 1, 0, 1, 1, 1, 1], hit: 6, pDays: 7, w: { now: 199, n: 7, was: 200, m: 7 } }), null, held);
     await c.click('.tab[data-view="train"]');
     await c.evaluate(() => { const st = window.Train._.state(); st.S.browse = false; st.S.qz = null; st.S.sub = 'progress'; window.Train._.draw(); });
+    const folded = await c.evaluate(() => ({ week: !!document.querySelector('.tr-week'), first: (document.querySelector('#trSnapshotCard .tr-card') || {}).id, line: document.querySelector('[data-t="pgweek"]').textContent }));
+    t.ok('the week in numbers is a line on Progress, under the goal, that says how much is on track', !folded.week && folded.first === 'trGoal' && /^This week in numbers\d of \d on track · \d+ workouts?, \d+ hard sets/.test(folded.line), JSON.stringify(folded));
+    await c.click('[data-t="pgweek"]');
     r = await c.evaluate(() => {
       const card = document.querySelector('#view-train .tr-card.tr-week');
-      const snapFirst = document.querySelector('#trSnapshotCard .tr-card');
-      return { top: card === snapFirst, rows: [...(card ? card.querySelectorAll('.tr-wkl') : [])].map((e) => e.textContent).join(),
+      return { rows: [...(card ? card.querySelectorAll('.tr-wkl') : [])].map((e) => e.textContent).join(),
         dots: card ? [...card.querySelectorAll('.tr-wkdots i')].map((i) => (i.classList.contains('on') ? 1 : 0)).join('') : '',
         bar: card ? (card.querySelector('.tr-wkbar i') || {}).style.width : '', arrow: card ? (card.querySelector('.tr-wka') || {}).textContent : '',
         lifts: card ? card.querySelector('.tr-wkr-s .tr-wkv').textContent : '', reads: card ? card.querySelectorAll('.tr-chk-r li').length : 0,
         words: card ? card.textContent.length : 0 };
     });
-    t.ok('the week opens the Review: weight, food, protein, training and lifts, then a note',
-      r.top && r.rows === 'Weight,Food,Protein,Training,Lifts' && r.reads === 1, JSON.stringify(r));
+    t.ok('opened, it has weight, food, protein, training and lifts, then a note',
+      r.rows === 'Weight,Food,Protein,Training,Lifts' && r.reads === 1, JSON.stringify(r));
     t.ok('drawn, not written: a dot a protein day, food as a bar against the target, an arrow on the scale, lifts up, level and down',
       r.dots === '1101111' && r.bar === '79%' && r.arrow === '▼1' && /^▲1 ●1 ▼0$/.test(r.lifts), JSON.stringify(r));
     t.ok('and in few words', r.words < 260, String(r.words));
@@ -571,14 +573,14 @@ module.exports = {
     await c.evaluate(() => { localStorage.setItem('bsc.macroTargets', JSON.stringify({ p: 190, f: 60, c: 150 })); window.Train._.draw(); });
     r = await c.evaluate(() => {
       const ck = window.Train._.checkin();
-      const btn = document.querySelector('.tr-str-guard-btn[data-t="chkguard"]');
+      const btn = document.querySelector('#trGoal [data-t="goyes"][data-v="guard"]');
       return { conf: ck.conf, guard: ck.guard, hasBtn: !!btn, btnKcal: btn ? Number(btn.getAttribute('data-kcal')) : 0 };
     });
     t.ok('Cut Strength-Loss Guard triggers when losing >= 1%/wk with slipping lifts and offers +150 kcal buffer',
       r.conf && r.conf.score === 100 && r.guard && r.guard.addKcal === 150 && r.hasBtn && r.btnKcal === 2050, JSON.stringify(r));
-    await c.click('.tr-str-guard-btn[data-t="chkguard"]');
+    await c.click('#trGoal [data-t="goyes"][data-v="guard"]');
     r = await c.evaluate(() => ({
-      okBadge: !!document.querySelector('.tr-str-guard-ok'),
+      okBadge: /now eating/.test((document.querySelector('#trGoal .tr-go-one') || {}).textContent || ''),
       targs: JSON.parse(localStorage.getItem('bsc.macroTargets') || '{}')
     }));
     t.ok('clicking Cut Strength-Loss Guard buffers daily calorie target and confirms in place',
@@ -592,7 +594,7 @@ module.exports = {
     await c.click('#macroWeekBtn');
     r = await c.evaluate(() => ({ shown: !document.getElementById('view-train').classList.contains('hide'), sub: window.Train._.state().S.sub,
       card: !!document.querySelector('#view-train .tr-week'), sheet: !!document.querySelector('#trainRoot .sheet') }));
-    t.ok('Nourish’s This week goes to the same place: the week at the top of Strengthen’s Review', r.shown && r.sub === 'progress' && r.card && !r.sheet, JSON.stringify(r));
+    t.ok('Nourish’s This week goes to the same place: the week in numbers, open on Strengthen’s Progress', r.shown && r.sub === 'progress' && r.card && !r.sheet, JSON.stringify(r));
     await c.close();
 
     // Nourish's half, read from its own logs
@@ -722,6 +724,7 @@ module.exports = {
     t.ok('and it says a block’s falling reps to spare are allowed for, not read as new strength', /counts the reps you had left/.test(r) && /going closer to failure/.test(r), r);
     await p.click('.tab[data-view="train"]');
     await p.click('[data-t="sub"][data-v="progress"]');
+    await p.click('[data-t="pgtab"][data-v="recovery"]');
     await p.waitForTimeout(100);
     // the checks are headlines; their sources are inside, a tap away
     await p.click('.tr-check:has([data-t="ckopen"]) [data-t="ckopen"] >> nth=0');
@@ -1135,7 +1138,7 @@ module.exports = {
     await openWorkouts(p);
     t.ok('it is in History beside the workouts', await p.isVisible('.tr-hax'));
     await p.click('[data-t="sub"][data-v="progress"]');
-    await p.waitForTimeout(100);
+    await p.click('[data-t="muslist"]');
     r = await p.evaluate(() => {
       const rv = window.Train._.review();
       const by = {}; rv.checks.forEach((c) => { by[c.t] = c; });
@@ -4368,6 +4371,7 @@ module.exports = {
     await p.waitForTimeout(150);
     await p.click('.sheet-x');
     await p.click('[data-t="sub"][data-v="progress"]');
+    await p.click('[data-t="pgtab"][data-v="recovery"]');
     r = await p.evaluate(() => ({ cards: document.querySelectorAll('.tr-check').length, bodies: document.querySelectorAll('.tr-check .tr-ck-b').length }));
     t.ok('Review: each check a one-line headline', r.cards >= 3 && r.bodies === 0, JSON.stringify(r));
     await p.click('.tr-check [data-t="ckopen"] >> nth=0');
@@ -4397,6 +4401,7 @@ module.exports = {
     await seed(p, { pr: { qz: 1, u: 'lb' }, act: '', ms: {}, cx: {}, ax: {}, wo: {} });
     await p.click('.tab[data-view="train"]');
     await p.click('[data-t="sub"][data-v="progress"]');
+    await p.click('[data-t="pgtab"][data-v="recovery"]');
     r = await p.evaluate(() => ({ over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       card: (document.querySelector('.tr-check.tr-info') || { getBoundingClientRect: () => ({ width: 0 }) }).getBoundingClientRect().width }));
     t.ok('an empty Review is a card across the page, not a stray box that scrolls it sideways', r.over <= 0 && r.card > 300, JSON.stringify(r));
@@ -4411,6 +4416,7 @@ module.exports = {
     }
     await p.click('.tab[data-view="train"]');
     await p.click('[data-t="sub"][data-v="progress"]');
+    await p.click('[data-t="pgtab"][data-v="recovery"]');
     const fx1 = await p.evaluate(() => { const b = document.querySelector('[data-t="fixset"]'); return b ? { d: b.dataset.d, i: b.dataset.i, say: b.textContent } : null; });
     if (fx1) {
       const n0 = await p.evaluate((f) => window.Train._.state().T.ms.fx.days[f.d].s[f.i].n, fx1);
@@ -4929,15 +4935,16 @@ module.exports = {
     r = await p.evaluate(() => document.querySelector('#trSesh .tr-snames li').offsetHeight);
     t.ok('and folds them again', r === 0, r);
 
-    // Switch to Block tab and verify 2x2 KPI grid, 5-week block strip, and Front/Back Muscle Heatmap
+    // Progress: the 2x2 KPI grid and 5-week block strip in the week's fold, and the Front/Back Muscle Heatmap
     await p.click('[data-t="sub"][data-v="progress"]');
-    await p.waitForTimeout(100);
+    await p.click('[data-t="muslist"]');
+    await p.click('[data-t="pgweek"]');
     r = await p.evaluate(() => ({
       kpiCards: document.querySelectorAll('.tr-week .tr-kpi-card').length,
       blkWeeks: document.querySelectorAll('.tr-bprog .tr-bp-wk').length,
       svgs: document.querySelectorAll('.tr-hm-card .tr-hm-svg').length,
       musRows: document.querySelectorAll('.tr-hm-card .tr-mus-row').length,
-      title: (document.querySelector('.tr-hm-card .tr-title') || {}).textContent || '',
+      title: (document.querySelector('.tr-hm-card .tr-hm-t') || {}).textContent || '',
       mids: document.querySelectorAll('.tr-hm-card .tr-hm-svg .hm-mid, .tr-hm-card .tr-hm-svg .hm-low, .tr-hm-card .tr-hm-svg .hm-hit').length
     }));
     t.ok('Review shows 2x2 KPI cards, 5-week block progress strip, and Front & Back SVG muscle heatmap for the active week',
@@ -4945,7 +4952,7 @@ module.exports = {
 
     await p.click('.tr-hm-card [data-t="revwk"][data-w="0"]');
     r = await p.evaluate(() => ({
-      title: (document.querySelector('.tr-hm-card .tr-title') || {}).textContent || '',
+      title: (document.querySelector('.tr-hm-card .tr-hm-t') || {}).textContent || '',
       hits: document.querySelectorAll('.tr-hm-card .tr-hm-svg .hm-hit').length
     }));
     t.ok('selecting completed Week 1 lights up the muscle heatmap at 100% plan hit',
@@ -4953,7 +4960,7 @@ module.exports = {
 
     await p.click('.tr-hm-card [data-t="revwk"][data-w="4"]');
     r = await p.evaluate(() => ({
-      title: (document.querySelector('.tr-hm-card .tr-title') || {}).textContent || '',
+      title: (document.querySelector('.tr-hm-card .tr-hm-t') || {}).textContent || '',
       sets: [...document.querySelectorAll('.tr-hm-card .tr-mus-sets')].map((s) => s.textContent.trim())
     }));
     t.ok('selecting Deload week updates the muscle heatmap to Deload planned sets',

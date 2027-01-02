@@ -1849,8 +1849,9 @@
 
   /* Epley. Reps only, not reps plus what you had left: the app does not see
      how close you went, and an estimate built on a guess about effort is two
-     guesses. So this underestimates a set left well short of failure, the
-     same way for every set, which is what a trend line needs. */
+     guesses. So this underestimates a set left well short of failure. Right
+     for a record, which is what you did; a line over weeks has to count what
+     was left as well, because a block changes that on purpose (trendE1). */
   function e1rm(w, r) {
     if (!fin(w) || !fin(r) || w <= 0 || r <= 0) return 0;
     return r === 1 ? w : w * (1 + r / 30);
@@ -1933,6 +1934,99 @@
     if (!fin(bw)) return 0;
     x.s.forEach(function (z) { var v = e1Of(x.e, conv(z.w, wo.u), z.r, bw); if (v > b) b = v; });
     return b;
+  }
+  /* A lift's strength in a session, for a line over weeks: its best set,
+     counting the reps left in it. liftE1 reads the reps alone (see e1rm), and
+     e1rm's note said that was the same way for every set, so fair to a trend.
+     Inside a block it is not: the plan asks for three to spare in week one and
+     none in the last, so somebody exactly as strong all along does three more
+     reps by the end, and the app said "strength up 7.9%" (checked 2027-01-01,
+     with a made-up lifter whose strength never moved). The Review had a
+     sentence owning up to it; now it is counted instead.
+   *
+     What a set had left is, first, what you logged on it. Else what the plan
+     asked that day, moved by how far the sets you did log came out from it:
+     one box filled, on the last set where it is easiest to tell, speaks for
+     the sets before it. Else two, the app's usual (setAims, aimAt). An
+     all-out set, one to failure and a drop set had none. So this is still
+     two guesses, as e1rm says; but the second is the one every target is
+     already worked out from, and leaving it out was a guess of nought.
+   *
+     A lift your body is part of counts you too, as a multiple of your weight,
+     so pull-ups hold still on a cut when the reps do, and five pounds on the
+     belt is not "up 50%" for going from 10 to 15. With no weigh-in near, a
+     belt is set against a middling 175 lb, which puts the change within a
+     couple of per cent for most people and is the same stand-in every time.
+     Help from a machine is too big a share for that. Nought when there is
+     nothing to go on: a machine logged without its weight, or help with no
+     weigh-in. */
+  function spareIn(x, wo) {
+    var pq = pqOf(wo, x), plan = fin(pq) ? pq : 2, off = 0, n = 0;
+    var none = function (z) { return !!z.am || z.ty === 'f' || z.ty === 'd'; };
+    x.s.forEach(function (z) {
+      if (counts(z) && !none(z) && fin(z.q)) { off += Math.min(5, z.q) - plan; n++; }
+    });
+    var had = Math.max(0, Math.min(5, plan + (n ? off / n : 0)));
+    return function (z) { return none(z) ? 0 : fin(z.q) ? Math.min(5, z.q) : had; };
+  }
+  function trendE1(x, wo) {
+    var left = spareIn(x, wo), me = ASST[x.e] || onBody(x.e), b = 0;
+    // your weight only where it changes the answer: looking it up reads every weigh-in
+    var bw = me && x.s.some(function (z) { return z.w > 0; }) ? woBw(wo) : null;
+    x.s.forEach(function (z) {
+      if (!counts(z) || !(z.r > 0)) return;
+      var w = fin(z.w) && z.w > 0 ? z.w : 0, load;
+      if (!me) load = conv(w, wo.u);
+      else if (ASST[x.e]) load = !w ? 1 : bw > 0 ? Math.max(0, bw - w) / bw : 0;
+      else load = 1 + w / (bw > 0 ? bw : wo.u === 'kg' ? 80 : 175);
+      var v = e1rm(load, z.r + left(z));
+      if (v > b) b = v;
+    });
+    return b;
+  }
+  /* Every lift's sessions as that number, oldest first: { lift: [[when, v]] }.
+     A deload is left out, being light on purpose. A lift never logged with
+     a weight goes by its reps, on the same scale. */
+  function liftLines(from, to) {
+    var per = {}, bare = {};
+    ix().list.forEach(function (wo) {
+      if (wo.dl || wo.st < from || wo.st > to) return;
+      wo.x.forEach(function (x) {
+        var v = trendE1(x, wo);
+        if (v > 0) { (per[x.e] = per[x.e] || []).push([wo.st, v]); return; }
+        if (ASST[x.e] || onBody(x.e)) return;
+        var left = spareIn(x, wo), r = 0;
+        x.s.forEach(function (z) { if (counts(z) && z.r > 0) r = Math.max(r, z.r + left(z)); });
+        if (r) (bare[x.e] = bare[x.e] || []).push([wo.st, 1 + r / 30]);
+      });
+    });
+    Object.keys(bare).forEach(function (e) { if (!per[e]) per[e] = bare[e]; });
+    return per;
+  }
+  /* Up or down means by a rep or more: one rep is two to three per cent of an
+     estimated max, and nobody's count of what was left is finer than that. */
+  var LEVEL = 0.02;
+  function wayOf(ch) { return ch >= LEVEL ? 1 : ch <= -LEVEL ? -1 : 0; }
+  /* How far a lift has come in four weeks: its latest session against the
+     first inside the four weeks before it (a few hours over, so the same
+     weekday four weeks back is in), or, with none there, the last one before.
+     Said with the days between the two, so the label tells the truth. The one
+     rule for the Lifts box in Progress and the Lifts list: each had its own,
+     both saying "4 weeks", and one screen had 25 lifts up and none down while
+     the other had the same lifts falling. Null with one session. */
+  function lift4(pts) {
+    if (!pts || pts.length < 2) return null;
+    var k = pts.length - 1, last = pts[k], i = k;
+    while (i > 0 && last[0] - pts[i - 1][0] <= 28.5 * DAY_MS) i--;
+    var near = i < k;
+    if (!near) i = k - 1;
+    if (!(pts[i][1] > 0)) return null;
+    var ch = last[1] / pts[i][1] - 1;
+    return { ch: ch, way: wayOf(ch), i: i, near: near, days: Math.round((last[0] - pts[i][0]) / DAY_MS) };
+  }
+  function overSay(days) {
+    if (days < 10) return days <= 1 ? 'since the day before' : 'in ' + days + ' days';
+    return 'in ' + Math.round(days / 7) + ' weeks';
   }
   // the best set on an assisted lift: the least help, then the most reps
   function leastHelp(sets, u) {
@@ -3999,7 +4093,7 @@
       checks.push({
         st: prog.fall.length ? 'look' : 'good',
         t: 'Is your strength holding?',
-        b: prog.held + ' of ' + prog.n + ' lifts done at least twice in the last four weeks are holding or up on estimated max. ' +
+        b: prog.held + ' of ' + prog.n + ' lifts done at least twice in the last four weeks are holding or up. ' +
           (prog.fall.length
             ? 'Down two sessions running: ' + prog.fall.map(function (e) { return lib(e).n; }).join(', ') + '. The block adds a set back when that happens; if it keeps sliding, look at sleep and what else the week asked of you first.'
             : 'Nothing has slid two sessions running, which is what keeping looks like.'),
@@ -4009,15 +4103,14 @@
       checks.push({
         st: prog.fall.length ? 'look' : 'good',
         t: 'Are the lifts going up?',
-        b: prog.up + ' of ' + prog.n + ' lifts done at least twice in the last four weeks are up on estimated max' +
+        b: prog.up + ' of ' + prog.n + ' lifts done at least twice in the last four weeks are up by a rep or more' +
           (prog.flat ? ', ' + prog.flat + ' flat' : '') + (prog.down ? ', ' + prog.down + ' down' : '') + '. ' +
           (prog.fall.length
-            ? 'Down two sessions running: ' + prog.fall.map(function (e) { return lib(e).n; }).join(', ') + '. With reps to spare falling each week that is the classic sign of fatigue outrunning recovery — RP would deload rather than push on.'
+            ? 'Down two sessions running: ' + prog.fall.map(function (e) { return lib(e).n; }).join(', ') + '. That counts the reps you had left, so it is the classic sign of fatigue outrunning recovery — RP would deload rather than push on.'
             : 'Nothing has slid two sessions in a row, so there is no sign of fatigue outrunning recovery.') +
-          /* The estimate cannot see effort, and inside a block effort rises
-             on purpose. Said, rather than let a climbing line be read as all
-             new muscle. */
-          (ms ? ' Some of any rise inside a block is the reps to spare coming down rather than new strength \u2014 the first week of one block against the first week of the next is the cleaner comparison.' : ''),
+          /* This used to warn that some of any rise inside a block was only
+             effort. The sum allows for it now (trendE1), so it says that. */
+          (ms ? ' Each set counts the reps you had left, or the plan\u2019s where Spare was blank, so a block\u2019s last weeks don\u2019t look stronger just for going closer to failure.' : ''),
         refs: ['rp21', 'epley', 'deload24'],
         fix: prog.fall.length && ms && !steady(ms) && nextSlot(ms) && nextSlot(ms).w < accOf(ms) ? { t: 'deloadnow', a: '', say: 'Deload now' } : null
       });
@@ -4104,32 +4197,20 @@
     };
   }
 
-  /* Estimated max, first session against the latest, for every lift done at
-     least twice in four weeks. Bodyweight lifts with nothing added are
-     measured in reps instead. */
+  /* Every lift done at least twice in the four weeks to its latest session,
+     and where it has gone since the first of them (liftLines, lift4). */
   function progress(now) {
-    var from = now - 28 * DAY_MS;
-    var per = {};
-    ix().list.forEach(function (wo) {
-      if (wo.st < from || wo.st > now || wo.dl) return;
-      wo.x.forEach(function (x) {
-        if (!x.s.length) return;
-        var v = liftE1(x, wo);
-        if (!(v > 0)) v = Math.max.apply(null, x.s.map(function (s) { return s.r; }));
-        (per[x.e] = per[x.e] || []).push(v);
-      });
-    });
+    var from = now - 28 * DAY_MS, per = liftLines(from - 29 * DAY_MS, now);
     var out = { n: 0, up: 0, flat: 0, down: 0, held: 0, fall: [], lifts: [] };
     Object.keys(per).forEach(function (e) {
-      var v = per[e];
-      if (v.length < 2) return;
+      var p = per[e], l = p[p.length - 1][0] >= from ? lift4(p) : null;
+      if (!l || !l.near) return;
       out.n++;
-      var ch = v[v.length - 1] / v[0] - 1;
-      if (ch > 0.01) out.up++; else if (ch < -0.01) out.down++; else out.flat++;
-      if (ch >= -0.03) out.held++;
-      var k = v.length;
-      if (k >= 3 && v[k - 1] < v[k - 2] * 0.99 && v[k - 2] < v[k - 3] * 0.99) out.fall.push(e);
-      out.lifts.push({ e: e, ch: ch, n: k });
+      if (l.way > 0) out.up++; else if (l.way < 0) out.down++; else out.flat++;
+      if (l.ch >= -0.03) out.held++;
+      var v = p.slice(l.i).map(function (q) { return q[1]; }), k = v.length;
+      if (k >= 3 && wayOf(v[k - 1] / v[k - 2] - 1) < 0 && wayOf(v[k - 2] / v[k - 3] - 1) < 0) out.fall.push(e);
+      out.lifts.push({ e: e, ch: l.ch, n: k });
     });
     out.lifts.sort(function (a, b) { return b.ch - a.ch; });
     return out;
@@ -4222,8 +4303,8 @@
     }
     look.slice(0, 2).forEach(function (r) { out.push({ st: 'look', h: r.h, d: r.d }); });
     if (!out.length) {
-      out.push(c.recomp ? { st: 'good', h: 'Strength up on ' + p.up + ' of ' + p.n + ' lifts', d: 'Scale is flat on a cut while strength climbs — trading fat for muscle' }
-        : cut && p.n >= 2 && p.held === p.n ? { st: 'good', h: 'Strength held on a cut', d: 'The cut is costing fat, not muscle' }
+      out.push(c.recomp ? { st: 'good', h: 'Strength up on ' + p.up + ' of ' + p.n + ' lifts', d: 'Scale is flat on a cut while strength climbs — likely trading fat for muscle' }
+        : cut && p.n >= 2 && p.held === p.n ? { st: 'good', h: 'Strength held on a cut', d: 'You\u2019re likely keeping muscle' }
         : p.up >= 2 && p.up > p.down ? { st: 'good', h: 'Strength up on ' + p.up + ' of ' + p.n + ' lifts', d: 'Keep going' }
         : { st: 'good', h: 'On track', d: 'Nothing to change' });
     }
@@ -4371,20 +4452,29 @@
     }
     return out;
   }
-  /* A strength line over four weeks: each session the mean change of its
-     lifts against the last time each was done, chained, starting at 100. */
-  function strLine(now) {
-    var from = now - 28 * DAY_MS, last = {}, v = 100, out = [];
-    ix().list.filter(function (wo) { return !wo.dl; }).slice().sort(function (a, b) { return a.st - b.st; }).forEach(function (wo) {
-      var ch = [];
+  /* Strength as a line, 100 at the start: after each workout, where every
+     lift done so far stands against its own first time, averaged. It was
+     each workout's change on the last time, multiplied into the one before,
+     which is right for one workout done over and over and wrong for a week of
+     four: every lift up 2% a week drew a line up 8%, and it set off from the
+     session before the window, so the Lifts box could say 11 down over a line
+     that climbed. `only` keeps one muscle's lifts. */
+  function strLine(from, to, only) {
+    var first = {}, cur = {}, out = [];
+    ix().list.slice().sort(function (a, b) { return a.st - b.st; }).forEach(function (wo) {
+      if (wo.dl || wo.st < from || wo.st > to) return;
+      var again = false;
       wo.x.forEach(function (x) {
-        if (!x.s.length) return;
-        var e1 = liftE1(x, wo);
-        if (!(e1 > 0)) return;
-        if (wo.st >= from && last[x.e] > 0) ch.push(e1 / last[x.e]);
-        last[x.e] = e1;
+        if (only && musOf(x.e) !== only) return;
+        var v = trendE1(x, wo);
+        if (!(v > 0)) return;
+        if (first[x.e]) again = true; else first[x.e] = v;
+        cur[x.e] = v;
       });
-      if (wo.st >= from && wo.st <= now && ch.length) { v *= ch.reduce(function (a, b) { return a + b; }, 0) / ch.length; out.push(v); }
+      if (!again) return;
+      if (!out.length) out.push(100);
+      var es = Object.keys(cur);
+      out.push(100 * es.reduce(function (n, e) { return n + cur[e] / first[e]; }, 0) / es.length);
     });
     return out;
   }
@@ -4420,8 +4510,8 @@
         return '<span class="' + (q[1] ? 'ok' : 'off') + '">' + (q[1] ? '\u2713 ' : '\u2715 ') + esc(q[0]) + '</span>';
       }).join('') + '</div></div>' : '';
     var html = '<div class="tr-card tr-week" aria-label="This week">' +
-      '<div class="tr-eyebrow">This week · ' + esc(md(c.from)) + '–' + esc(md(c.to)) +
-        '<span class="tr-chk-conf is-' + c.conf.level + '" aria-label="Check-in data confidence: ' + c.conf.score + '% (' + c.conf.days + ' of 7 food days, ' + c.conf.weighs + ' of 7 weigh-ins)">● ' + c.conf.score + '%</span>' +
+      '<div class="tr-eyebrow"><span>This week · ' + esc(md(c.from)) + '–' + esc(c.from.slice(0, 7) === c.to.slice(0, 7) ? String(+c.to.slice(8)) : md(c.to)) + '</span>' +
+        '<span class="tr-chk-conf is-' + c.conf.level + '" aria-label="Check-in data confidence: ' + c.conf.score + '% (' + c.conf.days + ' of 7 food days, ' + c.conf.weighs + ' of 7 weigh-ins)">● ' + c.conf.score + '% logged</span>' +
       '</div>' + verdict +
       '<div class="tr-kpi-grid">';
 
@@ -4472,10 +4562,12 @@
     html += '<div class="tr-kpi-card tr-wkr tr-wkr-s">' +
       '<div class="tr-kpi-top"><span class="tr-wkl">Lifts</span><span class="tr-kpi-tag">4 weeks</span></div>' +
       (p.n
-        ? '<div class="tr-kpi-val"><span class="tr-up">▲ ' + p.up + '</span> <small>up</small></div>' +
+        // the side with more on it: "▲ 4 up" in green stood over "▼11"
+        ? '<div class="tr-kpi-val">' + (p.down > p.up ? '<span class="tr-dn">▼ ' + p.down + '</span> <small>down</small>'
+            : '<span class="tr-up">▲ ' + p.up + '</span> <small>up</small>') + '</div>' +
           '<div class="tr-kpi-sub tr-wkv"><span class="tr-up">▲' + p.up + '</span> <span class="tr-lv">●' + p.flat + '</span> <span class="tr-dn">▼' + p.down + '</span></div>'
         : '<div class="tr-kpi-val tr-wkv"><span class="tr-wkm">not enough yet</span></div>') +
-      (p.n ? spkLine(strLine(Date.now()), { c: 'tr-spk-g', t: 100 }) : '') +
+      (p.n ? spkLine(strLine(Date.now() - 28.5 * DAY_MS, Date.now()), { c: 'tr-spk-g', t: 100 }) : '') +
     '</div>';
 
     html += '</div>' +
@@ -4889,7 +4981,7 @@
        Previous down a row. */
     var prevW = prev.filter(function (v) { return v.wu; }), prevN = prev.filter(function (v) { return !v.wu; });
     var iw = 0, iN = 0;
-    var aims = per ? null : setAims(s, prevN);
+    var aims = per ? null : setAims(s, prevN, n);
     for (var i = 0; i < (per ? per.length : Math.max(1, n)); i++) {
       var q = per ? per[i] : s;
       var pv = per && q.wu ? prevW[iw++] || null : prevN[iN++] || prevN[prevN.length - 1] || null;
@@ -4897,6 +4989,7 @@
         tw: fin(q.tw) ? q.tw : null, tr: fin(q.tr) ? q.tr : null,
         pw: pv ? pv.w : null, pr: pv ? pv.r : null };
       if (aims && i < aims.length && aims[i] !== null) { set.tr = aims[i]; set.ps = 1; }
+      if (!(per && q.wu) && pv && iN > prevN.length) set.pb = 1;
       if (per && q.am) set.am = 1;
       if (per && q.wu) set.wu = 1;
       sets.push(set);
@@ -4932,17 +5025,24 @@
      already been through double progression and the week's spare (target,
      aimAt). Only at last time's weight: a new weight's reps are the target's
      to say. Not on a deload, a main lift (written set by set already), or
-     with no spare for this week to read. null leaves a set's target as is. */
-  function setAims(s, prevN) {
+     with no spare for this week to read. null leaves a set's target as is.
+   *
+     A set the block has added since has no last time of its own. It was left
+     at the target, so a curl done 13, 13, 12 asked 14, 14, 12 and then 14,
+     14: the two new sets, the most tired, asked for the most. It is aimed at
+     what the last of them is. */
+  function setAims(s, prevN, n) {
     if (!s || s.dl || !fin(s.tr) || !fin(s.tw) || !fin(s.rir) || !prevN.length) return null;
     var best = 0;
     prevN.forEach(function (v) { if (fin(v.r) && Math.abs(v.w - s.tw) < 1e-9 && v.r > best) best = v.r; });
     if (!best) return null;
-    return prevN.map(function (v) {
+    var out = prevN.map(function (v) {
       if (!fin(v.r) || Math.abs(v.w - s.tw) > 1e-9 || v.r >= best) return null;
       var had = fin(v.q) ? v.q : fin(v.pq) ? v.pq : 2;
       return Math.max(1, Math.min(s.tr, v.r + had - s.rir));
     });
+    while (out.length < n) out.push(out[out.length - 1]);
+    return out;
   }
 
   /* The other half of a pair, if it is still in the workout. */
@@ -5497,7 +5597,10 @@
 
   /* Previous, paired again: last time's warm-ups beside this time's
      warm-ups, working sets beside working sets, after a set changes kind or
-     one is added or taken away. */
+     one is added or taken away. A working set past the last one of last time
+     borrows that one's weight and reps for the sums that need a start, and is
+     marked as borrowed (pb): Previous printed them as its own, a fourth and
+     fifth set of 37.5 x 12 on a day that had three. */
   function remapPrev(x) {
     if (!Array.isArray(x.pv) || !x.pv.length) return;
     var pw = x.pv.filter(function (v) { return v.wu; }), pn = x.pv.filter(function (v) { return !v.wu; });
@@ -5506,6 +5609,7 @@
       var v = s.wu ? pw[iw++] || null : pn[iN++] || pn[pn.length - 1] || null;
       s.pw = v ? v.w : null;
       s.pr = v ? v.r : null;
+      if (v && !s.wu && iN > pn.length) s.pb = 1; else delete s.pb;
     });
   }
 
@@ -6553,12 +6657,19 @@
         var isNext = nx && nx.w === w && nx.d === d;
         var skipped = !wo && sk.indexOf(w + ':' + d) >= 0;
         var cls = (wo ? 'done' : isNext ? 'next' : skipped ? 'skip' : '') + (sel && sel.w === w && sel.d === d ? ' sel' : '');
-        // five or more columns on a phone have room for the day of the month, not the month too
-        var lab = wo ? (ms.days.length >= 5 ? String(new Date(wo.st).getDate()) : shortDate(wo.st)) : isNext ? 'Next' : skipped ? 'Skipped' : '';
+        /* Five or more columns on a phone have room for the day of the month,
+           not the month too; four have it until the narrowest phones, where
+           style.css drops the month (tr-gmo). */
+        /* Nor the year, ever: on New Year's Day 2027 every December session
+           turned to "✓ Dec 14 2026" in a box that holds "✓ Dec 14", and lost
+           its end. A block is weeks long, so the year is never in doubt; a
+           screen reader still gets it. */
+        var wd = wo ? new Date(wo.st) : null;
+        var lab = wo ? (ms.days.length >= 5 ? '' : MON[wd.getMonth()] + ' ') + wd.getDate() : isNext ? 'Next' : skipped ? 'Skipped' : '';
         html += '<button class="tr-gc ' + cls + '" role="cell" data-t="' + act + '" data-w="' + w + '" data-d="' + d + '" ' +
           'aria-controls="trSesh"' + (sel && sel.w === w && sel.d === d ? ' aria-current="true"' : '') + ' ' +
-          'aria-label="Week ' + (w + 1) + ', ' + esc(dayName(ms.days[d])) + (lab ? ': ' + lab : '') + '">' +
-          (wo ? '✓ ' : '') + esc(lab) + '</button>';
+          'aria-label="Week ' + (w + 1) + ', ' + esc(dayName(ms.days[d])) + (lab ? ': ' + (wo ? shortDate(wo.st) : lab) : '') + '">' +
+          (wo ? '✓ ' : '') + (wo && ms.days.length === 4 ? esc(lab).replace(/^(\S+ )/, '<span class="tr-gmo">$1</span>') : esc(lab)) + '</button>';
       }
       html += '</div>';
     }
@@ -6706,7 +6817,7 @@
     wos.forEach(function (w) {
       if (w.dl) return;
       w.x.forEach(function (x) {
-        var v = liftE1(x, w);
+        var v = trendE1(x, w);
         if (!(v > 0)) return;
         var l = lifts[x.e] = lifts[x.e] || { a: v, b: v };
         l.b = v;
@@ -7692,14 +7803,14 @@
   }
   // last time's set, as the Previous column shows it: BW for a bodyweight lift with nothing added
   function prevText(s, e) {
-    if (!fin(s.pw) || !fin(s.pr)) return '\u2014';
+    if (!fin(s.pw) || !fin(s.pr) || s.pb) return '\u2014';
     return (s.pw === 0 && e && (usesBw(e) || lib(e).q === 'bw') ? 'BW' : fmtN(s.pw)) + ' \u00d7 ' + s.pr;
   }
   /* The left-hand cell of a barbell set: the plates, with last time under
      them. No dash when there is neither, so the plates have the room. */
   function plCell(xi, si) {
     var x = LIVE.x[xi], s = x.s[si], sw = setWeight(xi, si);
-    var prev = fin(s.pw) && fin(s.pr) ? fmtN(s.pw) + ' \u00d7 ' + s.pr : '';
+    var prev = fin(s.pw) && fin(s.pr) && !s.pb ? fmtN(s.pw) + ' \u00d7 ' + s.pr : '';
     var stk = stackHTML(sw.w, barAt(x.e), sw.dim);
     if (!stk) return prev;
     return stk + (prev ? '<span class="tr-prev-s">last ' + prev + '</span>' : '');
@@ -8405,7 +8516,7 @@
       });
       if (w.dl) return;
       w.x.forEach(function (x) {
-        var v = liftE1(x, w);
+        var v = trendE1(x, w);
         if (!(v > 0)) return;
         var l = lifts[x.e] = lifts[x.e] || { e: x.e, a: 0, b: 0, prs: 0 };
         if (order.indexOf(x.e) < 0) order.push(x.e);
@@ -8499,10 +8610,12 @@
           var ch = Math.round(l.ch * 100);
           return '<li><span>' + esc(lib(l.e).n) + (l.prs ? ' <span class="tr-pr">🥇 ' + l.prs + '</span>' : '') + '</span>' +
             '<span class="' + (ch > 0 ? 'up' : ch < 0 ? 'down' : '') + '">' +
-              (l.a > 0 ? fmtN(Math.round(l.a)) + ' → ' + fmtN(Math.round(l.b)) + ' ' + T.pr.u + (ch ? ' (' + (ch > 0 ? '+' : '−') + Math.abs(ch) + '%)' : '') : '') +
+              // a lift that lifts you is a multiple of your weight, not a number of pounds
+              (!(l.a > 0) ? '' : ASST[l.e] || onBody(l.e) ? (ch ? (ch > 0 ? '+' : '−') + Math.abs(ch) + '%' : 'level')
+                : fmtN(Math.round(l.a)) + ' → ' + fmtN(Math.round(l.b)) + ' ' + T.pr.u + (ch ? ' (' + (ch > 0 ? '+' : '−') + Math.abs(ch) + '%)' : '')) +
             '</span></li>';
         }).join('') + '</ul>' +
-        '<div class="tr-note">Estimated one-rep max, the first session of the block against the last; 🥇 is records set during it.</div></div>';
+        '<div class="tr-note">Estimated one-rep max, counting the reps you had left: the first session of the block against the last. 🥇 is records set during it.</div></div>';
     }
 
     var vol = blockVolume(ms, f.wos);
@@ -8643,7 +8756,8 @@
   /* Every lift you have logged, found the way the picker finds one: word
      by word, or by muscle. Each says where it is heading: a small line of
      its best set, session by session, and how far it has come in four
-     weeks, which is the question a list of lifts is opened to answer. */
+     weeks (lift4), which is the question a list of lifts is opened to
+     answer. */
   function liftsHTML() {
     var per = liftPer();
     var keys = Object.keys(per);
@@ -8670,11 +8784,10 @@
             : ASST[x.e] ? fmtN(bw0) + ' ' + T.pr.u + ' help'
             : bw0 > 0 ? fmtN(bw0) + ' ' + T.pr.u : 'BW') + ' \u00d7 ' + bs.r;
         }
-        // reps where the weight is you, or a machine's help; the estimated max where it is a load
-        var v = usesBw(x.e) || ASST[x.e] ? Math.max.apply(null, work.map(function (z) { return z.r; })) : bestE1(work, wo.u);
-        if (v > 0) p.pts.push([wo.st, v]);
       });
     });
+    var lines = liftLines(0, Infinity);
+    Object.keys(per).forEach(function (e) { per[e].pts = lines[e] || []; });
     return per;
   }
   function liftList(per) {
@@ -8687,9 +8800,9 @@
     }).sort(function (a, b) { return per[b].last - per[a].last; });
     if (!keys.length) return '<div class="tr-lifts-l"><div class="tr-note">No lift of yours matches. The whole library is under + Add an exercise in a workout.</div></div>';
     return '<div class="tr-lifts tr-lifts-l">' + keys.map(function (e) {
-      var ex = lib(e), r = records(e), p = per[e], reps = usesBw(e) || ASST[e];
+      var ex = lib(e), r = records(e), p = per[e];
       var best = r.e1 > 0 ? fmtN(Math.round(r.e1)) + ' ' + T.pr.u : r.r + ' reps';
-      var ch = trend4(p.pts);
+      var ch = lift4(p.pts);
       return '<button class="tr-card tr-lrow" data-t="exsheet" data-e="' + esc(e) + '">' +
         mediaThumb(e) +
         '<span class="tr-l-n">' + esc(ex.n) + '</span>' +
@@ -8698,21 +8811,12 @@
         '<span class="tr-l-b"><span class="tr-l-bl">' + (r.e1 > 0 ? 'best est. max' : 'best') + '</span>' + best +
           (p.lastBest ? ' <span class="tr-l-last">last best: ' + esc(p.lastBest) + '</span>' : '') + '</span>' +
         (p.pts.length > 1 ? '<span class="tr-l-t">' + spark(p.pts.slice(-12)) +
-          (ch === null ? '' : '<span class="tr-l-c ' + (ch > 0.005 ? 'up' : ch < -0.005 ? 'dn' : 'eq') + '">' +
-            (Math.abs(ch) < 0.005 ? 'level' : (ch > 0 ? '+' : '\u2212') + Math.abs(Math.round(ch * 100)) + '%') +
-            ' in 4 weeks' + (reps ? ', reps' : '') + '</span>') + '</span>' : '') +
+          (ch === null ? '' : '<span class="tr-l-c ' + (ch.way > 0 ? 'up' : ch.way < 0 ? 'dn' : 'eq') + '">' +
+            (!ch.way ? 'level' : (ch.ch > 0 ? '+' : '\u2212') + Math.abs(Math.round(ch.ch * 100)) + '%') +
+            ' ' + overSay(ch.days) + '</span>') + '</span>' : '') +
       '</button>';
-    }).join('') + '</div>';
-  }
-  /* The latest session against the last one at least four weeks before it;
-     with nothing that old, against the first, once there are two weeks to
-     go on. Null when there is nothing fair to compare. */
-  function trend4(pts) {
-    if (pts.length < 2) return null;
-    var last = pts[pts.length - 1], ref = null;
-    for (var i = pts.length - 2; i >= 0; i--) if (last[0] - pts[i][0] >= 28 * DAY_MS) { ref = pts[i]; break; }
-    if (!ref && last[0] - pts[0][0] >= 14 * DAY_MS) ref = pts[0];
-    return ref && ref[1] > 0 ? last[1] / ref[1] - 1 : null;
+    }).join('') + '<div class="tr-note">Up or down counts the reps you had left, so going closer to failure isn\u2019t read as new strength. ' +
+      'Where Spare was blank it takes the plan\u2019s. Less than a rep either way is level.</div></div>';
   }
   function spark(pts) {
     var W = 84, H = 26, lo = Infinity, hi = -Infinity;
@@ -8929,24 +9033,14 @@
       });
       return '<svg class="tr-mus-sets-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Hard sets a week' + (ms ? ', against the plan' : '') + '">' + out + '</svg>';
     })();
-    // its lifts: the best estimated max each session, chained into one line
-    var last = {}, v = 100, line = [], lifts = {};
-    ix().list.filter(function (wo) { return !wo.dl; }).slice().sort(function (a, b) { return a.st - b.st; }).forEach(function (wo) {
-      var ch = [];
-      wo.x.forEach(function (x) {
-        if (musOf(x.e) !== m || !x.s.length) return;
-        var e1 = liftE1(x, wo);
-        if (!(e1 > 0)) return;
-        if (last[x.e] > 0) ch.push(e1 / last[x.e]);
-        last[x.e] = e1;
-        lifts[x.e] = lifts[x.e] || { first: e1 };
-        lifts[x.e].now = e1;
-      });
-      if (ch.length) { v *= ch.reduce(function (a, b) { return a + b; }, 0) / ch.length; line.push(v); }
+    // its lifts: where each stands against its own first time, and all of them as one line
+    var lifts = {}, line = strLine(0, Infinity, m), lns = liftLines(0, Infinity);
+    Object.keys(lns).forEach(function (e) {
+      if (musOf(e) === m) lifts[e] = { first: lns[e][0][1], now: lns[e][lns[e].length - 1][1] };
     });
     Object.keys(lifts).forEach(function (e) {
       var l = lifts[e], ch = l.now / l.first - 1;
-      rows += '<li><span>' + esc(lib(e).n) + '</span><b class="' + (ch > 0.01 ? 'tr-up' : ch < -0.01 ? 'tr-dn' : '') + '">' + (ch >= 0 ? '+' : '\u2212') + fmtN(Math.round(Math.abs(ch) * 1000) / 10) + '%</b></li>';
+      rows += '<li><span>' + esc(lib(e).n) + '</span><b class="' + (wayOf(ch) > 0 ? 'tr-up' : wayOf(ch) < 0 ? 'tr-dn' : '') + '">' + (ch >= 0 ? '+' : '\u2212') + fmtN(Math.round(Math.abs(ch) * 1000) / 10) + '%</b></li>';
     });
     var rc = recOf()[m];
     var recSay = rc.h === null ? 'Not trained lately: ready.' : rc.frac >= 1 ? 'Rested and ready to train.' : 'Resting: ready in about ' + rc.left + ' hour' + (rc.left === 1 ? '' : 's') + '.';
@@ -9051,7 +9145,7 @@
         var arr = strBy[x.k] || [];
         var d = arr.length ? pgMean(arr) : null;
         x.strDelta = d;
-        x.cls = d === null ? 'hm-0' : d >= 0.02 ? 'hm-hit' : d >= -0.01 ? 'hm-mid' : 'hm-low';
+        x.cls = d === null ? 'hm-0' : wayOf(d) > 0 ? 'hm-hit' : !wayOf(d) ? 'hm-mid' : 'hm-low';
       });
       mList.sort(function (a, b) {
         var da = a.strDelta !== null && a.strDelta !== undefined ? a.strDelta : -99;
@@ -9278,10 +9372,10 @@
        difference in the plates is not a win. */
     var last = {}, sess = [], per = {};
     list.slice().sort(function (a, b) { return a.st - b.st; }).forEach(function (wo) {
+      if (wo.dl) return;   // light on purpose, so neither weaker nor a start to measure from
       var k = wo.dk || dayKey(new Date(wo.st)), ch = [];
       wo.x.forEach(function (x) {
-        if (!x.s.length) return;
-        var v = liftE1(x, wo);
+        var v = trendE1(x, wo);
         if (!(v > 0)) return;
         if (k >= from && k <= today) {
           if (last[x.e] > 0) ch.push(v / last[x.e] - 1);
@@ -9472,7 +9566,10 @@
     var u = T.pr.u === 'kg' ? 'kg' : 'lb', inU = function (lb) { return u === 'kg' ? lb / 2.20462 : lb; };
     var wNow = wl[wl.length - 1] / wl[0] - 1, sNow = sl[sl.length - 1];
     var dW = inU(wl[wl.length - 1] - wl[0]), dWs = Math.abs(dW) < 0.5 ? null : fmtN(Math.round(Math.abs(dW) * 10) / 10) + '\u00a0' + u;
-    var head = (Math.abs(sNow) < 0.005 ? 'Strength holding' : 'Strength ' + (sNow > 0 ? 'up ' : 'down ') + pgPct(Math.abs(sNow), 0).replace(/^\+/, '')) +
+    /* Level means what it means on the Lifts list, under a rep either way: a
+       drop of 1.4% was told "some of what's coming off may be muscle". */
+    var way = wayOf(sNow);
+    var head = (!way ? 'Strength holding' : 'Strength ' + (sNow > 0 ? 'up ' : 'down ') + pgPct(Math.abs(sNow), 0).replace(/^\+/, '')) +
       (dWs ? (dW > 0 ? ' while you gained ' : ' while you lost ') + dWs : ' while your weight held');
     var weekLbl = function (j) { return j === nW - 1 ? 'this week' : (nW - 1 - j) + ' wk ago'; };
     var lineSVG = function (a, cls, fmt, say, zero) {
@@ -9495,15 +9592,15 @@
       '<div class="tr-pg-mlbl"><span>Strength vs. when you started</span><b>' + pgPct(sNow, 0) + '</b></div>' +
       lineSVG(Sx, 'tr-pg-s', function (v) { return Math.abs(v) < 1e-9 ? '0%' : pgPct(v, 0); }, 'Strength ' + pgPct(sNow) + ' since ' + pgDate(D.from), true) +
       '<div class="tr-pg-mx"><span>' + esc(weekLbl(0)) + '</span><span>this week</span></div>';
-    var kid = wNow < -0.003 && sNow >= -0.005 ? 'Weight is going <b>down</b> and strength is ' + (sNow > 0.005 ? 'going <b>up</b>' : '<b>holding</b>') + '. That means you’re losing fat, not muscle.'
+    var kid = wNow < -0.003 && way >= 0 ? 'Weight is going <b>down</b> and strength is ' + (way > 0 ? 'going <b>up</b>' : '<b>holding</b>') + '. That’s a good sign it’s fat coming off and the muscle staying.'
       : wNow < -0.003 ? 'Weight and strength are both going <b>down</b>. Some of what’s coming off may be muscle: eat a little more, or slow the cut.'
-      : sNow > 0.005 ? 'Strength is going <b>up</b> while your weight ' + (wNow > 0.003 ? 'climbs: that’s muscle, not just weight.' : 'holds.')
+      : way > 0 ? 'Strength is going <b>up</b> while your weight ' + (wNow > 0.003 ? 'climbs: a good sign some of it is muscle.' : 'holds.')
       : 'Strength and weight are both about where they started.';
     var up = 0, flat = 0, dn = 0, rows = [];
     lifts.forEach(function (e) {
       var p = D.per[e], fit = pgFit(p.map(function (q) { return pgWeek(q.k, D.from); }), p.map(function (q) { return q.v / p[0].v - 1; }));
       var ch = p[p.length - 1].v / p[0].v - 1;
-      if (ch > 0.01) up++; else if (ch < -0.01) dn++; else flat++;
+      if (wayOf(ch) > 0) up++; else if (wayOf(ch) < 0) dn++; else flat++;
       rows.push([lib(e).n, pgPct(ch), fit ? pgPct(fit.b, 2) + '/wk ± ' + pgPct(1.96 * fit.se, 2).replace(/^[+−]/, '') + ', n = ' + p.length : 'n = ' + p.length]);
     });
     var math = [['Strength ÷ bodyweight', pgPct((1 + sNow) / (1 + wNow) - 1), 'since ' + pgDate(D.from)], ['Lifts up / flat / down', up + ' / ' + flat + ' / ' + dn, lifts.length + ' lifts, ' + nW + ' weeks']]
@@ -9527,7 +9624,7 @@
     D.wos.forEach(function (wo) { wo.x.forEach(function (x) { var m = musOf(x.e); sets[m] = (sets[m] || 0) + x.s.filter(counts).length; }); });
     var cls = {}, list = keys.map(function (m) {
       var v = pgMean(by[m]);
-      cls[m] = v >= 0.02 ? 'pg-up' : v <= -0.01 ? 'pg-down' : 'pg-hold';
+      cls[m] = wayOf(v) > 0 ? 'pg-up' : wayOf(v) < 0 ? 'pg-down' : 'pg-hold';
       return { m: m, v: v, c: cls[m] };
     }).sort(function (a, b) { return b.v - a.v; });
     var figs = anatMapSVG(cls);
@@ -10925,6 +11022,8 @@
       ? one('Best set, in reps', pts(function (ws) { return Math.max.apply(null, ws.map(function (z) { return z.r; })); }), true) +
         one('Total reps', pts(function (ws) { return ws.reduce(function (a, z) { return a + z.r; }, 0); }), true)
       : one('Estimated one-rep max', pts(function (ws, u) { return bestE1(ws, u); }), false) +
+        // the Lifts list can say level while this climbs, so it says why
+        '<div class="tr-hint">From the reps you did, as a record is. It climbs on its own as a block asks you to leave fewer in the tank; the change in the Lifts list allows for that.</div>' +
         one('Heaviest set', pts(function (ws, u) { return Math.max.apply(null, ws.map(function (z) { return conv(z.w, u); })); }), false) +
         one('Total lifted, working sets (' + T.pr.u + ')', pts(function (ws, u) { return ws.reduce(function (a, z) { return a + conv(z.w, u) * z.r; }, 0); }), false);
   }
@@ -14427,22 +14526,23 @@
     /* The workouts saved on a day, by name — Nourish ticks "Trained today"
        off this, so a session logged here moves the day's carbohydrate there. */
     /* Strength by the week, for Nourish's recomp chart: each lift's best
-       estimated max that week (counting sets only, Epley as everywhere
-       here) against that same lift's first week on record, averaged over
+       estimated max that week (counting sets only, and the reps left in
+       them; trendE1) against that same lift's first week on record, averaged over
        the lifts done that week. 100 is where you started; 105 is five per
        cent stronger across what you lifted. Relative per lift, so a heavy
        squat does not drown out a light curl, and a lift added later starts
-       at its own 100 rather than looking like a jump. Oldest week first;
-       weeks keyed by their Monday. */
+       at its own 100 rather than looking like a jump. Deloads are left out.
+       Oldest week first; weeks keyed by their Monday. */
     strengthWeeks: function () {
       var first = {}, weeks = {};
       ix().list.forEach(function (wo) {
+        if (wo.dl) return;
         var dk = wo.dk || dayKey(new Date(wo.st));
         var d = new Date(dk + 'T12:00:00');
         d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
         var wk = dayKey(d);
         (wo.x || []).forEach(function (x) {
-          var b = liftE1({ e: x.e, s: (x.s || []).filter(counts) }, wo);
+          var b = trendE1(x, wo);
           if (!(b > 0)) return;
           var w = weeks[wk] || (weeks[wk] = {});
           if (!(w[x.e] > b)) w[x.e] = b;
@@ -14731,7 +14831,7 @@
        pure parts, which take data and give data. */
     _: {
       soreAsk: soreAsk, srNow: srNow, fbAll: fbAll, repsMoved: repsMoved, uniq: uniq, draw: draw, dayName: dayName, dueIn: dueIn, focusOn: focusOn,
-      niceTicks: niceTicks, trend4: trend4, planList: planList, setFix: setFix,
+      niceTicks: niceTicks, lift4: lift4, trendE1: trendE1, liftLines: liftLines, progress: progress, strLine: strLine, planList: planList, setFix: setFix,
       build: build, plan: plan, setsFor: setsFor, feedback: feedback, target: target,
       e1rm: e1rm, plateMath: plateMath, review: review, merge: merge, payload: payload,
       rirFor: rirFor, nextSlot: nextSlot, prsIn: prsIn, lib: lib, SPLITS: SPLITS, MUS: MUS,

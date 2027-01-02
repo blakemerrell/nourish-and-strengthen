@@ -5101,6 +5101,9 @@ button.tr-card:hover { border-color: var(--line-firm); background: var(--field);
 }
 .tr-gc.next { font-weight: 600; }
 .tr-gc.skip { text-decoration: line-through; }
+/* On the narrowest phones a four-day block has room for the day alone: "✓ Dec 20"
+   ran ten pixels past its box at 320. */
+@media (max-width: 359px) { .tr-gmo { display: none; } }
 .tr-ghd { display: block; font-style: normal; font-size: 0.8125rem; font-weight: 700; color: var(--ochre-text); margin-top: 1px; }
 .tr-ghd.moved { color: var(--green); }
 .tr-ldrow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 10px; font-size: 0.8125rem; }
@@ -5783,7 +5786,7 @@ body:not(:has(#view-train.tr-focus:not(.hide))) .tr-rest {
 /* The week at the top of the Review: a row each, the number first and a
    picture beside it, then at most two notes of a few words each. */
 .tr-week .tr-eyebrow { margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.tr-chk-conf { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.04em; background: var(--paper-soft); color: var(--muted); }
+.tr-chk-conf { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0; text-transform: none; white-space: nowrap; background: var(--paper-soft); color: var(--muted); }
 .tr-chk-conf.is-high { background: rgba(34, 197, 94, 0.14); color: var(--green); }
 .tr-chk-conf.is-med { background: rgba(217, 119, 6, 0.14); color: var(--ochre-text); }
 .tr-chk-conf.is-low { background: var(--paper-soft); color: var(--muted); }

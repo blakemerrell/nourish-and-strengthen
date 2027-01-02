@@ -537,7 +537,7 @@ module.exports = {
     const held = [[20, 'bb-bench', 215, 8], [6, 'bb-bench', 215, 8], [13, 'bb-row', 185, 8], [3, 'bb-row', 190, 8]];
     r = await reads(W({ kcal: 1900 }), null, held);
     t.ok('strength held on every lift on a cut is said as the win it is',
-      r.length === 1 && r[0].st === 'good' && say(r[0]) === 'Strength held on a cut | The cut is costing fat, not muscle', JSON.stringify(r));
+      r.length === 1 && r[0].st === 'good' && say(r[0]) === 'Strength held on a cut | You’re likely keeping muscle', JSON.stringify(r));
     r = await reads(W({ days: 3, kcal: 1500 }), CUT, falling);
     t.ok('with three days logged, whether it is a cut is Nourish’s two-week reading instead',
       /slipping on a cut$/.test(r[0].h) && /^Only 3 of 7 days logged/.test(r[1].h), JSON.stringify(r));
@@ -566,7 +566,7 @@ module.exports = {
     const climbing = [[20, 'bb-bench', 200, 8], [6, 'bb-bench', 215, 8], [13, 'bb-row', 180, 8], [3, 'bb-row', 195, 8]];
     r = await reads(W({ kcal: 1900, w: { now: 200, n: 7, was: 200, m: 7 } }), CUT, climbing);
     t.ok('flat scale on a cut with 2+ lifts climbing notes body recomposition',
-      r.length === 1 && /trading fat for muscle/.test(r[0].d), JSON.stringify(r));
+      r.length === 1 && /likely trading fat for muscle/.test(r[0].d), JSON.stringify(r));
     // Cut Strength-Loss Guard when losing >= 1%/wk AND lifts are slipping
     await reads(W({ kcal: 1800, target: 1900, w: { now: 196, n: 7, was: 200, m: 7 } }), CUT, falling);
     await c.evaluate(() => { localStorage.setItem('bsc.macroTargets', JSON.stringify({ p: 190, f: 60, c: 150 })); window.Train._.draw(); });
@@ -720,7 +720,7 @@ module.exports = {
     t.ok('a week in progress does not replace the last whole one', r.label === 'Week 1 of your block', r.label);
     t.ok('and a workout outside the block, done that week, is counted in it', r.n === 5 && r.biceps === 2, JSON.stringify(r));
     r = await p.evaluate(() => (window.Train._.review().checks.find((c) => /going up/.test(c.t)) || {}).b || '');
-    t.ok('and it says a rise inside a block is partly effort, not all new strength', /reps to spare coming down/.test(r), r);
+    t.ok('and it says a block’s falling reps to spare are allowed for, not read as new strength', /counts the reps you had left/.test(r) && /going closer to failure/.test(r), r);
     await p.click('.tab[data-view="train"]');
     await p.click('[data-t="sub"][data-v="progress"]');
     await p.waitForTimeout(100);
@@ -4413,8 +4413,8 @@ module.exports = {
     p = await t.fresh();
     await seed(p, { pr: { qz: 1, u: 'lb' }, act: '', ms: {}, cx: {}, ax: {}, wo: {
       a: wo('a', '', -1, -1, 40, [{ e: 'bb-bench', s: sets(185, [5, 5]) }, { e: 'leg-ext', s: sets(100, [12]) }]),
-      b: wo('b', '', -1, -1, 35, [{ e: 'bb-bench', s: sets(195, [5, 5]) }, { e: 'lat-pd', s: sets(140, [10]) }]),
-      c: wo('c', '', -1, -1, 2, [{ e: 'bb-bench', s: sets(205, [5, 5]) }, { e: 'leg-ext', s: sets(110, [12]) }]) } });
+      b: wo('b', '', -1, -1, 32, [{ e: 'bb-bench', s: sets(195, [5, 5]) }, { e: 'lat-pd', s: sets(140, [10]) }]),
+      c: wo('c', '', -1, -1, 4, [{ e: 'bb-bench', s: sets(205, [5, 5]) }, { e: 'leg-ext', s: sets(110, [12]) }]) } });
     await p.click('.tab[data-view="train"]');
     await p.click('[data-t="sub"][data-v="history"]');
     await p.click('[data-t="sub"][data-v="lifts"]');
@@ -4429,8 +4429,9 @@ module.exports = {
     await p.click('[data-t="liftm"][data-v="back"]');
     r = await p.evaluate(() => [...document.querySelectorAll('.tr-lrow')].map((b) => b.dataset.e).join());
     t.ok('and a muscle narrows it', r === 'lat-pd', r);
-    r = await p.evaluate(() => { const _ = window.Train._; return { tk: _.niceTicks(153, 169, 4).join(), tr: Math.round(_.trend4([[0, 100], [10 * 864e5, 104], [30 * 864e5, 110]]) * 100) }; });
-    t.ok('charts sit on round numbers, and four weeks is held against the session four weeks before', r.tk === '150,155,160,165,170' && r.tr === 10, JSON.stringify(r));
+    r = await p.evaluate(() => { const _ = window.Train._; return { tk: _.niceTicks(153, 169, 4).join(), tr: _.lift4([[0, 100], [10 * 864e5, 104], [30 * 864e5, 110]]) }; });
+    t.ok('charts sit on round numbers, and four weeks is held against the first session inside them', r.tk === '150,155,160,165,170' &&
+      r.tr.days === 20 && Math.round(r.tr.ch * 1000) === 58, JSON.stringify(r));
     await p.click('[data-t="liftm"][data-v=""]');
     await p.click('.tr-lrow[data-e="bb-bench"]');
     await p.click('[data-t="extab"][data-v="charts"]');

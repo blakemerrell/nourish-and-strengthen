@@ -114,6 +114,40 @@ Mockup he tried and approved: https://claude.ai/artifact/BKpwk8tjSRQJDn1RxW8WFL
 - **Log first, goals later.** With no goals the top counts what was eaten and
   *Set my goals* stands where "This week" will be.
 
+## Step 9 — Train, with less on the screen (Blake, 2027-01)
+
+"I want you to take a visual pass on my training part of this app. Look at it
+like a RP hypertrophy coach. And also clean up the user experience. I love
+all the statistics and the charts but it sure feels really busy." A mockup
+came first (https://claude.ai/artifact/FsC47LFyUYHczvgx35rP3S, private to
+Blake), then he asked to be questioned on it. What he said:
+
+- **His goal is to lose fat and keep muscle**, and the top of Progress should
+  be progress towards the goal. His proof of it: the scale's trend, his
+  lifts, his waist (he will measure weekly) and photos.
+- **When he is off pace, suggest one change and let him decide.** Never move
+  his targets for him.
+- **In the gym he follows the plan from top to bottom**, so one exercise open
+  and the rest folded is right. But he also holds an exercise and moves it,
+  and swaps one on a busy day: both have to work from a folded row. The
+  mockup had taken the handle away and hidden Swap; put them back.
+- **Reps to spare** are hard to know on the first set and plain by the third
+  or fourth. Ask once, after the last set; the boxes on the others stay, and
+  stay optional.
+- **What the app says about the time limit follows the goal.** On a cut,
+  holding sets to fit an hour is the plan working, not a fault.
+- **Lab is the one screen he had not opened in a month.** It goes a tap
+  further in. Body, Recovery and Records stay near.
+- **His wife** needs logging food to be easy and has hardly lifted. For her,
+  an easy mode: a card an exercise, like the cards for choosing meals, with
+  a picture of how it is done, a line of coaching and a place to log it.
+
+The steps, one pull request each: **9a** the numbers that were wrong, first,
+because a goal page built on them would mislead; **9b** the calmer workout;
+**9c** Progress opens on the goal, with the repeats folded; **9d** easy mode,
+mocked up before it is built. The rules above for the set row and the rest
+pill still hold in all of them.
+
 ## The plan, in order
 
 Small steps, one PR each, each one useful on its own. Ship the cheap,
@@ -187,7 +221,11 @@ Split ownership by file so agents work in parallel without merge collisions:
 | 8d Eat: a meal is at the time its name says, and one more or one fewer just for a day | Done | Claude | #250 |
 | 7c Plan screen: looked over before it goes on the day, with Replan, size to fit, rebalance and clear | Done | Claude | #252 |
 | 7d Coach: vegetables first, carbs around the workout, workout on the line | Done | Claude | #253 |
-| 7e Yesterday, tomorrow and a first day | In review | Claude | |
+| 7e Yesterday, tomorrow and a first day | Done | Claude | #254 |
+| 9a Train: the numbers say what happened | In review | Claude | |
+| 9b Train: a calmer workout | Not started | | |
+| 9c Train: Progress opens on your goal | Not started | | |
+| 9d Train: an easy mode for somebody new to lifting | Needs a mockup first | | |
 
 ## Decisions from Blake, 2026-11-20 (these override the 2026-11-19 list where they differ)
 

@@ -321,7 +321,12 @@ three ideas in one tab:
 - *This week* holds the last seven days against the research, as rules rather than
   opinions: weekly hard sets per muscle against the 10–20 band, how often each muscle
   is trained, reps per set against 5–30, rest measured from the gap between ticks,
-  and whether each lift's estimated max is climbing or has slid two sessions running.
+  and whether each lift is climbing or has slid two sessions running. Strength over time,
+  here and everywhere it is drawn, counts the reps you had left as well as the ones you did
+  (Spare where you logged it, the plan's where you didn't), so a block's last weeks don't
+  read as new strength only for going closer to failure; less than a rep either way is level,
+  and a deload is left out. The Lifts box and the Lifts list are worked out once, so they
+  agree. Records are still the reps you did.
   Every line names its source, the sources are listed in full, and it says what it
   cannot see — how close to failure you went, unless you log it, and anything about
   sleep or food.
@@ -838,6 +843,7 @@ thousand checks (2,906 on 5 October 2026; the runner prints the count as it fini
 covering browsing and filters, the weeks, the shopping list's names and quantities,
 writing and editing recipes, every page of the printed book, opening the whole thing
 with the network switched off, Nourish's days, meals and food picker, and Strengthen —
+`tests/train-numbers.test.js` holds Train's sums to a lifter whose strength never changes;
 `tests/train.test.js` feeds the block logged
 workouts and checks the sets, weights, records, review and sync that come back. `sync` writes to a throwaway household and deletes it
 afterwards; it never touches a real one. `tests/household.test.js` runs the shared

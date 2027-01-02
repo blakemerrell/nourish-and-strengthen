@@ -34,7 +34,7 @@ const card = (p) => p.evaluate(() => {
     lit: c.querySelectorAll('.tr-hm-svg .hm-hit').length,
     streak: (c.querySelector('.tr-lit-streak') || {}).textContent || '',
     all: c.classList.contains('all-lit'),
-    title: (c.querySelector('.tr-title') || {}).textContent || ''
+    title: (c.querySelector('.tr-hm-t') || {}).textContent || ''
   };
 });
 
@@ -48,10 +48,13 @@ module.exports = {
       /^\d+ of \d+ muscles lit$/.test(c.head) && c.ring === c.head.replace(/^(\d+) of (\d+).*/, '$1/$2'), JSON.stringify(c));
     t.ok('the ones still to light up are named with the sets each needs', c.next.length > 0 && c.next.every((s) => /· \d+ more sets?$/.test(s)), c.next.join(' | '));
     t.ok('every block week reached carries a small figure of itself, outside the two big ones', c.figs === 4 && c.big === 2, JSON.stringify(c));
-    t.ok('the week’s title stays where the review had it', /Week 4 muscle coverage/.test(c.title), c.title);
+    t.ok('the card is titled with the week it shows', /Week 4 muscle coverage/.test(c.title), c.title);
     // weeks 1 and 3 lit, week 2 not: the run is week 3 alone, and so was the best
     t.ok('and the streak counts whole weeks lit, broken by the one that was not', /1 week fully lit/.test(c.streak) && !/best is/.test(c.streak), c.streak);
 
+    // the list of every muscle is a tap under the picture that shows them
+    t.ok('the list, muscle by muscle, is folded under the map', await p.evaluate(() => !document.querySelector('.tr-mus-row') && /Sets, muscle by muscle/.test(document.querySelector('[data-t="muslist"]').textContent)));
+    await p.click('[data-t="muslist"]');
     // a muscle tapped: its own sheet
     await p.click('.tr-mus-row[data-v="chest"]');
     await p.waitForTimeout(200);
@@ -70,14 +73,15 @@ module.exports = {
     await p.waitForTimeout(100);
     const rec = await p.evaluate(() => {
       const c2 = document.querySelector('.tr-hm-card');
-      return { head: c2.querySelector('.tr-lit-h b').textContent, title: !!c2.querySelector('.tr-title'), pills: !!c2.querySelector('.tr-hm-pills'),
+      return { head: c2.querySelector('.tr-lit-h b').textContent, title: c2.querySelector('.tr-hm-t').textContent, pills: !!c2.querySelector('.tr-hm-pills'),
         rows: [...c2.querySelectorAll('.tr-mus-sets')].map((s) => s.textContent) };
     });
     t.ok('Recovery colours the same map by how rested each muscle is', /ready to train$/.test(rec.head) && rec.rows.every((r) => /^(ready ✓|in \d+ h)$/.test(r)), JSON.stringify(rec));
-    t.ok('without the week’s title and weeks, which belong to the sets', !rec.title && !rec.pills);
+    t.ok('without the week’s title and weeks, which belong to the sets', rec.title === 'How rested each muscle is' && !rec.pills, rec.title);
     await p.click('[data-t="hmmode"][data-v="sets"]');
 
     // the week card: on track, and a sparkline under the numbers
+    await p.click('[data-t="pgweek"]');
     const wk = await p.evaluate(() => {
       const w = document.querySelector('.tr-week');
       return { chips: [...w.querySelectorAll('.tr-ot-chips span')].map((s) => s.textContent), spk: w.querySelectorAll('.tr-kpi-card .tr-spk').length };

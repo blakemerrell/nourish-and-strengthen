@@ -3695,6 +3695,7 @@
   function mJump(k) { return SCALE.mJump(k); }
   function mSodiumOn(k) { return SCALE.mSodiumOn(k); }
   function mPaceFacts(k, draft) { return SCALE.mPaceFacts(k, draft); }
+  function mRate3() { return SCALE.mRate3(); }
   var MSALT_JUMP = SCALE.MSALT_JUMP;
   var MSALT_DAY = SCALE.MSALT_DAY;
 
@@ -10863,6 +10864,16 @@
     // the weigh-in sheet on Today (Hive.weigh is the write, used by Strengthen)
     weighOpen: function () { if (WGAPI.open) WGAPI.open(); },
     mBodyDays: function () { return mBodyDays(); },
+    /* The waist alone, from the goal card on Strengthen's Progress
+       (src/goal.js). The rest of that morning's tape stays as it was: the
+       four boxes on Today are written together, and one of them written by
+       itself wiped the other three. Says what is wrong, or ''. */
+    saveWaist: function (k, v) {
+      var n = Number(String(v === undefined || v === null ? '' : v).trim().replace(',', '.'));
+      if (!isFinite(n) || n < 10 || n > 80) return 'Enter inches between 10 and 80.';
+      mAmWrite(k, 'bm', Object.assign({}, mAmOf(k).bm || {}, { wa: Math.round(n * 4) / 4 }));
+      return '';
+    },
     saveMeasurements: function (k) {
       var waIn = $('tdBm_wa'), chIn = $('tdBm_ch'), arIn = $('tdBm_ar'), thIn = $('tdBm_th');
       var raw = {
@@ -11045,6 +11056,70 @@
       return { days: out, goalLb: pr.goalLb > 0 ? pr.goalLb : null, lb: pr.lb > 0 ? pr.lb : null,
         waterGoalOz: mWaterGoalOz(pr.lb), plan: nw && nw.plan !== null ? nw.plan : null };
     },
+    /* The goal, and where you stand on it, for the top of Strengthen's
+       Progress (src/goal.js). The seven-day average, the three-week rate,
+       the arrival day and the number to eat are the ones the morning card
+       uses, so the two tabs cannot say two weights, two dates or two
+       targets. `off` is set only when that card would be offering a change:
+       which way, the number, and whether it was turned down there today. */
+    goalNow: function () {
+      var pr = mReadProfile(), st = mWeightStats(), cur = kcalOf(mReadTargets()), rec = mTargRec();
+      if (!st && !rec && !(pr.goalLb > 0)) return null;
+      var tk = todayKey(), pf = mPaceFacts(tk), off = null;
+      var moving = !!(pf && pf.plan.per), down = moving && pf.plan.per < 0;
+      if (moving && pf.stale <= 1 && pf.need !== null && cur > 0) {
+        var late = !pf.arriveD || pf.lateDays > 6, early = !late && pf.lateDays < -6;
+        var less = pf.need < cur - MLINE_NEAR, more = pf.need > cur + MLINE_NEAR;
+        if (late && (down ? less : more)) off = { way: 'late', to: pf.need, capped: pf.capped };
+        else if (early && (down ? more : less)) off = { way: 'early', to: pf.need, capped: false };
+        if (off) off.hush = mHushed(tk, (late ? 'act:' : 'ahead:') + pf.need);
+      }
+      // over three weeks when there are three; until then one week's change, which is mostly water
+      var rate3 = mRate3(), rate = rate3 !== null ? rate3 : st ? st.dWeek : null;
+      /* No date named is no pace to be off, and the morning card has nothing
+         to measure against; when you get there is still worth knowing, and
+         is the same sum (mPaceFacts). Five years out is not a date. */
+      var arrive = pf ? (pf.arriveD ? dayKey(pf.arriveD) : '') : '';
+      if (!pf && st && pr.goalLb > 0 && rate !== null) {
+        var left = pr.goalLb - st.avg7, wks = rate ? left / rate : -1;
+        if (Math.abs(rate) > 0.05 && wks > 0 && wks <= 260) {
+          var ad = new Date();
+          ad.setDate(ad.getDate() + Math.round(wks * 7));
+          arrive = dayKey(ad);
+        }
+      }
+      /* Where it started: the weight kept when the goal was set, or, for a
+         goal older than that, the first three mornings from the day it was
+         set (from the first weigh-in of all, with no day kept either). */
+      var from = pr.goalSet && pr.goalFrom > 0 ? pr.goalFrom : null, fromDay = pr.goalSet || '';
+      if (from === null && st) {
+        var ks = Object.keys(MWEIGHTS).filter(function (k) { return MWEIGHTS[k] > 0 && (!pr.goalSet || k >= pr.goalSet); }).sort().slice(0, 3);
+        if (ks.length) {
+          from = Math.round(ks.reduce(function (n, k) { return n + MWEIGHTS[k]; }, 0) / ks.length * 10) / 10;
+          fromDay = ks[0];
+        }
+      }
+      return {
+        // nothing chosen yet: the profile's own "lose weight steadily" is a default, not an answer
+        goal: rec || pr.goalLb > 0 ? pr.goal || '' : '',
+        goalLb: pr.goalLb > 0 ? pr.goalLb : null, goalBy: pr.goalBy || '', set: pr.goalSet || '', from: from, fromDay: fromDay,
+        now: st ? Math.round(st.avg7 * 10) / 10 : null, n: st ? st.n : 0, last: st ? st.lastKey : '', stale: st ? st.staleDays : 0,
+        rate: rate, three: rate3 !== null, per: moving ? pf.plan.per * 7 : null, arrive: arrive, lateDays: pf && moving ? pf.lateDays : null,
+        target: rec && cur > 0 ? cur : null, auto: !rec || rec.auto !== 0, targetSet: (rec && rec.set) || '', floor: pr.lb > 0 ? mFloorK(pr) : null,
+        off: off
+      };
+    },
+    /* "Not now" to that number on the goal card is "Keep" on the morning
+       card: one question, answered once, for the day. */
+    goalKeep: function (way, n) { mSetHush(todayKey(), (way === 'early' ? 'ahead:' : 'act:') + n); },
+    /* The targets as they were, and put back: the goal card's Undo. */
+    targetsWere: function () { return mTargRec(); },
+    targetsBack: function (rec) {
+      if (!rec || !(rec.p > 0)) return false;
+      mWriteTargets(rec);
+      if (S.view === 'macros') renderMacros();
+      return true;
+    },
     // the earliest day Nourish has anything for: All time starts there
     firstDay: function () {
       mLogIntake();
@@ -11087,6 +11162,13 @@
       mWriteWeight(k, n);
       if (S.view === 'macros') renderMacros();
       return { ok: true, lb: n };
+    },
+    /* What setKcal would come to. Grams are whole numbers, so a day asked to
+       be 1,786 lands on 1,785: the goal card offers the number you will have,
+       not the one that was asked for. */
+    kcalAt: function (want) {
+      var t = mReadTargets(), n = Math.round(Number(want));
+      return n > 0 && kcalOf(t) ? kcalOf(mSplitKcal(n, t, mReadProfile())) : n;
     },
     setKcal: function (want) {
       var n = Math.round(Number(want));

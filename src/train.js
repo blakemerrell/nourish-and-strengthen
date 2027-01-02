@@ -1545,6 +1545,7 @@
     clearTimeout(pushTimer);
     clearTimeout(retryTimer); retryTimer = null;
     [LS_T, LS_TS, LS_LIVE].forEach(function (k) { writeLS(k, null); });
+    GOAL.forget();   // its Undo holds this person's calories
     LIVE = null;
     REV++;
     stopWake();
@@ -4286,14 +4287,11 @@
     var p = c.prog, slip = p.lifts.filter(function (l) { return l.ch < -0.03; }).map(function (l) { return lib(l.e).n; });
     var falling = p.n >= 2 && (p.fall.length > 0 || (p.down > p.up && p.down >= 2));
     var fDays = c.conf ? c.conf.days : (nw && fin(nw.days) ? nw.days : 0);
+    /* Said, and its button pressed, on the goal card (src/goal.js), which
+       keeps what was answered; it had a box and a memory of its own here. */
     if (loss !== null && loss >= 0.01 && falling && fDays > 0) {
-      var savedG = readLS('bsc.trainGuard');
-      var prevDone = (savedG && savedG.to === c.to && savedG.kcal > 0) ? savedG.kcal : (S.guardDone > 0 ? S.guardDone : 0);
-      var baseK = nw && nw.curTarget > 0 ? nw.curTarget : nw && nw.target > 0 ? nw.target : nw && nw.kcal > 0 ? nw.kcal : 0;
-      if (prevDone > 0 || baseK > 0) {
-        var tk = prevDone > 0 ? prevDone : baseK + 150;
-        c.guard = { loss: loss, down: p.down, n: p.n, slips: slip.length ? slip.slice(0, 2) : ['Lifts'], addKcal: 150, targetKcal: tk, done: prevDone === tk };
-      }
+      var baseK = nw && nw.curTarget > 0 ? nw.curTarget : nw && nw.target > 0 ? nw.target : 0;
+      if (baseK > 0) c.guard = { loss: loss, down: p.down, n: p.n, slips: slip.length ? slip.slice(0, 2) : ['Lifts'], addKcal: 150, targetKcal: baseK + 150 };
     }
     if (cut && loss !== null && Math.abs(loss) <= 0.002 && p.n >= 2 && p.up >= 2 && p.up > p.down) {
       c.recomp = { up: p.up, n: p.n };
@@ -4502,6 +4500,16 @@
     });
     return out;
   }
+  function weekChecks(c, ms) {
+    var nw = c.nw, w = nw && nw.w;
+    var planDays = ms ? ms.days.filter(function (dd) { return !dd.ez; }).length : (Array.isArray(T.pr.ld) ? T.pr.ld.length : 0);
+    return [
+      ['Pace', w && w.now > 0 && w.was > 0 && fin(nw.plan) ? Math.abs(-(w.now - w.was) / w.was - nw.plan) <= 0.0025 : null],
+      ['Workouts', planDays ? c.n >= planDays : null],
+      ['Protein', nw && nw.pDays >= 3 ? nw.hit >= nw.pDays - 1 : null],
+      ['Calories', nw && nw.days >= 3 && nw.target ? Math.abs(nw.kcal / nw.target - 1) <= 0.1 : null]
+    ].filter(function (q) { return q[1] !== null; });
+  }
   function weekCard() {
     var c = checkin(), nw = c.nw, w = nw && nw.w, p = c.prog, ms = active();
     var md = function (k) { var d = new Date(k + 'T12:00:00'); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
@@ -4514,17 +4522,7 @@
      * calories near the target. Only what can be judged is counted — a week
      * with no weigh-ins says nothing about pace — and each is a chip, ticked
      * or crossed, because "3 of 4" is only useful when it says which one. */
-    var planDays = ms ? ms.days.filter(function (dd) { return !dd.ez; }).length : (Array.isArray(T.pr.ld) ? T.pr.ld.length : 0);
-    var wkOk = (function () {
-      if (!(w && w.now > 0 && w.was > 0) || !(nw && fin(nw.plan))) return null;
-      return Math.abs(-(w.now - w.was) / w.was - nw.plan) <= 0.0025;
-    })();
-    var checks = [
-      ['Pace', wkOk],
-      ['Workouts', planDays ? c.n >= planDays : null],
-      ['Protein', nw && nw.pDays >= 3 ? nw.hit >= nw.pDays - 1 : null],
-      ['Calories', nw && nw.days >= 3 && nw.target ? Math.abs(nw.kcal / nw.target - 1) <= 0.1 : null]
-    ].filter(function (q) { return q[1] !== null; });
+    var checks = weekChecks(c, ms);
     var nOk = checks.filter(function (q) { return q[1]; }).length;
     var verdict = checks.length ? '<div class="tr-ontrack" aria-label="On track with your plan">' +
       /* Short, because the card is drawn rather than written (a test holds
@@ -4598,14 +4596,6 @@
       '<ul class="tr-chk-r">' + c.reads.map(function (r) {
         return '<li class="tr-chk-' + r.st + '"><b>' + esc(r.h) + '</b>' + (r.d ? '<span>' + esc(r.d) + '</span>' : '') + '</li>';
       }).join('') + '</ul>' +
-      (c.guard
-        ? '<div class="tr-str-guard" role="region" aria-label="Cut strength-loss guard">' +
-            '<div class="tr-str-guard-txt"><b>Strength-Loss Guard:</b> Losing ' + pctSay(c.guard.loss) + '/wk with ' + esc(c.guard.slips.join(', ')) + ' slipping. Add +' + c.guard.addKcal + ' kcal/day to spare muscle.</div>' +
-            (c.guard.done || S.guardDone === c.guard.targetKcal
-              ? '<span class="tr-str-guard-ok">✓ Buffered to ' + fmtBig(c.guard.targetKcal) + ' kcal/day</span>'
-              : '<button type="button" class="tr-str-guard-btn" data-t="chkguard" data-kcal="' + c.guard.targetKcal + '">Buffer to ' + fmtBig(c.guard.targetKcal) + ' kcal (+' + c.guard.addKcal + ')</button>') +
-          '</div>'
-        : '') +
       blockProgStrip(ms) +
     '</div>';
     return html;
@@ -4710,7 +4700,7 @@
     qz: null,             // the quiz, while it is being answered; see quiz()
     // Review's lens & span, kept: This week, This block or All time (reviewHTML)
     pgTab: 'overview',
-    rvSpan: (function () { try { var v = localStorage.getItem('bsc.trainSpan'); return v === 'block' || v === 'all' ? v : 'week'; } catch (e) { return 'week'; } })(),
+    rvSpan: (function () { try { var v = localStorage.getItem('bsc.trainSpan'); return v === 'all' ? v : 'block'; } catch (e) { return 'block'; } })(),
     rvDeep: false,        // The math, rather than Simple, on the longer spans
     lib: false,           // the whole library, rather than the picks
     browse: false,        // the picks, looked at with a block already running
@@ -4724,6 +4714,14 @@
     hv: (function () { try { return localStorage.getItem(LS_HV) === 'wo' ? 'wo' : 'blk'; } catch (e) { return 'blk'; } })(),
     hb: '', hbSel: null, hbRen: ''   // History: the block open, its box chosen, its name being edited
   };
+  /* The goal card at the top of Progress, in a file of its own (src/goal.js),
+     handed what it reads of this one. */
+  var GOAL = window.TrainGoal({ S: S, hive: hive, esc: esc, fin: fin, fmtN: fmtN, fmtBig: fmtBig, pctSay: pctSay, dayKey: dayKey, readLS: readLS, writeLS: writeLS,
+    draw: draw, checkin: checkin, days: wkDays, spkLine: spkLine, unit: function () { return T.pr.u; }, liftName: function (e) { return lib(e).n; },
+    strength: function () { return strLine(Date.now() - 28.5 * DAY_MS, Date.now()); },
+    /* Whether an easy week can be taken early: a block with one still ahead,
+       the rule the button on the checks goes by. Answers with the week it is. */
+    canEase: function () { var ms = active(), nx = ms && !steady(ms) ? nextSlot(ms) : null; return nx && nx.w < accOf(ms) ? nx.w + 1 : 0; } });
 
   /* ------------------------------------------------------------ the logger */
 
@@ -6183,10 +6181,11 @@
         esc(LIVE.n) + '</span> — back to it</button>';
     }
     if (S.sub === 'block') html += LIVE ? liveHTML() : blockHTML();
-    else if (S.sub === 'progress') html += snapshotAndHubHTML(active(), null);
+    else if (S.sub === 'progress') html += snapshotAndHubHTML();
     else if (S.sub === 'history') html += historyHTML();
     else html += histSeg('lifts') + liftsHTML();
     root.innerHTML = html;
+    GOAL.fill(root);
     S.flash = '';
     drawRest();
     drawSheet();
@@ -7698,7 +7697,7 @@
       html += '<button class="tr-addset tr-addex" data-t="addex">+ Add an exercise</button>';
     }
     html += '<div class="tr-acts tr-foot"><button class="tr-lnk tr-lnk-rm" data-t="discard">Discard workout</button></div>';
-    if (S.minim) html += snapshotAndHubHTML(ms, L);
+    if (S.minim) html += snapshotAndHubHTML();
     return html;
   }
 
@@ -9528,9 +9527,9 @@
     var nLit = mList.filter(function (m) { return m.cls === 'hm-hit'; }).length, nAll = mList.length;
     var nPart = mList.filter(function (m) { return m.cls === 'hm-low' || m.cls === 'hm-mid'; }).length;
     var modeSeg = '<div class="seg tr-hm-mode" role="group" aria-label="Colour the map by">' +
-      '<button data-t="hmmode" data-v="sets" aria-pressed="' + (!recMode && !strMode) + '">Sets this week</button>' +
+      '<button data-t="hmmode" data-v="sets" aria-pressed="' + (!recMode && !strMode) + '">Sets</button>' +
       '<button data-t="hmmode" data-v="rec" aria-pressed="' + recMode + '">Recovery</button>' +
-      '<button data-t="hmmode" data-v="str" aria-pressed="' + strMode + '">Strength \u0394</button></div>';
+      '<button data-t="hmmode" data-v="str" aria-pressed="' + strMode + '">Strength</button></div>';
     var allLit = !recMode && !strMode && nAll > 0 && nLit === nAll;
     var left = (recMode || strMode) ? [] : mList.filter(function (m) { return m.cls !== 'hm-hit' && m.pl > 0; })
       .sort(function (a, b) { return (a.pl - a.lg) - (b.pl - b.lg); }).slice(0, 4);
@@ -9541,21 +9540,24 @@
         '<div class="tr-lit-h"><b>' + nLit + ' of ' + nAll + ' muscles climbing</b><span>Green gained 2%+ in estimated 1RM. Paler held steady or needs volume.</span></div></div>'
       : nAll ? '<div class="tr-lit-top">' + litRing(nLit, nAll) +
         '<div class="tr-lit-h"><b>' + (allLit ? 'Whole body lit' : nLit + ' of ' + nAll + ' muscles lit') + '</b>' +
-        '<span>' + (allLit ? 'Every muscle in the plan got its sets. 🎉' : (nPart ? nPart + ' more under way, in the paler greens. ' : '') + 'A muscle turns green when it gets its planned hard sets.') + '</span></div></div>' +
+        '<span>' + (allLit ? 'Every muscle in the plan got its sets. 🎉' : (nPart ? nPart + ' more under way, in the paler greens.' : 'Green is a muscle with all its planned hard sets.')) + '</span></div></div>' : '';
+    var nextSay =
       (left.length ? '<div class="tr-lit-next" aria-label="Still to light up">' + left.map(function (m) {
         var need = Math.max(1, Math.round(m.pl - m.lg));
         return '<span>' + esc(m.n) + ' · <b>' + need + ' more set' + (need === 1 ? '' : 's') + '</b></span>';
-      }).join('') + '</div>' : '') : '';
+      }).join('') + '</div>' : '');
     var streakSay = streak && streak.best ? '<p class="tr-lit-streak">' + (streak.now ? '🔥 <b>' + streak.now + ' week' + (streak.now === 1 ? '' : 's') + '</b> fully lit in a row.' : 'No fully lit week running yet.') +
       (streak.best > streak.now ? ' Your best is ' + streak.best + '.' : streak.now > 1 ? ' Your best yet.' : '') + '</p>' : '';
 
+    /* The picture, then what is left, then the weeks; the list of every muscle
+       a tap in. The card said the week three times (an eyebrow, a title, the
+       ringed pill), what green means twice, and under the map listed eleven
+       muscles the map had just shown: a screen and a half for one picture. */
+    var lsOpen = !!S.musList;
     return '<div class="tr-card tr-hm-card' + (allLit ? ' all-lit' : '') + '">' +
-      '<div class="tr-eyebrow">Light it up · this week\u2019s muscles</div>' +
+      // the week's title, key and weeks belong to the sets; recovery and strength are across sessions
+      '<div class="tr-eyebrow tr-hm-t">' + esc(recMode ? 'How rested each muscle is' : strMode ? 'Strength since ' + (S.rvSpan === 'all' ? 'you started' : ms ? 'the block began' : 'six weeks ago') : wkTitle) + '</div>' +
       modeSeg + head +
-      // the week's title, key and weeks belong to the sets; recovery and strength delta are across sessions
-      (recMode || strMode ? '' : '<div class="tr-title">' + esc(wkTitle) + '</div>' +
-      '<div class="tr-note tr-vkey">' + esc(vkeyText) + '</div>' +
-      pills) +
       '<div class="tr-hm-box" role="img" aria-label="Front and back muscle progress map">' +
         '<div class="tr-hm-col"><div class="tr-hm-lbl">Front</div>' + figs.front + '</div>' +
         '<div class="tr-hm-col"><div class="tr-hm-lbl">Back</div>' + figs.back + '</div>' +
@@ -9574,8 +9576,12 @@
         '<span><i class="tr-hm-sw hm-low"></i> Started</span>' +
         '<span><i class="tr-hm-sw hm-mid"></i> Halfway</span>' +
         '<span><i class="tr-hm-sw hm-hit"></i> Lit ✓</span>' +
-      '</div>' + streakSay) +
-      (mList.length ? '<div class="tr-mus-grid" role="group" aria-label="' + (recMode ? 'How rested each muscle is' : strMode ? 'Strength change per muscle' : 'Sets logged versus planned per muscle') + '">' +
+      '</div>' + nextSay + pills + streakSay) +
+      (mList.length ? '<button type="button" class="tr-mrow tr-mus-top" data-t="muslist" aria-expanded="' + lsOpen + '"><span class="tr-mrow-n">' +
+          (recMode ? 'Hours left, muscle by muscle' : strMode ? 'Strength, muscle by muscle' : 'Sets, muscle by muscle') + '</span>' +
+          '<span class="tr-fold-a" aria-hidden="true">' + (lsOpen ? '\u25b4' : '\u25be') + '</span></button>' : '') +
+      (mList.length && lsOpen ? (recMode || strMode ? '' : '<div class="tr-note tr-vkey">' + esc(vkeyText) + '</div>') +
+        '<div class="tr-mus-grid" role="group" aria-label="' + (recMode ? 'How rested each muscle is' : strMode ? 'Strength change per muscle' : 'Sets logged versus planned per muscle') + '">' +
         mList.map(function (m) {
           var hit = m.cls === 'hm-hit';
           // a button, so a tap opens the muscle: its sets by week, its strength, its rest
@@ -9615,14 +9621,17 @@
   function pgTabSeg() {
     var tab = S.pgTab || 'overview';
     return '<div class="seg tr-pg-tabs" role="group" aria-label="Progress sections">' +
-      [['overview', 'Overview'], ['body', 'Body'], ['recovery', 'Recovery'], ['lab', 'Lab']].map(function (o) {
+      [['overview', 'Goal'], ['body', 'Body'], ['recovery', 'Recovery']].map(function (o) {
         return '<button type="button" data-t="pgtab" data-v="' + o[0] + '" aria-pressed="' + (tab === o[0]) + '">' + o[1] + '</button>';
       }).join('') + '</div>';
   }
+  /* How far back the longer views look. There was a "This week" here too, and
+     on these pages it drew exactly what This block draws (pgData): a week is
+     too short for any of them. The week has its own fold on the goal page. */
   function pgSpanSeg() {
-    var sp = S.rvSpan || 'week';
+    var sp = S.rvSpan === 'all' ? 'all' : 'block';
     return '<div class="seg tr-pg-seg" role="group" aria-label="How far back">' +
-      [['week', 'This week'], ['block', 'This block'], ['all', 'All time']].map(function (o) {
+      [['block', 'This block'], ['all', 'All time']].map(function (o) {
         return '<button data-t="rvspan" data-v="' + o[0] + '" aria-pressed="' + (sp === o[0]) + '">' + o[1] + '</button>';
       }).join('') + '</div>';
   }
@@ -9667,10 +9676,10 @@
     var b6Key = dayKey(b6);
     var msFrom = ms ? (ms.st || (fin(ms.at) && ms.at > 0 ? dayKey(new Date(ms.at)) : '')) : '';
     var from;
-    if ((span === 'block' || span === 'week') && msFrom) {
+    if (span === 'block' && msFrom) {
       from = msFrom;
       if (pgWeek(today, from) < 2 && fd && fd < from) from = fd > b6Key ? fd : b6Key;
-    } else if (span === 'block' || span === 'week') {
+    } else if (span === 'block') {
       from = b6Key;
     } else {
       from = fd || today;
@@ -9712,7 +9721,7 @@
       });
       if (k >= from && k <= today && ch.length) sess.push({ k: k, ch: pgMean(ch), up: pgMean(ch) > 0.005 });
     });
-    return { span: span, from: from, to: today, ms: (span === 'block' || span === 'week') ? ms : null, days: days, byK: byK, wos: wos, sess: sess, per: per,
+    return { span: span, from: from, to: today, ms: span === 'block' ? ms : null, days: days, byK: byK, wos: wos, sess: sess, per: per,
       goalLb: nd ? nd.goalLb : null, plan: nd ? nd.plan : null, lb: nd ? nd.lb : null, waterGoalOz: nd && nd.waterGoalOz ? nd.waterGoalOz : 100 };
   }
 
@@ -9814,8 +9823,16 @@
     var start = tr[0], now = ws.length >= 5 ? tr[tr.length - 1] : ws[ws.length - 1].w;
     var rate = rf ? rf.b : (now - start) / Math.max(1 / 7, xs[xs.length - 1]);
     var noise = Math.sqrt(pgMean(ws.map(function (d, i) { return (d.w - tr[i]) * (d.w - tr[i]); })));
+    /* The weight now, where it started, how far that is and when it arrives are
+       the goal card's (Hive.goalNow): this card had its own of each, from
+       its own average and its own span, and said 52% and March 9 a tap away
+       from 47% and March 14. The fitted rate and its range stay in The math. */
+    var g = GOAL.now(), share = GOAL.pct(g);
+    if (g && g.now) now = g.now;
     var goal = D.goalLb, toGo = goal ? now - goal : null, losing = rate < 0;
     var wks = goal && losing && toGo > 0 ? toGo / -rate : null;
+    if (share !== null && g.from > goal) { start = g.from; d0 = g.fromDay || d0; }
+    var gWhen = g && g.arrive ? pgDate(g.arrive) : null;
     var when = function (w) { var d = new Date(); d.setDate(d.getDate() + Math.round(w * 7)); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined }); };
     var body = '', kid;
     if (goal && start > goal) {
@@ -9826,7 +9843,8 @@
         '<text x="14" y="126" class="tr-pg-t">' + Math.round(start) + ' lb · ' + esc(pgDate(d0)) + '</text>' +
         '<text x="316" y="10" class="tr-pg-t" text-anchor="end">' + goal + ' lb</text></svg>';
       kid = 'You’re <b>' + Math.round(frac * 100) + '%</b> of the way to ' + goal + ' lb' +
-        (wks !== null ? '. At this pace you get there around <b>' + esc(when(wks)) + '</b>.' : '. The trend isn’t heading down right now.');
+        (gWhen ? '. At this pace you get there around <b>' + esc(gWhen) + '</b>.' : wks !== null && !(g && g.now) ? '. At this pace you get there around <b>' + esc(when(wks)) + '</b>.'
+          : losing ? '. Too slow right now to give a date.' : '. The trend isn’t heading down right now.');
     } else {
       kid = 'Your trend is <b>' + fmtN(Math.round(now * 10) / 10) + ' lb</b>, ' + (Math.abs(rate) < 0.1 ? 'holding steady' : (losing ? 'down ' : 'up ') + fmtN(Math.round(Math.abs(rate) * 10) / 10) + ' lb a week') + '.' +
         (goal ? '' : ' Set a goal weight in your plan and this shows how far along you are.');
@@ -9849,7 +9867,7 @@
     math.push(['Day-to-day noise', '± ' + noise.toFixed(1) + ' lb', 'water, salt, timing']);
     if (wks !== null && rf && rf.se > 0) {
       var fast = -(rate - 1.28 * rf.se), slow = -(rate + 1.28 * rf.se);
-      math.push([goal + ' lb by', when(wks), slow > 0 ? '80% range ' + when(toGo / fast) + ' – ' + when(toGo / slow) : 'too uncertain for a range']);
+      math.push([goal + ' lb by', gWhen || when(wks), slow > 0 ? '80% range ' + when(toGo / fast) + ' – ' + when(toGo / slow) : 'too uncertain for a range']);
     }
     return pgCard('On pace', body + pgSay(kid), math, D);
   }
@@ -10185,7 +10203,7 @@
   }
 
   function pgHeadText(D) {
-    return D.span === 'block' || D.span === 'week'
+    return D.span === 'block'
       ? (D.ms ? esc(D.ms.n || 'This block') + ' \u00b7 since ' + esc(pgDate(D.from)) : 'No block running \u00b7 the last six weeks')
       : 'Since ' + esc(pgDate(D.from));
   }
@@ -10213,43 +10231,31 @@
       }).join('') + '</div>' +
     '</div>';
   }
-  function pgDirectoryHTML(D) {
-    var ws = (D.days || []).filter(function (d) { return d.w > 0; });
-    var u = T.pr.u === 'kg' ? 'kg' : 'lb';
-    var bodySay = 'Goal pace, muscle retention & scale charts';
-    if (ws.length >= 2) {
-      var now = ws[ws.length - 1].w;
-      var shown = Math.round((u === 'kg' ? now / 2.20462 : now) * 10) / 10;
-      if (D.goalLb && ws[0].w > D.goalLb) {
-        var pct = Math.max(0, Math.min(100, Math.round((ws[0].w - now) / (ws[0].w - D.goalLb) * 100)));
-        bodySay = pct + '% to ' + D.goalLb + ' lb \u00b7 ' + fmtN(shown) + ' ' + u + ' now';
-      } else {
-        bodySay = 'Latest ' + fmtN(shown) + ' ' + u + ' \u00b7 Pace, muscle retention & scale charts';
-      }
-    }
-    var hd = typeof window !== 'undefined' && window.HealthData;
-    var hInfo = hd && hd.spanInfo ? hd.spanInfo() : { days: 0 };
+  /* Everything that is not the goal or the muscles, a line each: the week in
+     numbers opens where it stands, the rest are pages. Each line says the one
+     thing that would make you open it. The Lab, which Blake never opens, is
+     here and no longer a pill at the top; nothing that was in it has gone. */
+  function pgDirectoryHTML(D, r) {
+    var g = GOAL.now(), pc = GOAL.pct(g), c = checkin(), ms = active();
+    var u = T.pr.u === 'kg' ? 'kg' : 'lb', wt = function (lb) { return fmtN(Math.round((u === 'kg' ? lb / 2.20462 : lb) * 10) / 10) + ' ' + u; };
+    // the goal card's own weight and percent: this line had a percent of its own, from other mornings
+    var bodySay = pc !== null ? pc + '% to ' + wt(g.goalLb) + ' \u00b7 pace, muscle kept, scale charts'
+      : g && g.now ? wt(g.now) + ' \u00b7 pace, muscle kept, scale charts' : 'Pace, muscle kept and scale charts';
+    var looks = r.checks.filter(function (q) { return q.st === 'look'; }).length;
+    var hd = window.HealthData, hInfo = hd && hd.spanInfo ? hd.spanInfo() : { days: 0 };
     var slDays = (D.days || []).filter(function (d) { return fin(d.sl); });
-    var recSay = hInfo.days
-      ? hInfo.days + 'd watch vitals, readiness & sleep'
-      : slDays.length
-      ? slDays[slDays.length - 1].sl.toFixed(1) + 'h last sleep \u00b7 Readiness & watch vitals'
-      : 'Readiness, sleep & watch biometrics';
-    var labSay = D.wos && D.wos.length >= 2
-      ? D.wos.length + ' workouts \u00b7 Habit correlations & muscle growth'
-      : 'What helps your lifts, muscle growth & math';
-    var rows = [
-      ['body', 'Body & weight', bodySay],
-      ['recovery', 'Recovery & watch', recSay],
-      ['lab', 'Strength & habits lab', labSay]
-    ];
-    return '<div class="tr-card tr-pg-dir">' +
-      '<div class="tr-eyebrow">Insights &amp; charts</div>' +
-      rows.map(function (rw) {
-        return '<button type="button" class="tr-pg-dirb" data-t="pgtab" data-v="' + rw[0] + '">' +
-          '<span class="tr-pg-dirt"><b>' + rw[1] + '</b><small>' + esc(rw[2]) + '</small></span>' +
-          '<span class="tr-pg-dira" aria-hidden="true">\u203a</span>' +
-        '</button>';
+    var recSay = (looks ? looks + ' check' + (looks === 1 ? '' : 's') + ' to look at \u00b7 ' : '') +
+      (hInfo.days ? hInfo.days + ' days of watch numbers' : slDays.length ? 'last sleep ' + fmtN(Math.round(slDays[slDays.length - 1].sl * 10) / 10) + ' h' : 'readiness, sleep and watch');
+    var labSay = D.wos && D.wos.length >= 2 ? 'What helps your lifts, from ' + D.wos.length + ' workouts' : 'What helps your lifts';
+    var ck = weekChecks(c, ms), nOk = ck.filter(function (q) { return q[1]; }).length, open = !!S.pgWeek;
+    var wkSay = (ck.length ? nOk + ' of ' + ck.length + ' on track \u00b7 ' : '') + c.n + ' workout' + (c.n === 1 ? '' : 's') + ', ' + c.sets + ' hard sets';
+    return '<div class="tr-card tr-more tr-pg-dir" role="group" aria-label="More of your progress">' +
+      '<button type="button" class="tr-mrow tr-more-top" data-t="pgweek" aria-expanded="' + open + '"><span class="tr-mrow-t"><span class="tr-mrow-n">This week in numbers</span>' +
+        '<span class="tr-mrow-s">' + esc(wkSay) + '</span></span><span class="tr-fold-a" aria-hidden="true">' + (open ? '\u25b4' : '\u25be') + '</span></button>' +
+      (open ? weekCard() : '') +
+      [['body', 'Body & weight', bodySay], ['recovery', 'Recovery & watch', recSay], ['lab', 'Strength & habits lab', labSay]].map(function (rw) {
+        return '<button type="button" class="tr-mrow tr-pg-dirb" data-t="pgtab" data-v="' + rw[0] + '"><span class="tr-mrow-t"><span class="tr-mrow-n">' + esc(rw[1]) + '</span>' +
+          '<span class="tr-mrow-s">' + esc(rw[2].charAt(0).toUpperCase() + rw[2].slice(1)) + '</span></span><span class="tr-mrow-c" aria-hidden="true">\u203a</span></button>';
       }).join('') +
     '</div>';
   }
@@ -10268,7 +10274,7 @@
   }
   function progressLabHTML(sp) {
     var D = pgData(sp);
-    return pgMathToggleHTML(D) + pgHelps(D) + pgMuscles(D) + refsDetailsHTML();
+    return '<h2 class="tr-pg-head2">Strength &amp; habits lab</h2>' + pgMathToggleHTML(D) + pgHelps(D) + pgMuscles(D) + refsDetailsHTML();
   }
 
   /* The week's lit body, small, on the Workout tab: the motivator stays in
@@ -10305,25 +10311,24 @@
     if (streak) bits.push('\ud83d\udd25 ' + streak + ' week' + (streak === 1 ? '' : 's') + ' fully lit in a row');
     return bits.length ? bits.join(' \u00b7 ') : 'this week, from your hard sets';
   }
-  function snapshotAndHubHTML(ms, nx) {
-    return '<section class="tr-snapshot-card" id="trSnapshotCard" aria-label="Progress and insights">' +
-      '<div class="tr-snap-head"><span class="tr-eyebrow">Progress &amp; Insights</span></div>' +
-      reviewHTML() +
-    '</section>';
+  function snapshotAndHubHTML() {
+    // what a button on a check just did, said where the page has gone back to the top
+    var done = S.flash2 ? '<div class="tr-note tr-flash2" role="status">' + esc(S.flash2) + '</div>' : '';
+    S.flash2 = '';
+    return '<section class="tr-snapshot-card" id="trSnapshotCard" aria-label="Your progress">' + pgTabSeg() + done + reviewHTML() + '</section>';
   }
 
+  /* Progress opens on the goal (Blake, 2026-12-31): the goal card, the muscles,
+     and a line each for the rest. The checks were on this page as well as on
+     Recovery, word for word; they are on Recovery, and their line here counts
+     the ones to look at. */
   function reviewHTML() {
-    var sp = S.rvSpan || 'week';
-    var tab = S.pgTab || 'overview';
-    var nav = pgTabSeg() + pgSpanSeg();
-    if (tab === 'body') return nav + progressBodyHTML(sp);
-    if (tab === 'recovery') return nav + progressRecoveryHTML(sp);
-    if (tab === 'lab') return nav + progressLabHTML(sp);
-    return nav + (sp === 'week' ? reviewWeekHTML() : reviewSpanOverviewHTML(sp));
-  }
-  function reviewSpanOverviewHTML(sp) {
-    var D = pgData(sp);
-    return '<p class="tr-pg-head">' + pgHeadText(D) + '</p>' + muscleMapCard(review()) + pgDirectoryHTML(D);
+    var sp = S.rvSpan === 'all' ? 'all' : 'block', tab = S.pgTab || 'overview';
+    if (tab === 'body') return pgSpanSeg() + progressBodyHTML(sp);
+    if (tab === 'recovery') return pgSpanSeg() + progressRecoveryHTML(sp);
+    if (tab === 'lab') return pgSpanSeg() + progressLabHTML(sp);
+    var r = review();
+    return GOAL.html() + muscleMapCard(r) + pgDirectoryHTML(pgData('block'), r);
   }
   function refsDetailsHTML() {
     return '<details class="tr-how" id="trRefs"><summary>Where the numbers come from</summary>' +
@@ -10367,13 +10372,6 @@
     }
     return html + refsDetailsHTML();
   }
-  function reviewWeekHTML() {
-    var r = review();
-    var done = S.flash2 ? '<div class="tr-note tr-flash2" role="status">' + esc(S.flash2) + '</div>' : '';
-    S.flash2 = '';
-    return done + weekCard() + muscleMapCard(r) + pgDirectoryHTML(pgData('week')) + checksAndRefsHTML(r);
-  }
-
   /* ---------------------------------------------------------------- sheets
    *
    * Drawn into their own root, but opened and closed through app.js, so the
@@ -11945,20 +11943,21 @@
 
   // Nourish's This week: the Review, whose top is the week
   function openCheckin() { if (S.sheet) closeSheet(); showReview(); }
-  /* The Review, from Nourish's tab as Strengthen's own tab button would
-     leave it, at its top. */
+  /* The Review, from Nourish's "This week": the week in numbers, open. It is
+     a fold on the goal page now, and landing on the goal card after asking
+     for the week was landing in the wrong place. */
   function showReview() {
     var v = $('view-train'), tab = document.querySelector('.tab[data-view="train"]');
     if (v && v.classList.contains('hide') && tab) tab.click();
-    S.rvSpan = 'week';
     S.pgTab = 'overview';
+    S.pgWeek = true;
     S.browse = false;
     S.qz = null;
     S.sub = 'progress';
     if (LIVE) S.minim = 1;
     try { localStorage.setItem(LS_SUB, 'progress'); } catch (e) { /* private mode */ }
     draw();
-    var el = $('trSnapshotCard');
+    var el = document.querySelector('#trBody .tr-week') || $('trSnapshotCard');
     if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     else scrollTop();
   }
@@ -13272,8 +13271,20 @@
     }
     if (t === 'pgtab') {
       S.pgTab = ['overview', 'body', 'recovery', 'lab'].indexOf(v) >= 0 ? v : 'overview';
-      draw(); return;
+      draw();
+      // the lines to these pages are at the foot of the goal page, and a page opens at its top
+      scrollTop();
+      return;
     }
+    if (t === 'pgweek') {
+      S.pgWeek = !S.pgWeek;
+      draw();
+      var pw = S.pgWeek && document.querySelector('#trBody .tr-week');
+      if (pw) pw.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    }
+    if (t === 'muslist') { S.musList = !S.musList; draw(); return; }
+    if (t.slice(0, 2) === 'go' && GOAL.act(t, el)) return;
     if (t === 'opentrends') {
       var oh = hive();
       if (oh && oh.openTrends) oh.openTrends(v || 'weight');
@@ -13282,27 +13293,8 @@
     // a muscle tapped, on the figure or in the list
     if (t === 'musopen' && MUS[v]) { openSheet({ k: 'mus', m: v, title: MUS[v].n, eyebrow: MUS[v].n }); return; }
     // Review's span (This week, This block, All time) and how much of the math it shows
-    if (t === 'rvspan') { S.rvSpan = v === 'block' || v === 'all' ? v : 'week'; try { localStorage.setItem('bsc.trainSpan', S.rvSpan); } catch (e) { /* this session only */ } draw(); return; }
+    if (t === 'rvspan') { S.rvSpan = v === 'all' ? v : 'block'; try { localStorage.setItem('bsc.trainSpan', S.rvSpan); } catch (e) { /* this session only */ } draw(); return; }
     if (t === 'rvdeep') { S.rvDeep = v === '1'; draw(); return; }
-    if (t === 'chkguard') {
-      var gk = num('data-kcal');
-      if (gk > 0) {
-        var gh = hive(), gok = gh && gh.setKcal ? gh.setKcal(gk) : false;
-        if (!gok) {
-          try {
-            var gt = JSON.parse(localStorage.getItem('bsc.macroTargets') || '{}');
-            var curK = (gt.p || 0) * 4 + (gt.f || 0) * 9 + (gt.c || 0) * 4;
-            if (curK > 0) {
-              gt.c = Math.max(0, Math.round((gt.c || 0) + (gk - curK) / 4));
-              localStorage.setItem('bsc.macroTargets', JSON.stringify(gt));
-            }
-          } catch (e) { /* private mode */ }
-        }
-        S.guardDone = gk;
-        writeLS('bsc.trainGuard', { to: checkin().to, kcal: gk });
-      }
-      draw(); return;
-    }
     if (t === 'ldcancel') { S.ldOpen = false; S.ldDraft = null; draw(); return; }
     if (t === 'ldpick') {
       var dr = (S.ldDraft || []).slice(), di = Number(v), at = dr.indexOf(di);
@@ -14303,6 +14295,7 @@
         gripKey(el, e.key);
         return;
       }
+      if (e.key === 'Enter' && el && el.id === 'trGoWa') { e.preventDefault(); GOAL.saveWaist(); return; }
       if (e.key === 'Enter' && el && el.id === 'trBwq') { e.preventDefault(); bwSave(false); return; }
       if (e.key === 'Enter' && el && el.id === 'trBlkName') { e.preventDefault(); blockRename(S.hbRen); return; }
       if (e.key === 'Escape' && el && el.id === 'trBlkName') { S.hbRen = ''; draw(); return; }
@@ -14689,10 +14682,10 @@
       weeksSay: weeksSay, kitSay: kitSay, doneNext: doneNext, warmRows: warmRows, volOf: volOf, ghost: ghost,
       readyDay: readyDay, readyNext: readyNext, saveRoutine: saveRoutine, SHAPE: SHAPE, swapBest: swapBest,
       whyW: whyW, firstTime: firstTime, restNote: restNote, newLift: newLift,
-      checkin: checkin, chkReads: chkReads, dueSay: dueSay, phaseNow: phaseNow, phaseAt: phaseAt, capAt: capAt, phaseCap: phaseCap, phaseLine: phaseLine, phaseReset: function () { phLive.t = 0; },
+      goal: GOAL, checkin: checkin, chkReads: chkReads, dueSay: dueSay, phaseNow: phaseNow, phaseAt: phaseAt, capAt: capAt, phaseCap: phaseCap, phaseLine: phaseLine, phaseReset: function () { phLive.t = 0; },
       dropWo: dropWo, fitSay: fitSay, yearOf: yearOf, woCsv: woCsv, imDate: imDate, snapHome: snapHome, homeLoads: homeLoads, plateHave: plateHave, counts: counts, tick: tick, yr: function () { return YR; }, lsFull: function () { return LSFULL; },
       state: function () { return { T: T, TS: TS, LIVE: LIVE, S: S }; }, liveEx: liveEx, setAims: setAims,
-      reload: function () { T = loadT(); TS = loadTS(); PRSEEN = prSeen(); MSSEEN = msSeenAll(); LIVE = readLS(LS_LIVE); if (!readLS('bsc.trainGuard')) S.guardDone = 0; if (!T.pr.qz) S.qz = null; REV++; phLive.t = 0; }
+      reload: function () { T = loadT(); TS = loadTS(); PRSEEN = prSeen(); MSSEEN = msSeenAll(); LIVE = readLS(LS_LIVE); if (!T.pr.qz) S.qz = null; REV++; phLive.t = 0; }
     }
   };
 })();

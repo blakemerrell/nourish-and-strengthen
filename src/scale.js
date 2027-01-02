@@ -466,5 +466,5 @@
     };
   }
 
-  return { mWeightStats: mWeightStats, mSparkSVG: mSparkSVG, mLbWord: mLbWord, mPretty: mPretty, mLongDate: mLongDate, mPlanFace: mPlanFace, mPlanDetail: mPlanDetail, mPlanWeight: mPlanWeight, mJump: mJump, mSodiumOn: mSodiumOn, mPaceFacts: mPaceFacts, MSALT_JUMP: MSALT_JUMP, MSALT_DAY: MSALT_DAY };
+  return { mWeightStats: mWeightStats, mSparkSVG: mSparkSVG, mLbWord: mLbWord, mPretty: mPretty, mLongDate: mLongDate, mPlanFace: mPlanFace, mPlanDetail: mPlanDetail, mPlanWeight: mPlanWeight, mJump: mJump, mSodiumOn: mSodiumOn, mPaceFacts: mPaceFacts, mRate3: mRate3, MSALT_JUMP: MSALT_JUMP, MSALT_DAY: MSALT_DAY };
 };

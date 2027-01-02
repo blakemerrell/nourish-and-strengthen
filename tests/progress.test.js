@@ -1,7 +1,8 @@
-/* Progress & Insights Hub: Overview · Body · Recovery · Lab (Blake, 2026-10-26, reorganized 2026-11-23).
+/* Progress: Goal · Body · Recovery, and the Lab a line further in (Blake,
+ * 2026-10-26; reorganized 2026-11-23, and 2026-12-31 to open on the goal).
  *
  * Keeps 100% of every chart, correlation, citation, and metric across focused lenses:
- *  - Overview: calm summary (This week card, muscle map, 3-row Insights directory, recovery checks) — zero chart wall or "PhD" jargon.
+ *  - Goal: the goal card (tests/goal.test.js), the muscle map, and a line each for the week in numbers and the other pages.
  *  - Body: On pace, Keeping muscle, Simple|The math, and Wheeler Scale & body chart shortcuts (2-way bridge with Trends).
  *  - Recovery: Readiness & coaching, Health Connect Biometrics Hub, and Training & recovery checks.
  *  - Lab: What helps your lifts, Muscles grown/lagging map, Simple|The math, and research citations (#trRefs). */
@@ -11,7 +12,7 @@ const cards = (p) => p.evaluate(() => [...document.querySelectorAll('#view-train
   eye: (c.querySelector('.tr-eyebrow') || {}).textContent, text: c.textContent, stats: c.querySelectorAll('.tr-pg-stats > div').length })));
 
 module.exports = {
-  name: 'Progress: 4-lens Insights Hub (Overview · Body · Recovery · Lab), Simple & The math',
+  name: 'Progress: Goal · Body · Recovery and the Lab, Simple & The math',
   async run(t) {
     const errs = [];
     const p = await t.fresh({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -29,21 +30,21 @@ module.exports = {
 
     const tabs = await p.evaluate(() => [...document.querySelectorAll('.tr-pg-tabs [data-t="pgtab"]')].map((b) => b.textContent + ':' + b.getAttribute('aria-pressed')));
     const segs = await p.evaluate(() => [...document.querySelectorAll('[data-t="rvspan"]')].map((b) => b.textContent + ':' + b.getAttribute('aria-pressed')));
-    t.ok('Progress opens on Overview with Body, Recovery and Lab tabs', tabs.join('|') === 'Overview:true|Body:false|Recovery:false|Lab:false', tabs.join('|'));
-    t.ok('and This week with This block and All time beside it', segs.join('|') === 'This week:true|This block:false|All time:false', segs.join('|'));
-    t.ok('Overview shows the week card, body map, 3-row Insights directory, and zero chart wall or PhD button', await p.evaluate(() =>
-      !!document.querySelector('#view-train .tr-week') &&
+    t.ok('Progress opens on Goal with Body and Recovery beside it', tabs.join('|') === 'Goal:true|Body:false|Recovery:false', tabs.join('|'));
+    t.ok('with no How far back: nothing on this page goes by it', segs.length === 0, segs.join('|'));
+    t.ok('Goal shows the goal card, the body map, a line for each other page, and no chart wall', await p.evaluate(() =>
+      !!document.querySelector('#view-train #trGoal') &&
       document.querySelectorAll('#view-train .tr-hm-card').length === 1 &&
       document.querySelectorAll('#view-train .tr-pg-dirb').length === 3 &&
       !document.querySelector('#view-train .tr-pg') &&
       !document.querySelector('#view-train [data-t="pgexpall"]')));
 
     /* ---- Body lens (This block) ---- */
-    await p.click('[data-t="rvspan"][data-v="block"]');
-    await p.waitForTimeout(250);
-    t.ok('with no block running it says it is the last six weeks', /No block running/.test(await txt(p, '#view-train .tr-pg-head')));
     await p.click('.tr-pg-dirb[data-v="body"]');
     await p.waitForTimeout(300);
+    const spans = await p.evaluate(() => [...document.querySelectorAll('[data-t="rvspan"]')].map((b) => b.textContent + ':' + b.getAttribute('aria-pressed')));
+    t.ok('Body offers This block and All time, and no This week, which drew the same as the block', spans.join('|') === 'This block:true|All time:false', spans.join('|'));
+    t.ok('with no block running it says it is the last six weeks', /No block running/.test(await txt(p, '#view-train .tr-pg-head')));
 
     let bcs = await cards(p);
     t.ok('Body shows On pace and Keeping muscle in Simple mode',
@@ -89,8 +90,10 @@ module.exports = {
       !!document.querySelector('#view-train .tr-readiness .tr-rd-badge') && !!document.getElementById('trRefs')));
 
     /* ---- Lab lens ---- */
-    await p.click('[data-t="pgtab"][data-v="lab"]');
+    await p.click('[data-t="pgtab"][data-v="overview"]');
+    await p.click('.tr-pg-dirb[data-v="lab"]');
     await p.waitForTimeout(250);
+    t.ok('the Lab says where you are, having no tab of its own lit', /Strength & habits lab/.test(await txt(p, '#trSnapshotCard .tr-pg-head2')));
     const lcs = await cards(p);
     t.ok('Lab shows What helps your lifts and Muscles cards with The math active',
       lcs.map((c) => c.eye).join('|') === 'What helps your lifts|Muscles' && lcs.every((c) => c.stats > 0) && /n = \d+/.test(lcs[0].text),
@@ -124,6 +127,7 @@ module.exports = {
     await p.waitForTimeout(800);
     await p.click('.tab[data-view="train"]');
     await p.waitForTimeout(400);
+    if (await p.$('.tr-pg-dirb[data-v="body"]')) await p.click('.tr-pg-dirb[data-v="body"]');
     t.ok('the span is remembered on this phone', await p.evaluate(() =>
       (document.querySelector('[data-t="rvspan"][aria-pressed="true"]') || {}).textContent === 'All time'));
 
@@ -141,10 +145,12 @@ module.exports = {
     for (const scheme of ['light', 'dark']) {
       await q.emulateMedia({ colorScheme: scheme });
       for (const tab of ['overview', 'body', 'recovery', 'lab']) {
-        await q.click('.tr-pg-tabs [data-t="pgtab"][data-v="' + tab + '"]');
+        // the Lab's way in is the line at the foot of the goal page
+        if (tab === 'lab') await q.click('.tr-pg-tabs [data-t="pgtab"][data-v="overview"]');
+        await q.click((tab === 'lab' ? '.tr-pg-dirb' : '.tr-pg-tabs [data-t="pgtab"]') + '[data-v="' + tab + '"]');
         await q.waitForTimeout(180);
         const audit = await q.evaluate(() => {
-          const btns = [...document.querySelectorAll('#trSnapshotCard .tr-pg-tabs button, #trSnapshotCard .tr-pg-seg button, #trSnapshotCard .tr-pg-dirb, #trSnapshotCard .tr-pg-tbtn')];
+          const btns = [...document.querySelectorAll('#trSnapshotCard .tr-pg-tabs button, #trSnapshotCard .tr-pg-seg button, #trSnapshotCard .tr-mrow, #trSnapshotCard .tr-pg-tbtn')];
           const minH = btns.length ? Math.min.apply(null, btns.map((b) => Math.round(b.getBoundingClientRect().height))) : 0;
           const minFont = btns.length ? Math.min.apply(null, btns.map((b) => parseFloat(getComputedStyle(b).fontSize))) : 0;
           const waits = [...document.querySelectorAll('#view-train .tr-pg')].map((c) => !!c.querySelector('.tr-pg-wait'));
@@ -183,7 +189,8 @@ module.exports = {
     await q.click('[data-t="pgtab"][data-v="body"]');
     await q.waitForTimeout(150);
     const liveBody = await cards(q);
-    await q.click('[data-t="pgtab"][data-v="lab"]');
+    await q.click('[data-t="pgtab"][data-v="overview"]');
+    await q.click('.tr-pg-dirb[data-v="lab"]');
     await q.waitForTimeout(150);
     const liveLab = await cards(q);
     t.ok('and when database records sync in, Body and Lab automatically redraw with the live stats',

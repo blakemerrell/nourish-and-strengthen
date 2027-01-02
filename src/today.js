@@ -560,20 +560,30 @@
   var DAYNAME = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-  function showBmCard(bDays) {
+  /* Somebody losing weight who has never taken a tape to it, on a morning
+     they have weighed in: the one person the waist is worth asking for, and
+     the one morning to ask. Blake, 2026-12-31: every week, the same morning
+     as a weigh-in. It was off until found in Share & settings, and he had
+     a goal for ten weeks without knowing the tape was there. */
+  function askWaist(tk) {
+    var g = null;
+    try { g = window.Hive.goalNow ? window.Hive.goalNow() : null; } catch (e) { g = null; }
+    return !!(g && g.goalLb && g.from && g.goalLb < g.from - 1 && g.last === tk && g.n >= 4);
+  }
+  function showBmCard(bDays, tk) {
     try {
       var pref = localStorage.getItem('sh.tdBm');
       if (pref === '1') return true;
       if (pref === '0') return false;
     } catch (e) { /* private */ }
-    return !!(bDays && bDays.length);
+    return !!(bDays && bDays.length) || askWaist(tk);
   }
 
   function measurementsCard(d) {
     if (!window.Hive || !window.Hive.mBodyDays) return '';
     var tk = dayKey(d.date);
     var bDays = window.Hive.mBodyDays();
-    if (!showBmCard(bDays)) return '';
+    if (!showBmCard(bDays, tk)) return '';
     var last = bDays.length ? bDays[bDays.length - 1] : null;
     var lastKey = last ? last.k : null;
     var age = lastKey ? Math.round((new Date(tk + 'T12:00:00') - new Date(lastKey + 'T12:00:00')) / 864e5) : -1;
@@ -584,13 +594,17 @@
     var say = doneToday ? 'Measured this morning ✓'
       : lastKey ? 'Last recorded ' + (age === 1 ? 'yesterday' : age + ' days ago') + (lastBm.wa ? ' · waist ' + lastBm.wa + '″' : '')
       : 'Once a week, same morning, before eating';
+    // asked for, rather than switched on: says why, and can be told no
+    var asked = !lastKey && askWaist(tk) && !readFlag('sh.tdBm');
 
     if (!open) {
-      return '<section class="td-bm-bar" aria-label="Body measurements">' +
+      return '<section class="td-bm-bar' + (asked ? ' td-bm-ask' : '') + '" aria-label="Body measurements">' +
         '<div class="td-bm-head">' +
           '<span class="td-bm-ico" aria-hidden="true">📏</span>' +
-          '<div class="td-bm-txt"><b>' + esc(say) + '</b><small>Weekly body measurements' + (due && !doneToday ? ' · due' : '') + '</small></div>' +
+          '<div class="td-bm-txt"><b>' + esc(asked ? 'Measure your waist' : say) + '</b><small>' + (asked ? 'Once a week, before eating. It shows fat coming off when the scale stalls.'
+            : 'Weekly body measurements' + (due && !doneToday ? ' · due' : '')) + '</small></div>' +
           '<button type="button" class="am-tog td-bm-btn" data-td="bmopen">' + (doneToday ? 'Edit' : 'Measure') + '</button>' +
+          (asked ? '<button type="button" class="sheet-x td-bm-close" data-td="bmhide" aria-label="Don’t ask for measurements">&times;</button>' : '') +
         '</div>' +
       '</section>';
     }
@@ -725,6 +739,12 @@
     else if (a === 'rate') H.rate(id, b.getAttribute('data-day'));
     else if (a === 'weigh') H.weighOpen();
     else if (a === 'bmopen') { writeFlag('bsc.tdBmOpen', true); render(); return; }
+    else if (a === 'bmhide') {
+      // the same answer as its switch in Share & settings, which turns it back on
+      try { localStorage.setItem('sh.tdBm', '0'); } catch (e) { /* private */ }
+      render();
+      return;
+    }
     else if (a === 'bmclose') { writeFlag('bsc.tdBmOpen', false); render(); return; }
     else if (a === 'bmsave') {
       if (H.saveMeasurements) {

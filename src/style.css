@@ -11406,7 +11406,7 @@ label.tl-t:focus-within { outline: 2px solid var(--ochre); outline-offset: -2px;
 
 /* -------------------------------------------------------- the Plan screen
    src/planday.js: the picker's sheet, with the day's meals in it. */
-#macroMenu #macroPlan, .tl-on #macroMenu #macroRebal, .tl-on #macroMenu #macroSweep { display: none; } .tl-on #macroMenu #macroPlan { display: flex; }
+#macroMenu #macroPlan, .tl-on #macroMenu #macroRebal { display: none; } .tl-on #macroMenu #macroPlan { display: flex; }
 .pd-t { padding: 8px 0 10px; } .pd-t b { display: block; font-size: 1.5rem; font-weight: 600; line-height: 1.2; } .pd-t small { display: block; margin-top: 3px; font-size: .875rem; line-height: 1.35; color: var(--muted); }
 .pd-sheet .dp-sh > button { margin-right: 14px; }
 .pd-say { margin: 12px 0 0; font-size: 1rem; line-height: 1.4; } .pd-say b { font-weight: 600; }

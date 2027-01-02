@@ -248,17 +248,25 @@ module.exports = nourish({
     // the meal's calories are on its tray, so back to the day to read them
     await backToDay(pinPg);
 
-    /* The pin must not be the whole of breakfast. Read off the bench rather
-       than the card's own number, which is formatted with a comma. */
-    const bKcal = await pinPg.evaluate(() => {
-      const day = window.__macroLab.read ? null : null;
-      const b = document.querySelector('[data-mopen="b"]');
-      const k2 = b && b.closest('.mtray') && b.closest('.mtray').querySelector('.mtray-caps .mcap .mcap-t');
-      const m = k2 && /([\d,]+)\s*\//.exec(k2.textContent);
-      return m ? Number(m[1].replace(/,/g, '')) : null;
+    /* The pin must not be the whole of breakfast: Fill picks a dish for it as
+       it does for any other meal. Asked of the plate itself, which says who
+       put it there.
+
+       It asked for more than 100 kcal once, and that was a coin toss. Fill
+       draws from its best three at random and the solver then sizes what it
+       drew, and on this plan (50 g of fat, 50 g of carbs) the chia pudding
+       comes out at a quarter: 91 kcal with the pin, 28 fills in 600. It
+       failed a build that had not touched any of this (2027-01-02). Calories
+       were the wrong question the other way too, since a food added to top up
+       the day (`why`) can land on breakfast with Fill having stepped over it. */
+    const bPlates = await pinPg.evaluate(() => {
+      const p2 = (n) => (n < 10 ? '0' : '') + n;
+      const d = new Date();
+      const k = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+      return (JSON.parse(localStorage.getItem('bsc.macroDays') || '{}')[k] || {}).b || [];
     });
     t.ok('and fills the meal around it rather than counting it as done',
-      bKcal !== null && bKcal > 100, 'breakfast came to ' + bKcal + ' kcal');
+      bPlates.some((it) => it.id !== 'f:crio_bru' && it.by === 'f' && !it.why), 'breakfast has ' + JSON.stringify(bPlates));
     /* And a pin that has been EATEN closes the meal like anything else.
        The carve-out above was written for pins — "a pin says I have this
        every day, not this meal is finished" — and forgot a pin can be ticked

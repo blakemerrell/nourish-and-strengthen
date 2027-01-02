@@ -105,8 +105,9 @@ have gone longest without first, then the rest of the book), *My usual* (sized t
 writes it, faded, with Undo. What you have eaten or locked is not touched. What you had planned
 yourself stays too, unless you press *Size to fit* on it, or *Rebalance what's planned* for all of it;
 sizing changes amounts and never adds a food. A meal that has gone by is not planned, and the
-calories it would have been are left open rather than piled onto dinner. *Clear what's planned* takes
-off everything not eaten, locked or pinned. The cards keep Fill, Rebalance and Sweep.
+calories it would have been are left open rather than piled onto dinner. *Sweep*, in the same menu
+and at the foot of the plan, takes off everything not eaten, locked or pinned, with Undo. The cards
+keep Fill, Rebalance and Sweep.
 
 **The timeline's coach** — on a lifting day the workout is on the line, at the time you usually start
 (the middle of your recent starts in Strengthen), or the time you tap in; finished, it says so, at the

@@ -130,12 +130,11 @@ module.exports = {
       [0, 1, 2, 3].forEach((d) => { const st = new Date(y, 11, 20 + d, 9).getTime(), pl = _.plan(ms, 0, d);
         wo['d' + d] = { id: 'd' + d, st, en: st + 36e5, u: 'lb', ms: 'ny', w: 0, d, n: pl.n, x: pl.x.map((x) => ({ e: x.e, s: [{ w: 50, r: 10, t: st }] })), sr: {}, fb: {} }; });
       localStorage.setItem('bsc.train', JSON.stringify({ pr: { u: 'lb', qz: 1, lvl: 1 }, act: 'ny', ms: { ny: ms }, cx: {}, ax: {}, wo }));
-      localStorage.removeItem('bsc.trainStamps'); _.reload(); _.state().S.gridAll = true;
+      localStorage.removeItem('bsc.trainStamps'); _.reload();
       return y;
     });
     const year = r;
     await n.click('.tab[data-view="train"]');
-    await n.evaluate(() => { const b = document.querySelector('[data-t="gridall"]'); if (b && !document.querySelector('.tr-gc.done')) b.click(); });
     r = await n.evaluate(() => [...document.querySelectorAll('.tr-gc.done')].map((c) => ({ s: c.textContent, a: c.getAttribute('aria-label'), cut: c.scrollWidth - c.clientWidth })));
     t.ok('a session done last year fits its box, day and all', r.length === 4 && r[0].s === '✓ Dec 20' && r.every((c) => c.cut <= 0), JSON.stringify(r));
     t.ok('and a screen reader still hears the year', r.length === 4 && r.every((c) => c.a.indexOf(String(year)) > 0), JSON.stringify(r));

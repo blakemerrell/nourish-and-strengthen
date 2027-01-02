@@ -162,6 +162,22 @@ Blake added, 2027-01-02, while 9b was being built:
 Workout tab (this week's boxes and today's session on top, the block under
 them).
 
+What the front of the Workout tab settled, where the mockup left it open:
+
+- **A box opens its session under the boxes it is in**: the week's on the
+  first card, the block's under the block. Looking at week 5 never moves
+  today's Start.
+- **The lit body stays**, as the last line of the block's card. Blake,
+  2026-11-01: "One of the main graphics that motivates me is seeing the body
+  map." The mockup had dropped it.
+- **The day a week is finished, its boxes stay up, all ticked**, until the
+  next morning.
+- **Once in a while goes behind ⋯**: skip, an early easy week and the plan's
+  reasons on the first card; details, training days and ending the block on
+  the second.
+- **Nourish's effect on the sets is one line**, "Sets climb slowly while you
+  eat less", with the numbers and the undo behind *Why?*.
+
 ## The plan, in order
 
 Small steps, one PR each, each one useful on its own. Ship the cheap,
@@ -237,8 +253,8 @@ Split ownership by file so agents work in parallel without merge collisions:
 | 7d Coach: vegetables first, carbs around the workout, workout on the line | Done | Claude | #253 |
 | 7e Yesterday, tomorrow and a first day | Done | Claude | #254 |
 | 9a Train: the numbers say what happened | Done | Claude | #255 |
-| 9b Train: a calmer workout, part one: the workout in progress | In review | Claude | |
-| 9b part two: the front of the Workout tab | Not started | | |
+| 9b Train: a calmer workout, part one: the workout in progress | Done | Claude | #256 |
+| 9b part two: the front of the Workout tab | In review | Claude | |
 | 9c Train: Progress opens on your goal | Not started | | |
 | 9d Train: an easy mode for somebody new to lifting | Needs a mockup first | | |
 

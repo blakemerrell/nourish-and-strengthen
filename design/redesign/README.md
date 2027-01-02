@@ -145,8 +145,22 @@ Blake), then he asked to be questioned on it. What he said:
 The steps, one pull request each: **9a** the numbers that were wrong, first,
 because a goal page built on them would mislead; **9b** the calmer workout;
 **9c** Progress opens on the goal, with the repeats folded; **9d** easy mode,
-mocked up before it is built. The rules above for the set row and the rest
-pill still hold in all of them.
+mocked up before it is built. The rules above for the set row still hold in
+all of them.
+
+Blake added, 2027-01-02, while 9b was being built:
+
+- **The rest pill goes on the active set only**, not between every pair of
+  sets. It stays in the row of sets, and there is still no new bottom bar.
+- **No stick figures.** "I'd rather just have the animated ones always
+  available." The drawn figures are deleted; a picture that is not on the
+  phone yet says so, and the block's pictures are fetched ahead.
+- **Swap is back on the card**, on a folded row and at the open lift's foot.
+  This undoes that one part of 2b.
+
+9b ships in two parts: the workout in progress first, then the front of the
+Workout tab (this week's boxes and today's session on top, the block under
+them).
 
 ## The plan, in order
 
@@ -222,8 +236,9 @@ Split ownership by file so agents work in parallel without merge collisions:
 | 7c Plan screen: looked over before it goes on the day, with Replan, size to fit, rebalance and clear | Done | Claude | #252 |
 | 7d Coach: vegetables first, carbs around the workout, workout on the line | Done | Claude | #253 |
 | 7e Yesterday, tomorrow and a first day | Done | Claude | #254 |
-| 9a Train: the numbers say what happened | In review | Claude | |
-| 9b Train: a calmer workout | Not started | | |
+| 9a Train: the numbers say what happened | Done | Claude | #255 |
+| 9b Train: a calmer workout, part one: the workout in progress | In review | Claude | |
+| 9b part two: the front of the Workout tab | Not started | | |
 | 9c Train: Progress opens on your goal | Not started | | |
 | 9d Train: an easy mode for somebody new to lifting | Needs a mockup first | | |
 
@@ -253,7 +268,7 @@ Asked by Claude after comparing the app on `main` with the mockups:
 - **Headers**: show both `current / goal` and `"N left"` together.
 - **Rebalance banner**: show a quiet 1-line dismissible banner when meals drift off target.
 - **Scanner**: local Barcode + Nutrition Facts label entry first (AI plate photo scan deferred).
-- **Workout invariants**: keep Look 1, 6-column set row, Target RIR (`Spare`), live row plate stacks (`plCell`), and inline rest divider pill (`.tr-rdiv`).
+- **Workout invariants**: keep Look 1, 6-column set row, Target RIR (`Spare`), live row plate stacks (`plCell`), and inline rest divider pill (`.tr-rdiv`; on the active set only since 2027-01-02).
 - **Shopping invariants**: keep automatic Recipes → Aisle List → Pinned Blue/Spark Walmart Cart pipeline across Today, This week, and List.
 
 ## How to work on this (both agents)

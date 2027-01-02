@@ -85,7 +85,11 @@ module.exports = {
       const st = _.state();
       st.LIVE.x[0].e = 'bb-bench';
       st.LIVE.x[0].s[0].w = 185;
+      // several cards are read side by side below, so every lift is open; one at a time is tests/train-live.test.js
+      st.T.pr.fold = 0;
+      // the note bar is there for a note: a bar saying "+ Note" on every lift was one of the things in the way
       _.draw();
+      const noEmptyBar = !document.querySelector('#view-train .tr-ex:not([data-xi="0"]) .tr-cue-bar');
 
       const hasExThumb = !!document.querySelector('#view-train .tr-ex-h .tr-ex-thumb');
       const exPopBtn = document.querySelector('#view-train .tr-ex-h [data-t="expop"]');
@@ -95,7 +99,7 @@ module.exports = {
 
       // Single combined .tr-cue-bar (interactive button opening note sheet)
       const cueBars = document.querySelectorAll('#view-train .tr-ex[data-xi="0"] .tr-cue-bar');
-      const hasSingleInteractiveCueBar = cueBars.length === 1 && cueBars[0].tagName === 'BUTTON' && cueBars[0].getAttribute('data-t') === 'note';
+      const hasSingleInteractiveCueBar = noEmptyBar && cueBars.length === 1 && cueBars[0].tagName === 'BUTTON' && cueBars[0].getAttribute('data-t') === 'note';
       const hasInlinePlateStack = !!document.querySelector('#trpl-0-0 .tr-stk');
 
       // Exercise menu popover (#trPop) opens without touching S.sheet, has >=44px items, and ignores click inside .tr-pop-card
@@ -155,7 +159,9 @@ module.exports = {
       st.LIVE.x[0].s[wi].r = 8;
       _.draw();
       const rpill0 = document.querySelector('#trrdiv-0-' + wi);
-      const hasPairedRestPill = !!rpill0 && !!document.querySelector('#trrdiv-2-0');
+      // one rest line on a lift, under the set you are on (Blake, 2027-01-02), not one between every pair of sets
+      const hasPairedRestPill = !!rpill0 && !!document.querySelector('#trrdiv-2-0') &&
+        document.querySelectorAll('#view-train .tr-ex[data-xi="0"] .tr-rdiv-b').length === 1;
       const defaultRestTxt = rpill0 ? rpill0.getAttribute('data-rest-default') : '';
       document.querySelector('#view-train [data-t="tick"][data-x="0"][data-s="' + wi + '"]').click();
       const rsTracksSet = st.LIVE.rs && st.LIVE.rs.x === 0 && st.LIVE.rs.s === wi;
@@ -168,8 +174,8 @@ module.exports = {
       document.querySelector('.tr-sheet [data-t="rest"][data-v="skip"]').click();
       st.S.sheet = null;
       _.draw();
-      const rpillAfterSkip = document.querySelector('#trrdiv-0-' + wi);
-      const pillRestoredAfterSkip = !!rpillAfterSkip && !rpillAfterSkip.classList.contains('is-ticking') &&
+      const rpillAfterSkip = document.querySelector('#trrdiv-0-' + (wi + 1));
+      const pillRestoredAfterSkip = !document.querySelector('#trrdiv-0-' + wi) && !!rpillAfterSkip && !rpillAfterSkip.classList.contains('is-ticking') &&
         rpillAfterSkip.textContent === defaultRestTxt;
 
       // Verify custom rest on a paired lift (C1) and early next-set tick cleanup
@@ -182,23 +188,22 @@ module.exports = {
       document.querySelector('#view-train [data-t="tick"][data-x="2"][data-s="0"]').click();
       const c1PillTicking = document.querySelector('#trrdiv-2-0').classList.contains('is-ticking') && st.LIVE.rs.dur === 90;
       document.querySelector('#view-train [data-t="tick"][data-x="2"][data-s="1"]').click();
-      const c1PillClearedOnNextSet = !document.querySelector('#trrdiv-2-0').classList.contains('is-ticking') &&
-        document.querySelector('#trrdiv-2-0').textContent === '1:30';
+      // both of its sets done: no rest left to draw on it
+      const c1PillClearedOnNextSet = !document.querySelector('#view-train .tr-ex[data-xi="2"] .tr-rdiv-b');
 
-      // 3. Hide / Show exercise explanation toggle (exinfotog) preserves .tr-ex-safety (AMRAP/ASST/SAFETY/barHere)
+      // 3. The rep range and rest on the card, from the lift's ⋯ (exinfotog), which leaves alone .tr-ex-safety (AMRAP/ASST/SAFETY/barHere)
       st.LIVE.x[0].s[st.LIVE.x[0].s.length - 1].am = 1;
       _.draw();
-      const hideBtn = document.querySelector('#view-train .tr-ex[data-xi="0"] [data-t="exinfotog"]');
-      hideBtn.click();
+      const facts = () => (document.querySelector('#view-train .tr-ex[data-xi="0"] .tr-ex-info .tr-ex-m') || {}).textContent || '';
+      const infoTog = () => { document.querySelector('#view-train [data-t="expop"][data-x="0"]').click(); document.querySelector('#trPop [data-t="exinfotog"]').click(); };
       const safetyEl = document.querySelector('#view-train .tr-ex[data-xi="0"] .tr-ex-safety');
-      const infoHidden = st.T.pr.hideExInfo === 1 &&
-        !!document.querySelector('#view-train .tr-ex[data-xi="0"] .tr-ex-info.is-hidden') &&
-        !!document.querySelector('#view-train .tr-ex[data-xi="0"] .tr-ex-infoshow') &&
-        !!safetyEl && getComputedStyle(safetyEl).display !== 'none';
+      // off unless you are new to lifting; the AMRAP and safety lines never go
+      const infoHidden = !/reps/.test(facts()) && !!safetyEl && getComputedStyle(safetyEl).display !== 'none';
+      infoTog();
+      const infoShown = st.T.pr.inf === 1 && /Chest \u00b7 .*reps \u00b7/.test(facts());
+      infoTog();
+      const infoShownAgain = infoShown && st.T.pr.inf === 0 && !/reps/.test(facts());
       delete st.LIVE.x[0].s[st.LIVE.x[0].s.length - 1].am;
-      document.querySelector('#view-train .tr-ex[data-xi="0"] .tr-ex-infoshow').click();
-      const infoShownAgain = st.T.pr.hideExInfo === 0 &&
-        !document.querySelector('#view-train .tr-ex[data-xi="0"] .tr-ex-info.is-hidden');
 
       // 4. Finish sheet prompts for unanswered p, k, and j (joints) even on non-block workouts
       st.LIVE.ms = '';

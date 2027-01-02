@@ -5076,9 +5076,12 @@ button.tr-card:hover { border-color: var(--line-firm); background: var(--field);
 /* ---- the block ---- */
 .tr-grid { margin-top: 14px; display: flex; flex-direction: column; gap: 3px; overflow-x: auto; }
 .tr-grow { display: grid; grid-template-columns: 58px repeat(var(--n, 4), minmax(0, 1fr)); gap: 3px; min-width: 0; }
+/* A name too wide for its column takes a second line. Cut short, a six-day
+   block read "Pus…", "Legs…" twice over, which told the two apart by nothing. */
 .tr-gh {
   font-size: 0.8125rem; color: var(--muted-2); font-weight: 600; text-align: center;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px;
+  line-height: 1.25; align-self: end; overflow: hidden; text-overflow: ellipsis;
+  overflow-wrap: normal; word-break: normal;
 }
 .tr-gw { font-size: 0.8125rem; color: var(--muted-2); align-self: center; white-space: nowrap; }
 .tr-gc {
@@ -5103,7 +5106,13 @@ button.tr-card:hover { border-color: var(--line-firm); background: var(--field);
 .tr-gc.skip { text-decoration: line-through; }
 /* On the narrowest phones a four-day block has room for the day alone: "✓ Dec 20"
    ran ten pixels past its box at 320. */
-@media (max-width: 359px) { .tr-gmo { display: none; } }
+@media (max-width: 359px) {
+  .tr-gmo { display: none; }
+  /* five or six boxes of a week, each too thin to read: rows of three */
+  .tr-wkds.many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* three tabs, the plate counter and the gear: "History" ran under the counter */
+  #view-train .tr-headrow .tr-seg:not(#u#u) > button { padding-left: 2px; padding-right: 2px; min-width: 0; }
+}
 .tr-ghd { display: block; font-style: normal; font-size: 0.8125rem; font-weight: 700; color: var(--ochre-text); margin-top: 1px; }
 .tr-ghd.moved { color: var(--green); }
 .tr-ldrow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 10px; font-size: 0.8125rem; }
@@ -5942,21 +5951,52 @@ body:has(#view-train.tr-focus:not(.hide)) main { padding-bottom: 0; }
 
 /* ---- Strengthen: the block's calendar, the session chosen on it, the other ways in ---- */
 .tr-go { display: block; width: 100%; min-height: 52px; margin-top: 14px; font-size: 1rem; }
-.tr-next-a { margin-top: 6px; justify-content: space-between; }
-.tr-next-a .tr-lnk { min-height: 44px; padding: 0 2px; font-size: 0.875rem; }
 .tr-lnk-q { color: var(--muted-2); font-weight: 500; }
 .tr-anyway { min-height: 44px; padding: 8px 16px; font-size: 0.875rem; }
-.tr-restday .tr-acts .tr-lnk { min-height: 44px; font-size: 0.875rem; }
-.tr-cprog { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; }
 .tr-cbar { flex: 1; height: 8px; border-radius: 4px; background: var(--line-soft); overflow: hidden; }
 .tr-cbar i { display: block; height: 100%; background: var(--green); border-radius: 4px; }
-.tr-cpct { font-size: 0.875rem; font-weight: 700; color: var(--green); font-variant-numeric: tabular-nums; }
-.tr-cstat { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.tr-cstat b { color: var(--ink); font-weight: 650; }
 .tr-gc.sel { outline: 3px solid var(--ochre); outline-offset: 1px; position: relative; z-index: 1; }
 .tr-ghint { font-size: 0.78125rem; color: var(--muted); text-align: center; margin-top: 8px; }
-/* the card a box opens: its edge says it belongs to the box outlined above */
-.tr-sesh { border-top: 3px solid var(--ochre); }
+/* The front of the Workout tab: this week's boxes with today's session under
+   them, the whole block under that, and everything else last (train.js, blockHTML). */
+.tr-wkds { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
+.tr-wkd {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 54px; min-width: 0; padding: 5px 2px; border: 1px solid var(--line); border-radius: 4px;
+  background: var(--paper-soft); color: var(--muted); font: inherit; font-size: 0.8125rem; line-height: 1.2;
+  text-align: center; cursor: pointer;
+}
+.tr-wkd b { max-width: 100%; font-weight: 650; color: var(--ink); overflow-wrap: anywhere; }
+.tr-wkd span { white-space: nowrap; }
+.tr-wkd:hover { border-color: var(--line-firm); }
+.tr-wkd.done { background: color-mix(in oklab, var(--green) 12%, var(--card)); border-color: color-mix(in oklab, var(--green) 40%, var(--card)); }
+.tr-wkd.done, .tr-wkd.done b { color: var(--green); }
+.tr-wkd.done span { font-weight: 600; }
+.tr-wkd.next { background: var(--card); border: 2px solid var(--ochre); padding: 4px 1px; }
+.tr-wkd.next span { color: var(--ochre-text); font-weight: 650; }
+.tr-wkd.skip b { text-decoration: line-through; }
+.tr-wkd.sel { outline: 3px solid var(--ochre); outline-offset: 1px; }
+.tr-shead { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.tr-shead > div { min-width: 0; }
+.tr-shead .tr-title { margin: 0; overflow-wrap: break-word; }
+.tr-shead .tr-sub { margin: 4px 0 0; font-size: 0.9375rem; line-height: 1.45; max-width: 62ch; }
+.tr-shead .tr-pr { color: var(--ochre-text); font-weight: 650; white-space: nowrap; }
+.tr-sesh > .tr-eyebrow + .tr-shead { margin-top: 4px; }
+/* quiet until wanted: no box round the three dots, but a whole thumb of room */
+.tr-expop-b.tr-dots { flex: none; margin: -8px -10px 0 0; border-color: transparent; background: none; }
+/* A session under the block's own boxes belongs to the box outlined above it. */
+.tr-peek { margin-top: 12px; padding-top: 12px; border-top: 3px solid var(--ochre); }
+.tr-card.tr-sesh { border-top: 3px solid var(--ochre); }
+.tr-sesh > .tr-snames, .tr-sesh > .tr-plan { margin-top: 8px; }
+/* A line that opens: what there is on the left, the way in on the right. */
+.tr-fold {
+  display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 8px 0 -6px; padding: 6px 0; background: none; border: 0; font: inherit; font-size: 0.9375rem; font-weight: 500;
+  color: var(--ink); text-align: left; cursor: pointer;
+}
+.tr-fold-a { flex: none; color: var(--muted); font-size: 0.8125rem; }
+.tr-fold-in { margin-top: 6px; }
+.tr-fold-in.is-collapsed, .tr-more-in.is-collapsed { display: none; }
 .tr-schips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 6px; }
 .tr-schip {
   font-size: 0.8125rem; padding: 4px 9px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line-soft);
@@ -5976,15 +6016,16 @@ body:has(#view-train.tr-focus:not(.hide)) main { padding-bottom: 0; }
 .tr-sesh .tr-acts .tr-lnk { min-height: 44px; font-size: 0.875rem; }
 /* Following Nourish's calories: what the week read, what it does, and a way out, under the block's own line. */
 .tr-ph { font-size: 0.8125rem; line-height: 1.45; color: var(--muted); max-width: 62ch; margin: 4px 0 10px; }
-.tr-ph .tr-lnk { font-size: 0.8125rem; padding: 6px 2px; }
-.tr-more { margin: 18px 0 0; background: var(--card); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
-.tr-more > .tr-ql { padding: 12px 16px 2px; }
+.tr-ph .tr-lnk { font-size: 0.8125rem; padding: 0 4px; min-height: 44px; margin: -13px 0; vertical-align: middle; }
+.tr-more { padding: 0; overflow: hidden; }
+.tr-more > .tr-mrow { min-height: 52px; }
+.tr-more > .tr-mrow:first-child { border-top: 0; }
+.tr-more-in .tr-mrow { padding-left: 28px; background: var(--paper-soft); }
 .tr-mrow {
   display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px;
   background: none; border: 0; border-top: 1px solid var(--line-soft); padding: 8px 16px;
   font: inherit; color: inherit; text-align: left; cursor: pointer;
 }
-.tr-more > .tr-ql + .tr-mrow { border-top: 0; }
 .tr-mrow:hover { background: var(--field); }
 .tr-mrow-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .tr-mrow-n { font-size: 0.9375rem; font-weight: 500; }
@@ -8891,37 +8932,8 @@ button.mrow-sum { cursor: pointer; }
    the row sideways on the narrowest phone, whatever the system font. */
 .msheet .mrow .mrow-m, .msheet .mrow .mrow-m * { white-space: normal; overflow-wrap: break-word; }
 
-/* ---- Strengthen: collapsed Done-for-today card & Review redesign ---- */
-.tr-done-card {
-  background: color-mix(in oklab, var(--green) 7%, var(--card));
-  border-color: color-mix(in oklab, var(--green) 28%, var(--line));
-}
-.tr-dc-top {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-}
-.tr-dc-badge {
-  display: inline-flex; align-items: center; gap: 4px;
-  background: color-mix(in oklab, var(--green) 15%, var(--card));
-  color: var(--green); font-size: 0.8125rem; font-weight: 700;
-  padding: 2px 9px; border-radius: 999px;
-}
-.tr-done-card .tr-title { color: var(--green); margin-bottom: 4px; }
-.tr-dc-foot {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  flex-wrap: wrap; padding-top: 8px; margin-top: 6px;
-  border-top: 1px solid color-mix(in oklab, var(--green) 18%, var(--line));
-}
-.tr-dc-next { font-size: 0.84375rem; color: var(--muted-2); flex: 1 1 180px; }
-.tr-dc-next b { color: var(--ink); font-weight: 600; }
-.tr-dc-peek {
-  min-height: 44px; padding: 6px 12px; border-radius: 6px;
-  border: 1px solid var(--line-firm); background: var(--card); color: var(--ink);
-  font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; white-space: nowrap;
-}
-.tr-dc-drawer {
-  margin-top: 10px; padding-top: 10px;
-  border-top: 1px dashed var(--line);
-}
+/* ---- Strengthen: done for today & the Review redesign ---- */
+.tr-done-card .tr-title { color: var(--green); }
 
 /* 2x2 KPI Card Grid inside .tr-week */
 .tr-kpi-grid {
@@ -10476,14 +10488,17 @@ button.tr-mus-row { width: 100%; min-height: 44px; border: 0; border-bottom: 1px
 .tr-headrow .tr-seg { margin: 0; flex: 1 1 auto; min-width: 0; }
 .tr-headrow .tr-gear, .tr-headrow .tr-plfree { flex: none; width: 44px; min-width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
 
-/* Workout tab: the week's lit body, small, a door to Progress (train.js, litStripHTML). */
-.tr-litstrip { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer; padding: 10px 14px; }
+/* Workout tab: the week's lit body, small, a door to Progress: the last row of
+   the block's card (train.js, litStripHTML). */
+.tr-litstrip {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; margin: 14px 0 -6px; padding: 10px 0 0;
+  border: 0; border-top: 1px solid var(--line-soft); background: none; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+}
 .tr-litstrip-f { display: flex; gap: 2px; flex: none; }
-.tr-litstrip .tr-hm-mini { width: 38px; max-width: 38px; }
-.tr-litstrip-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.8125rem; color: var(--muted); }
-.tr-litstrip-t b { font-size: 1rem; color: var(--ink); }
+.tr-litstrip .tr-hm-mini { width: 24px; max-width: 24px; }
+.tr-litstrip-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 0.8125rem; color: var(--muted); }
+.tr-litstrip-t b { font-size: 0.9375rem; font-weight: 650; color: var(--ink); }
 .tr-litstrip.all-lit .tr-litstrip-t b { color: var(--green); }
-.tr-litstrip-go { flex: none; font-size: 0.875rem; font-weight: 600; color: var(--ochre-text); }
 .tr-hseg { margin: 0 0 12px; }
 
 /* Today's morning (today.js, morningCard): the weigh-in, three rings around
@@ -10600,14 +10615,15 @@ button.tr-ex-thumb:hover { border-color: var(--ochre); }
 .tr-media-miss { margin: 0 0 12px; }
 
 /* Pillar 1: Collapsible exercise preview & More ways to train */
-.tr-sesh-extog, .tr-seshex-tog, .tr-more-tog {
+/* Pillar 1 folds */
+.tr-sesh-extog {
   display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between;
   gap: 8px; padding: 8px 12px; margin: 8px 0 4px; background: var(--paper-soft);
   border: 1px solid var(--line-soft); border-radius: 8px; font: inherit; font-size: 0.875rem;
   font-weight: 600; color: var(--ink); text-align: left; cursor: pointer;
 }
-.tr-sesh-extog:hover, .tr-seshex-tog:hover, .tr-more-tog:hover { border-color: var(--ochre); }
-.tr-snames.is-collapsed, .tr-more-body.is-collapsed, .tr-more.is-collapsed .tr-mrow, .tr-pg-body.is-collapsed { display: none; }
+.tr-sesh-extog:hover { border-color: var(--ochre); }
+.tr-more-body.is-collapsed, .tr-pg-body.is-collapsed { display: none; }
 .tr-more-body { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
 
 /* Pillar 2: 1-Line Exercise Header, Focus Metric & Ellipsis Popover, Gold Cue Bar */
@@ -10703,6 +10719,9 @@ button.tr-ex-thumb:hover { border-color: var(--ochre); }
   color: var(--ink); text-align: left; cursor: pointer;
 }
 .tr-pop-it small, .tr-pop-item small { font-size: 0.8125rem; font-weight: 400; color: var(--muted); }
+.tr-pop-item-main { min-width: 0; }
+.tr-pop-item-main b { display: block; font-weight: 600; }
+.tr-pop-item-main small { display: block; margin-top: 2px; line-height: 1.35; }
 .tr-pop-it.on, .tr-pop-item.is-on { border-color: var(--ochre); background: color-mix(in oklab, var(--ochre) 14%, var(--card)); }
 .tr-pop-it.danger, .tr-pop-item.tr-pop-danger { color: var(--danger); }
 
@@ -11097,7 +11116,6 @@ button.mf-name:hover { background: var(--card); }
 .tr-pop-sub { display: block; margin-top: 2px; font-size: 0.8125rem; font-weight: 400; color: var(--muted-2); }
 
 /* "Whole block" under this week's row on the Train home (redesign 3). */
-.tr-gall { display: inline-flex; align-items: center; min-height: 44px; margin: 2px 0 0; font-weight: 600; }
 
 /* ------------------------------------------------------- the day as a line
    src/dayline.js: Eat as one timeline instead of a card for each meal (Blake,

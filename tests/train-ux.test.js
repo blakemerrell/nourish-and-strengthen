@@ -1,5 +1,5 @@
 /* Strengthen UX Overhaul (2026-11-05):
- *   Pillar 1 — Workout tab collapsible exercise preview (seshex), litStrip, and collapsible Other ways to train (moretog)
+ *   Pillar 1 — Workout tab collapsible exercise preview (seshex), litStrip, and collapsible Train something else (moretog)
  *   Pillar 2 — Live Logger 1-line exercise header with avatar thumbnail, #trPop popovers (expop & fmpop),
  *              gold sticky note / coach cue bar, set badge popover (styadd / styskip), RP feedback modal,
  *              and 100% preserved inline barbell plate stack visualizer (#trpl-xi-si .tr-stk)
@@ -60,22 +60,24 @@ module.exports = {
       const hasSeshEx = !!document.querySelector('#view-train [data-t="seshex"]');
       const hasMoreTog = !!document.querySelector('#view-train [data-t="moretog"]');
       const hasLitStrip = !!document.querySelector('#view-train .tr-litstrip');
-      const defaultCollapsed = !!document.querySelector('#view-train .tr-snames.is-collapsed');
+      const shut = () => document.querySelector('#trSesh .tr-snames').offsetHeight === 0;
+      const defaultCollapsed = shut();
       document.querySelector('#view-train [data-t="seshex"]').click();
-      const expandedAfterClick = !document.querySelector('#view-train .tr-snames.is-collapsed');
+      const expandedAfterClick = !shut();
       document.querySelector('#view-train [data-t="seshex"]').click();
-      const collapsedAgain = !!document.querySelector('#view-train .tr-snames.is-collapsed');
-      // Verify moretog actually hides and shows .tr-mrow
-      const mrowVisibleBefore = getComputedStyle(document.querySelector('#view-train .tr-more .tr-mrow')).display !== 'none';
+      const collapsedAgain = shut();
+      // the other ways to train wait behind one line (9b, 2027-01): shut, opened, shut
+      const ways = () => { const b = document.querySelector('#view-train .tr-more [data-t="empty"]'); return !!b && b.offsetHeight > 0; };
+      const waysShut = !ways();
       document.querySelector('#view-train [data-t="moretog"]').click();
-      const mrowHiddenAfterClick = getComputedStyle(document.querySelector('#view-train .tr-more .tr-mrow')).display === 'none';
+      const waysOpen = ways();
       document.querySelector('#view-train [data-t="moretog"]').click();
-      const mrowRestored = getComputedStyle(document.querySelector('#view-train .tr-more .tr-mrow')).display !== 'none';
-      return { hasSeshEx, hasMoreTog, hasLitStrip, defaultCollapsed, expandedAfterClick, collapsedAgain, mrowVisibleBefore, mrowHiddenAfterClick, mrowRestored };
+      const waysShutAgain = !ways();
+      return { hasSeshEx, hasMoreTog, hasLitStrip, defaultCollapsed, expandedAfterClick, collapsedAgain, waysShut, waysOpen, waysShutAgain };
     });
-    t.ok('Pillar 1 (Workout tab): collapsible exercise preview (seshex), litStrip, and Other ways to train toggle (moretog) hides/restores .tr-mrow',
+    t.ok('Pillar 1 (Workout tab): collapsible exercise preview (seshex), litStrip, and Train something else (moretog) opening and shutting the other ways to train',
       p1.hasSeshEx && p1.hasMoreTog && p1.hasLitStrip && p1.defaultCollapsed && p1.expandedAfterClick && p1.collapsedAgain &&
-      p1.mrowVisibleBefore && p1.mrowHiddenAfterClick && p1.mrowRestored,
+      p1.waysShut && p1.waysOpen && p1.waysShutAgain,
       JSON.stringify(p1));
 
     // Pillar 2: Live Logger

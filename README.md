@@ -188,6 +188,13 @@ three ideas in one tab:
   measurably weaker, and never past RP's MRV. Reps in reserve step 3, 2, 1, 0; the
   last week is a deload at half the sets. Weights follow double progression: reach the
   top of the rep range and the next session adds the smallest jump the kit allows.
+- *The Workout tab* opens on three cards. First, this week: a box for each session (done, next,
+  or the day it falls on), then today's session with what the week asks of it in a sentence,
+  *Start workout*, and a line that opens its exercises. Then the block: how far through, and every
+  session of it as a box. Tap a box and its session opens under the boxes you tapped: what was
+  lifted, or what is planned. Then everything else: an empty or ready workout, other programs, a
+  walk. The ⋯ on the first card has the plan's reasons, *Skip this workout* and an early easy week;
+  the block's has its details and notes, the training days and *End this block*.
 - *A workout in progress* keeps one lift open and the rest a line each: what the lift asks,
   then how far it got, then how it went. Tap a line to open it; *Swap* is on the line, and
   holding a line drags it to a new place. The open lift says its aim and why in one place

@@ -2472,6 +2472,12 @@
     var ph = phaseAt(ms, w), c = Math.min(capOwn(ms), ph ? ph.c : 1);
     return c < 1 ? c : 0;
   }
+  // losing fat, by the program or by what Nourish has you eating
+  function cutNow(ms) {
+    if (!ms || steady(ms)) return false;
+    var nx = nextSlot(ms);
+    return (fin(ms.cap) && ms.cap > 0 && ms.cap < 1) || !!(nx && (phaseAt(ms, nx.w) || { c: 1 }).c < 1);
+  }
   // the week's reading, kept as its first session starts
   function phaseKeep(ms, w) {
     if (!T.pr.nph || !phMatters(ms) || w >= accOf(ms)) return;
@@ -2499,8 +2505,14 @@
     }
     var p = phaseAt(ms, nx.w);
     if (!p || p.c >= capOwn(ms)) return '';
+    /* One line, with the numbers and the way out behind "Why?". On a cut it is
+       true every week, and a paragraph that is always there stops being read. */
+    if (!S.phOpen) {
+      return '<div class="tr-ph">' + (p.c <= 0.7 ? 'Sets climb slowly while you eat less.' : 'Sets climb a little less while you eat less.') +
+        ' <button class="tr-lnk" data-t="phopen" aria-expanded="false">Why?</button></div>';
+    }
     return '<div class="tr-ph">' + esc(phaseSay(p)) +
-      ' <button class="tr-lnk" data-t="phoff" data-w="' + nx.w + '">Undo for this week</button></div>';
+      ' <button class="tr-lnk" data-t="phoff" data-w="' + nx.w + '">Undo for this week</button> <button class="tr-lnk" data-t="phopen" aria-expanded="true">Hide</button></div>';
   }
 
   /* Every slot's sets for week W, walked forward from week one so that each
@@ -2560,7 +2572,11 @@
               if (estDay(day, trial) <= ms.min) break;
               fits--;
             }
-            if (fits < dl) extra += ' Held to fit your ' + ms.min + '-minute session.';
+            /* Said by the goal (Blake, 2027-01: the hour "kind of depends on my
+               goals"). Growing, a set that won't fit is a set given up; eating
+               less, holding is the plan. */
+            if (fits < dl) extra += ' Held to fit your ' + ms.min + '-minute session' +
+              (cap && (phLow || !ms.ceil) ? ', which is the plan working: while you eat less, holding sets keeps the muscle.' : '.');
             dl = fits;
           }
           /* What was actually added, not what was asked for: no exercise
@@ -4043,6 +4059,7 @@
           b: 'Typical session: ' + typ + ' minutes against your ' + budget + '. ' +
             (typ > budget * 1.15
               ? 'Running long. Pairing more exercises, or two sets instead of three on the small ones, gives time back with little lost.'
+              : cutNow(ms) ? 'Inside it. While you eat less, holding sets to fit the time is the plan working: it keeps the muscle you have.'
               : 'Inside it. Paired sets and fewer, harder sets are what make a short session work.'),
           refs: ['iversen21'],
           fix: typ > budget * 1.15 ? longFix(ms) : null
@@ -5252,7 +5269,7 @@
     if (LIVE) return;
     phaseKeep(ms, w);
     setLive(liveFromPlan(ms, w, d));
-    S.planOpen = false; S.peekNext = false; S.revWk = null;
+    S.planOpen = false; S.seshExOpen = false; S.revWk = null;
     S.sub = 'block';
     draw();
     wake();
@@ -5275,7 +5292,7 @@
       return liveEx(z.e, Math.max(1, n || z.s.length));
     });
     if (!x.length) return;
-    S.planOpen = false; S.peekNext = false; S.revWk = null;
+    S.planOpen = false; S.seshExOpen = false; S.revWk = null;
     setLive({ id: newId(), st: Date.now(), n: wo.n || 'Workout', u: T.pr.u, ms: '', w: -1, d: -1, dl: 0, rir: null,
       x: x, sr: {}, fb: {}, rs: null });
     S.sub = 'block';
@@ -5285,7 +5302,7 @@
   }
   function startEmpty() {
     if (LIVE) return;
-    S.planOpen = false; S.peekNext = false; S.revWk = null;
+    S.planOpen = false; S.seshExOpen = false; S.revWk = null;
     setLive({ id: newId(), st: Date.now(), n: 'Workout', u: T.pr.u, ms: '', w: -1, d: -1, dl: 0, rir: null,
       x: [], sr: {}, fb: {}, rs: null });
     S.sub = 'block';
@@ -5972,7 +5989,7 @@
     if (LSBAD['bsc.train']) LIVE = null;
     else setLive(null);
     stopWake();
-    S.planOpen = false; S.peekNext = false; S.revWk = null;
+    S.planOpen = false; S.seshExOpen = false; S.revWk = null;
     /* And My Day hears about it. Its "trained today" tick moves where the
        day's carbohydrate lands, and it used to be a thing you had to
        remember to press after the gym. The workout is the press. */
@@ -6042,6 +6059,33 @@
   }
   var exThumbHTML = mediaThumb;
 
+  /* The two menus of the Workout tab's front: what you might do to the next
+     workout, and to the block. They were a row of links under Start, a line of
+     their own in a list, and a red button at the foot of the page. */
+  function homePop(k, ms) {
+    var nx = nextSlot(ms);
+    var it = function (t, n, say, extra, cls) {
+      return '<button type="button" class="tr-pop-it tr-pop-item' + (cls || '') + '" data-t="' + t + '"' + (extra || '') + '>' +
+        '<span class="tr-pop-item-main"><b>' + esc(n) + '</b>' + (say ? '<small>' + esc(say) + '</small>' : '') + '</span></button>';
+    };
+    var title, list;
+    if (k === 'wk') {
+      if (!nx) return '';
+      var ez = isEz(ms, nx.d), at = ' data-w="' + nx.w + '" data-d="' + nx.d + '"', full = S.planOpen === 'wk';
+      title = ez ? 'Easy day' : dayName(ms.days[nx.d]);
+      list = (ez ? '' : it('planopen', full ? 'Hide the full plan' : 'See why the plan chose this', full ? '' : 'Every exercise, its effort, and what changed since last week', ' data-v="wk"')) +
+        it('skip', 'Skip this workout', 'The next one takes its day. You can undo it.', at) +
+        (nx.w < accOf(ms) && !steady(ms) ? it('deloadnow', 'Make this an easy week now', 'A deload: half the sets, lighter. Worth it when everything aches or the lifts are sliding.') : '');
+    } else {
+      title = ms.n;
+      list = it('hbopen', 'Details and notes', '', ' data-id="' + esc(ms.id) + '"') +
+        (nx && liftCols(ms).length ? it('ldopen', 'Change training days') : '') +
+        it('endblock', 'End this block', 'Its workouts stay in History.', '', ' danger tr-pop-danger');
+    }
+    return '<div class="tr-pop-h tr-pop-head"><b class="tr-pop-title">' + esc(title) + '</b>' +
+      '<button type="button" class="tr-pop-x" data-t="popclose" aria-label="Close menu">&times;</button></div>' +
+      '<div class="tr-pop-list" role="menu">' + list + '</div>';
+  }
   function drawPop() {
     var view = $('view-train');
     if (!view) return;
@@ -6098,6 +6142,8 @@
             '<span class="tr-pop-item-main"><b>' + esc(o[1]) + '</b><small>' + esc(o[2]) + '</small></span>' +
             '<span class="tr-pop-chk" aria-hidden="true">' + (on ? '\u2713' : '') + '</span></button>';
         }).join('') + '</div>';
+    } else if ((p.k === 'wk' || p.k === 'blk') && !LIVE && active()) {
+      body = homePop(p.k, active());
     }
     if (!body) { box.innerHTML = ''; S.pop = null; return; }
     box.innerHTML = '<div class="tr-pop-scrim" data-t="popclose">' +
@@ -6240,34 +6286,72 @@
         '</span> — back to it</button>' : actStrip()) + (S.lib ? libHTML() : picksHTML());
     }
     var nx = nextSlot(ms);
-    var acc = accOf(ms);
-    /* The block first, open: every week of it as boxes, and how far through
-       you are. Tap a box and that session is the card under it; none tapped,
-       it is the next one, with Start. Blake: "I'd like to see my box calendar
-       and my progress… not collapsed and it's probably the top thing. And
-       then when I click on a box the exercises for that show below." It had
-       been folded to a line under today's card, which put Start first but
-       hid where the session sat in the block. */
-    var sel = selOf(ms, nx);
-    var html = savedHTML() + blockCard(ms, nx, sel) + seshHTML(ms, nx, sel);
-    html += litStripHTML(ms, nx);
-    html += actStrip();
-    /* One thing to do on this screen, and it is Start. The other ways in are
-       a quiet list below it, and ending the block, which can't be taken
-       back, stands apart in red. */
-    var moreOpen = S.moreOpen !== false;
-    html += '<div class="tr-more' + (moreOpen ? ' is-open' : ' is-collapsed') + '" role="group" aria-label="Other ways to train">' +
-      '<button type="button" class="tr-more-tog" data-t="moretog" aria-expanded="' + moreOpen + '"><span class="tr-ql">Other ways to train</span><span class="tr-more-arr" aria-hidden="true">' + (moreOpen ? '\u25b4' : '\u25be') + '</span></button>' +
-      moreRow('ready', 'Pick a ready workout', 'Full body, upper and lower, machines only') +
-      moreRow('empty', 'Log a workout outside the block', 'Start empty and add what you do') +
-      (nx && nx.w < acc && !steady(ms) ? moreRow('deloadnow', 'Deload now', 'A light week before the planned one') : '') +
-      moreRow('browse', 'Other programs', 'Look at the rest without ending this one') +
-    '</div>' +
-    '<div class="tr-acts tr-foot tr-endblk"><button class="ghost danger" data-t="endblock">End this block</button></div>';
-    return html;
+    /* Three cards (Blake's redesign, step 9b, 2027-01): this week, the whole
+       block, and everything else. Blake: "I'd like to see my box calendar and
+       my progress… not collapsed and it's probably the top thing. And then
+       when I click on a box the exercises for that show below." The block had
+       led the screen since, as one week's row with a bar, a percentage, two
+       counts, a button for the other weeks, a hint and the training days
+       round it; today's session under it said its numbers three times over,
+       and Start was most of the way down the first screen. So the week's
+       boxes and today's session share the first card, with Start in the
+       middle of the screen, and the block's own boxes are all there under
+       it, every week, with nothing to open. What is done once a block (its
+       details, the days, ending it) or rarely (skip, an early easy week) is
+       behind each card's ⋯. */
+    return savedHTML() + frontCard(ms, nx) + blockCard(ms, nx) + elseCard();
   }
-  function moreRow(t, n) {
-    return '<button class="tr-mrow" data-t="' + t + '"><span class="tr-mrow-n">' + esc(n) + '</span><span class="tr-mrow-c" aria-hidden="true">\u203a</span></button>';
+  /* The first card: this week's boxes, and the session they are about. A box
+     tapped here shows its session here, right under the boxes. */
+  function frontCard(ms, nx) {
+    if (!nx) return doneHTML(ms);
+    var w = stripWk(ms, nx), c = selAt(ms, 'wk');
+    if (c && c.w !== w) c = null;
+    return '<div class="tr-card tr-wkc">' + weekStrip(ms, nx, w, c) + seshHTML(ms, nx, c || nx, 'wk') + '</div>';
+  }
+  /* The week the boxes show: the next session's. But on the day a week's last
+     session is done it is still that week, all ticked. The next session is
+     then the week after's, and the moment you finished a week was the moment
+     its boxes went, four empty ones in their place. */
+  function stripWk(ms, nx) {
+    if (!nx.w || ms.days.some(function (d, i) { return slotDone(ms, nx.w, i); })) return nx.w;
+    var tk = dayKey(new Date());
+    return ms.days.some(function (d, i) {
+      var wo = woFor(ms, nx.w - 1, i);
+      return wo && (wo.dk || dayKey(new Date(wo.st))) === tk;
+    }) ? nx.w - 1 : nx.w;
+  }
+  function weekStrip(ms, nx, w, c) {
+    var cd = w === nx.w ? colDays(ms, nx) : {}, sk = Array.isArray(ms.sk) ? ms.sk : [], due = dueIn(ms, nx);
+    return '<div class="tr-wkds' + (ms.days.length > 4 ? ' many' : '') + '" role="group" aria-label="' + wkName(ms, w) + '" style="--n:' + ms.days.length + '">' + ms.days.map(function (d, i) {
+      var wo = slotDone(ms, w, i), next = w === nx.w && i === nx.d, skipped = !wo && sk.indexOf(w + ':' + i) >= 0;
+      var n = d.ez ? 'Easy' : dayName(d).replace(/ day$/, '');
+      var at = wo ? LD_S[(new Date(wo.st).getDay() + 6) % 7] : skipped ? 'Skipped' : next && due === 0 ? 'Today'
+        : cd[i] ? colLbl(cd[i], cd) : next ? 'Next' : '';
+      var on = c && c.d === i;
+      return '<button type="button" class="tr-wkd' + (wo ? ' done' : next ? ' next' : skipped ? ' skip' : '') + (on ? ' sel' : '') + '" data-t="gridsel" data-at="wk" data-w="' + w + '" data-d="' + i + '" ' +
+        'aria-controls="trSesh"' + (on ? ' aria-current="true"' : '') + ' aria-label="' + esc(dayName(d)) + (wo ? ', done ' : at ? ', ' : '') + at + '">' +
+        '<b>' + esc(n) + '</b><span>' + (wo ? '✓ ' : '') + (at || '\u00a0') + '</span></button>';
+    }).join('') + '</div>';
+  }
+  /* The last card, for the days the block isn't the thing: one line each, the
+     other ways to train a tap in. They were a list of four standing open. */
+  function elseCard() {
+    var wk = axWeek(), open = !!S.moreOpen;
+    return '<div class="tr-card tr-more" role="group" aria-label="Other ways to train">' +
+      '<button type="button" class="tr-mrow tr-more-top" data-t="moretog" aria-expanded="' + open + '"><span class="tr-mrow-n">Train something else</span>' +
+        '<span class="tr-fold-a" aria-hidden="true">' + (open ? '\u25b4' : '\u25be') + '</span></button>' +
+      '<div class="tr-more-in' + (open ? '' : ' is-collapsed') + '">' +
+        moreRow('empty', 'Start an empty workout', 'Add exercises as you go. It moves nothing in your block.') +
+        moreRow('ready', 'Pick a ready workout', 'Full body, upper and lower, machines only') +
+        moreRow('browse', 'Other programs', 'Look at the rest without ending this one') +
+      '</div>' +
+      moreRow('axnew', 'Add a walk or other activity', wk.min ? dur(wk.min * 60000) + ' in the last 7 days' : 'Counts toward your active minutes') +
+    '</div>';
+  }
+  function moreRow(t, n, say) {
+    return '<button type="button" class="tr-mrow" data-t="' + t + '"><span class="tr-mrow-t"><span class="tr-mrow-n">' + esc(n) + '</span>' +
+      (say ? '<span class="tr-mrow-s">' + esc(say) + '</span>' : '') + '</span><span class="tr-mrow-c" aria-hidden="true">\u203a</span></button>';
   }
 
   /* How many days until the next session is due, going by the days you lift:
@@ -6297,11 +6381,6 @@
     return (o >= 7 ? 'next ' : '') + LD_N[(ti + o) % 7];
   }
 
-  /* The session to do next, as the card under the calendar: when it is,
-     what it asks in a few numbers, the exercises by name, and a Start you
-     can't miss. On a rest day it says so, and when the next one is, with a
-     quiet way to start it anyway. The full plan, weights and reasons, is a
-     tap away. */
   /* A workout of your own, on any day, with a block running or not.
    *
      Blake, 2026-10-16: he did one exercise of the morning's session and
@@ -6316,61 +6395,93 @@
     return LIVE ? '' : '<button class="tr-lnk" data-t="empty">Start an empty workout</button>';
   }
 
-  function todayHTML(ms, nx) {
-    if (!nx) return doneHTML(ms);
-    var wk = wkName(ms, nx.w);
+  /* The next session: its name, what the week asks of it in a sentence, a
+     Start you can't miss, and its exercises folded to a line. On a rest day,
+     or with today's done, it says that instead, and what comes next. Said
+     once: the length, the exercises and the sets stood in three chips, in the
+     fold's own label and in the plan, one above the other. */
+  function todayHTML(ms, nx, where) {
+    var head = function (t, say) { return seshHead(t, say, where === 'wk' ? 'More for this workout' : ''); };
     if (isEz(ms, nx.d)) {
-      return '<div id="trSesh" class="tr-card tr-next tr-sesh tr-ez">' +
-        '<div class="tr-eyebrow">Next · ' + wk + '</div>' +
-        '<div class="tr-title">Easy day</div>' + ezHTML(ms, nx.w, nx.d) + '</div>';
+      return seshWrap(where, 'tr-next tr-ez', head('Easy day', wkName(ms, nx.w) + '.') + ezHTML(ms, nx.w, nx.d));
     }
-    var p = plan(ms, nx.w, nx.d);
-    var due = dueIn(ms, nx);
-    var rest = due !== null && due > 0;
+    var p = plan(ms, nx.w, nx.d), due = dueIn(ms, nx), rest = due !== null && due > 0;
     var did = rest && trainedOn(dayKey(new Date()));
-    var planBtn = '<button class="tr-lnk" data-t="planopen" aria-expanded="' + !!S.planOpen + '">' + (S.planOpen ? 'Hide the plan' : 'See the plan') + '</button>';
-    var skip = '<button class="tr-lnk tr-lnk-q" data-t="skip" data-w="' + nx.w + '" data-d="' + nx.d + '">Skip this one</button>';
     var start = '<button class="' + (rest ? 'ghost tr-anyway' : 'btn-primary tr-go') + '" data-t="start" data-w="' + nx.w + '" data-d="' + nx.d + '">' +
       (rest ? 'Start it anyway' : 'Start workout') + '</button>';
-    var body = (S.planOpen ? planList(p, ms) : seshChips(seshNums(ms, nx.w, nx.d, p, false)) + seshNames(p) + mcLine(p));
-    if (rest) {
-      if (did) {
-        var peek = !!(S.peekNext || S.planOpen);
-        var sets0 = p.x.map(function (x) { return x.sets; });
-        var tot0 = sets0.reduce(function (a, b) { return a + b; }, 0);
-        var mins0 = estDay(ms.days[nx.d], sets0);
-        return '<div id="trSesh" class="tr-card tr-next tr-sesh tr-restday tr-done-card' + (peek ? ' is-open' : '') + '">' +
-          '<div class="tr-dc-top">' +
-            '<div class="tr-eyebrow">Today · ' + wk + '</div>' +
-            '<span class="tr-dc-badge">✓ Workout logged</span>' +
-          '</div>' +
-          '<div class="tr-title">Done for today ✓</div>' +
-          '<div class="tr-dc-foot">' +
-            '<div class="tr-dc-next">Up next: <b>' + esc(p.n) + '</b> ' + esc(dueSay(due)) + ' · ~' + mins0 + ' min · ' + p.x.length + ' exercise' + (p.x.length === 1 ? '' : 's') + ' · ' + tot0 + ' set' + (tot0 === 1 ? '' : 's') + '</div>' +
-            '<button type="button" class="tr-dc-peek" data-t="peeknext" aria-expanded="' + peek + '">' + (peek ? 'Hide preview ▴' : 'Preview ' + esc(dueSay(due)) + ' ▾') + '</button>' +
-          '</div>' +
-          (peek ? '<div class="tr-dc-drawer">' + body + '<div class="tr-acts">' + start + planBtn + '</div></div>' : '') +
-          (LIVE ? '' : '<div class="tr-acts tr-dc-own">' + emptyLnk() + '</div>') +
-        '</div>';
-      }
-      return '<div id="trSesh" class="tr-card tr-next tr-sesh tr-restday">' +
-        '<div class="tr-eyebrow">Today · ' + wk + '</div>' +
-        '<div class="tr-title">Rest day</div>' +
-        '<div class="tr-sub">Next: <b>' + esc(p.n) + '</b> ' + esc(dueSay(due)) + '. Muscles grow in the rest between sessions.</div>' +
-        body +
-        '<div class="tr-acts">' + start + planBtn + emptyLnk() + '</div>' +
-      '</div>';
+    var next = '<b>' + esc(p.n) + '</b> ' + esc(dueSay(due || 0));
+    if (did) {
+      var over = where === 'wk' && stripWk(ms, nx) < nx.w;
+      return seshWrap(where, 'tr-next tr-restday tr-done-card', head('Done for today ✓',
+          (over ? wkName(ms, nx.w - 1).replace(/ of \d+$/, '') + ' is finished. ' : '') + 'Up next: ' + next + '.') +
+        seshFold(ms, nx, p, where, start) + '<div class="tr-acts">' + emptyLnk() + '</div>');
     }
-    return '<div id="trSesh" class="tr-card tr-next tr-sesh">' +
-      '<div class="tr-eyebrow">' + (due === 0 ? 'Today' : 'Next' + (due ? ' · ' + esc(dueSay(due)) : '')) + ' · ' + wk + '</div>' +
-      '<div class="tr-title">' + esc(p.n) + '</div>' +
-      readyLine() +
-      body +
-      restNote(p) +
-      start +
-      '<div class="tr-acts tr-next-a">' + planBtn + skip + '</div>' +
-    '</div>';
+    if (rest) {
+      return seshWrap(where, 'tr-next tr-restday', head('Rest day', 'Next: ' + next + '. Muscles grow in the rest between sessions.') +
+        seshFold(ms, nx, p, where, '') + '<div class="tr-acts">' + start + emptyLnk() + '</div>');
+    }
+    return seshWrap(where, 'tr-next', head(esc(p.n), [wkName(ms, nx.w) + '.', weekAsk(ms, nx.w), finishSay(ms, nx.w, p)].filter(Boolean).join(' ')) +
+      readyLine() + restNote(p) + start + seshFold(ms, nx, p, where, ''));
   }
+  /* A session's box: on the week's card, under the block's own boxes, or a
+     card of its own in History. */
+  function seshWrap(where, cls, body) {
+    return '<div id="' + (where === 'blk' ? 'trPeek' : 'trSesh') + '" class="' + (where === 'hist' ? 'tr-card ' : where === 'blk' ? 'tr-peek ' : '') + 'tr-sesh ' + cls + '">' + body + '</div>';
+  }
+  function seshHead(t, say, menu) {
+    return '<div class="tr-shead"><div><h2 class="tr-title">' + t + '</h2>' + (say ? '<p class="tr-sub">' + say + '</p>' : '') + '</div>' +
+      (menu ? '<button type="button" class="tr-expop-b tr-dots" data-t="wkpop" aria-haspopup="true" aria-label="' + menu + '">\u22ef</button>' : '') + '</div>';
+  }
+  // what a week asks of its sets, as a sentence of its own
+  function weekAsk(ms, w) {
+    var rir = rirFor(ms, w);
+    var say = rir === null || (w >= accOf(ms) && !steady(ms)) ? 'half the sets, lighter, well short of failure'
+      : ms.goal === 'str' ? (ms.w531 ? PHASE_531[Math.min(w, 2)] : (ms.wave || 10) + 's wave, ' + PHASE[Math.min(w, 2)]) : rirSay(rir);
+    return esc(say.charAt(0).toUpperCase() + say.slice(1)) + '.';
+  }
+  /* What doing this session finishes: the muscles whose sets for the week are
+     all done once it is. It is what the lit body counts, said before the work
+     rather than after. Quads, hamstrings, glutes and calves are legs. Nothing
+     when it finishes none, which is most sessions early in a week. */
+  function finishSay(ms, w, p) {
+    if (p.deload) return '';
+    var pw = weekPlanSets(ms, w).byMus, lw = weekLoggedSets(ms, w).byMus, adds = {}, has = {}, out = [], left = 0;
+    p.x.forEach(function (x) { var m = musOf(x.e); adds[m] = (adds[m] || 0) + (x.sets || 0); });
+    MUSCLES.forEach(function (m) {
+      var pl = pw[m.k] || 0, had = lw[m.k] || 0;
+      if (!pl || had >= pl) return;
+      if (had + (adds[m.k] || 0) >= pl) has[m.k] = 1; else left++;
+    });
+    if (!Object.keys(has).length) return '';
+    if (!left) return 'This one finishes the week: every muscle gets its sets.';
+    var group = function (need, all, n) {
+      if (!need.every(function (k) { return has[k]; })) return;
+      all.forEach(function (k) { delete has[k]; });
+      out.push(n);
+    };
+    group(['quads', 'hams'], ['quads', 'hams', 'glutes', 'calves'], 'legs');
+    group(['chest', 'back'], ['chest', 'back', 'front', 'side', 'rear', 'biceps', 'triceps', 'fore', 'traps'], 'upper body');
+    MUSCLES.forEach(function (m) { if (has[m.k]) out.push(mnameP(m.k).toLowerCase()); });
+    return out.length > 3 ? '' : 'This one finishes your ' + esc(names(out.map(function (n) { return { n: n }; }))) + ' for the week.';
+  }
+  /* The exercises behind a line that says how much there is: each with its
+     sets, reps and weight, or the whole plan with its reasons once ⋯ has
+     asked for it. `more` is what goes under them, inside the fold. */
+  function seshFold(ms, c, p, where, more) {
+    var full = S.planOpen === where, open = full || !!S.seshExOpen;
+    return '<button type="button" class="tr-fold" data-t="seshex" aria-expanded="' + open + '"><span>' +
+        seshNums(ms, c.w, c.d, p).join(' · ') + '</span><span class="tr-fold-a" aria-hidden="true">' + (open ? '\u25b4' : '\u25be') + '</span></button>' +
+      '<div class="tr-fold-in' + (open ? '' : ' is-collapsed') + '">' + (full ? planWhy(ms, c.w, c.d, p) + planList(p, ms) : seshNames(p) + mcLine(p)) +
+        (more ? '<div class="tr-acts">' + more + '</div>' : '') + '</div>';
+  }
+  // how the day's sets compare with week one's: the block climbing, over the full plan
+  function planWhy(ms, w, d, p) {
+    if (!w || p.deload) return '';
+    var n = setsIn(p) - setsIn(plan(ms, 0, d));
+    return n ? '<p class="tr-sub">' + Math.abs(n) + (n > 0 ? ' more' : ' fewer') + ' set' + (Math.abs(n) === 1 ? '' : 's') + ' than in week 1' +
+      (n > 0 ? ': each week adds sets where you recovered well.' : '.') + '</p>' : '';
+  }
+  function setsIn(p) { return p.x.reduce(function (a, x) { return a + (x.sets || 0); }, 0); }
 
   /* How recovered you are this morning, over the session you are about to
      start (Blake, 2026-10-30, wanting Strengthen to use the health data
@@ -6401,70 +6512,69 @@
     return nx ? { ms: ms.id, w: nx.w, d: nx.d } : null;
   }
 
-  /* The card under the calendar. The next session is today's card, with
-     Start. A done one says what was lifted and what beat a record; one still
-     to come says what it will ask; each a line per exercise, by name. */
-  function seshHTML(ms, nx, c, noBack) {
-    if (!c || (nx && c.w === nx.w && c.d === nx.d)) return todayHTML(ms, nx);
-    var back = nx && !noBack ? '<button class="tr-lnk tr-lnk-q" data-t="gridsel" data-w="' + nx.w + '" data-d="' + nx.d + '">Back to the next one</button>' : '';
+  // a box tapped, on the week's card ('wk') or on the block's own boxes ('blk')
+  function selAt(ms, at) {
+    var c = selOf(ms, null);
+    return c && (c.at === 'wk') === (at === 'wk') ? c : null;
+  }
+
+  /* A box's session. The next one is today's, with Start. A done one says
+     what was lifted and what beat a record; one still to come says what it
+     will ask; each a line per exercise, by name. It shows under the boxes
+     you tapped: the week's on the first card, the block's under the block,
+     so that looking at week 5 leaves today's Start where it is. `where` is
+     'hist' for a block opened in History. */
+  function seshHTML(ms, nx, c, where) {
+    var isNx = !!nx && c.w === nx.w && c.d === nx.d;
+    if (isNx && where !== 'blk') return todayHTML(ms, nx, where);
+    var back = where === 'hist' ? '' : '<button type="button" class="tr-lnk tr-lnk-q" data-t="gridback">Close</button>';
     var wk = wkName(ms, c.w), cd = colDays(ms, nx)[c.d];
     if (isEz(ms, c.d)) {
-      return '<div id="trSesh" class="tr-card tr-sesh tr-ez">' +
-        '<div class="tr-eyebrow">' + (ezFor(ms, c.w, c.d) ? 'Done' : 'Easy day') + ' · ' + wk + '</div>' +
-        '<div class="tr-title">Easy day</div>' + ezHTML(ms, c.w, c.d) +
-        (back ? '<div class="tr-acts">' + back + '</div>' : '') + '</div>';
+      return seshWrap(where, 'tr-ez', '<div class="tr-eyebrow">' + (ezFor(ms, c.w, c.d) ? 'Done' : 'Planned') + ' · ' + wk + '</div>' +
+        seshHead('Easy day') + ezHTML(ms, c.w, c.d) + (back ? '<div class="tr-acts">' + back + '</div>' : ''));
     }
     var wo = woFor(ms, c.w, c.d);
-    if (wo) return seshDoneHTML(ms, c, wo, back);
-    var p = plan(ms, c.w, c.d);
+    if (wo) return seshDoneHTML(ms, c, wo, back, where);
+    var p = plan(ms, c.w, c.d), full = S.planOpen === where;
     var skipped = (Array.isArray(ms.sk) ? ms.sk : []).indexOf(c.w + ':' + c.d) >= 0;
-    var planBtn = '<button class="tr-lnk" data-t="planopen" aria-expanded="' + !!S.planOpen + '">' + (S.planOpen ? 'Hide the plan' : 'See the plan') + '</button>';
-    return '<div id="trSesh" class="tr-card tr-sesh' + (skipped ? ' tr-sesh-skip' : '') + '">' +
-      '<div class="tr-eyebrow">' + (skipped ? 'Skipped' : 'Planned') + ' · ' + wk + (cd && !skipped ? ' · ' + LD_S[cd.wd] : '') + '</div>' +
-      '<div class="tr-title">' + esc(p.n) + '</div>' +
-      (S.planOpen ? planList(p, ms) : seshChips(seshNums(ms, c.w, c.d, p, true)) + seshNames(p) + mcLine(p)) +
+    return seshWrap(where, skipped ? 'tr-sesh-skip' : '',
+      '<div class="tr-eyebrow">' + (skipped ? 'Skipped' : isNx ? 'Next' : 'Planned') + ' · ' + wk + (cd && c.w === nx.w && !skipped ? ' · ' + LD_S[cd.wd] : '') + '</div>' +
+      seshHead(esc(p.n), seshNums(ms, c.w, c.d, p).join(', ') + '. ' + weekAsk(ms, c.w)) +
+      (full ? planWhy(ms, c.w, c.d, p) + planList(p, ms) : seshNames(p) + mcLine(p)) +
       '<div class="tr-acts">' + (LIVE ? '' : '<button class="ghost" data-t="start" data-w="' + c.w + '" data-d="' + c.d + '">' +
-        (skipped ? 'Do it after all' : 'Start it early') + '</button>') + planBtn + back + '</div>' +
-    '</div>';
+        (skipped ? 'Do it after all' : isNx ? 'Start workout' : 'Start it early') + '</button>') +
+        '<button type="button" class="tr-lnk" data-t="planopen" data-v="' + where + '" aria-expanded="' + full + '">' + (full ? 'Hide the reasons' : 'Why these sets') + '</button>' + back + '</div>');
   }
   /* A session that was done: what was lifted, in a few numbers and a line
      per exercise, with the way into the workout itself. */
-  function seshDoneHTML(ms, c, wo, back) {
-    var day = ms.days[c.d], wk = wkName(ms, c.w);
-    var best = {}, nb = 0;
+  function seshDoneHTML(ms, c, wo, back, where) {
+    var day = ms.days[c.d], best = {}, nb = 0;
     prsIn(wo).forEach(function (r) { if (!best[r.e]) nb++; best[r.e] = 1; });
     var v = volOf(wo), cnt = wo.x.reduce(function (n, x) { return n + x.s.filter(counts).length; }, 0);
-    return '<div id="trSesh" class="tr-card tr-sesh tr-sesh-done">' +
-      '<div class="tr-eyebrow">Done · ' + esc(when(wo.st)) + ' · ' + wk + '</div>' +
-      '<div class="tr-title">' + esc(wo.n || dayName(day)) + '</div>' +
-      seshChips([
-        wo.en > wo.st ? '<b>' + dur(wo.en - wo.st) + '</b>' : '',
-        '<b>' + cnt + '</b> set' + (cnt === 1 ? '' : 's'),
-        v > 0 ? '<b>' + fmtBig(v) + '</b> ' + T.pr.u + ' moved' : '',
-        nb ? { up: 1, h: '🥇 <b>' + nb + '</b> record' + (nb === 1 ? '' : 's') } : ''
-      ]) +
+    return seshWrap(where, 'tr-sesh-done',
+      '<div class="tr-eyebrow">Done · ' + esc(when(wo.st)) + ' · ' + wkName(ms, c.w) + '</div>' +
+      seshHead(esc(wo.n || dayName(day)), [
+        wo.en > wo.st ? dur(wo.en - wo.st) : '',
+        cnt + ' set' + (cnt === 1 ? '' : 's'),
+        v > 0 ? fmtBig(v) + ' ' + T.pr.u + ' moved' : ''
+      ].filter(Boolean).join(', ') + '.' + (nb ? ' <b class="tr-pr">🥇 ' + nb + ' record' + (nb === 1 ? '' : 's') + '</b>' : '')) +
       '<ol class="tr-snames">' + wo.x.filter(function (x) { return x.s.length; }).map(function (x) {
         var n = x.s.filter(counts).length;
         return '<li><span>' + esc(lib(x.e).n) + '</span>' + (best[x.e] ? '<i class="tr-pr">🥇 record</i>' : '<i>' + n + ' set' + (n === 1 ? '' : 's') + '</i>') + '</li>';
       }).join('') + '</ol>' +
       '<div class="tr-acts"><button class="ghost" data-t="wosheet" data-id="' + esc(wo.id) + '">See what you did</button>' +
-        '<button class="ghost" data-t="woedit" data-id="' + esc(wo.id) + '">Edit</button>' + (back || '') + '</div>' +
-    '</div>';
+        '<button class="ghost" data-t="woedit" data-id="' + esc(wo.id) + '">Edit</button>' + (back || '') + '</div>');
   }
-  /* What a planned session asks, in a few numbers: how long, how many
-     exercises and sets, and — past week one — how many sets it has gained
-     on the first week's, which is the block climbing. */
-  function seshNums(ms, w, d, p, eff) {
-    var sets = p.x.map(function (x) { return x.sets; });
-    var tot = sets.reduce(function (a, b) { return a + b; }, 0);
-    var out = ['<b>~' + estDay(ms.days[d], sets) + '</b> min', '<b>' + p.x.length + '</b> exercise' + (p.x.length === 1 ? '' : 's'),
-      '<b>' + tot + '</b> set' + (tot === 1 ? '' : 's')];
-    if (w > 0 && !p.deload) {
-      var was = plan(ms, 0, d).x.reduce(function (a, x) { return a + x.sets; }, 0);
-      if (tot !== was) out.push({ up: tot > was, h: '<b>' + (tot > was ? '+' : '−') + Math.abs(tot - was) + '</b> sets on week 1' });
-    }
-    if (eff) out.push(p.deload ? 'deload' : effSay(p.rir));
-    return out;
+  /* What a planned session asks, as three short facts: how many exercises and
+     sets, and how long. The minutes are an estimate and read as one. */
+  function seshNums(ms, w, d, p) {
+    var tot = setsIn(p);
+    return [p.x.length + ' exercise' + (p.x.length === 1 ? '' : 's'), tot + ' set' + (tot === 1 ? '' : 's'),
+      aboutMin(estDay(ms.days[d], p.x.map(function (x) { return x.sets; })))];
+  }
+  function aboutMin(m) {
+    m = Math.max(5, Math.round(m / 5) * 5);
+    return m >= 55 && m <= 65 ? 'about an hour' : 'about ' + (m < 60 ? m + ' min' : dur(m * 60000));
   }
   function seshChips(list) {
     return '<div class="tr-schips">' + list.filter(Boolean).map(function (c) {
@@ -6472,14 +6582,10 @@
     }).join('') + '</div>';
   }
   function seshNames(p) {
-    var tot = p.x.reduce(function (a, x) { return a + (x.sets || 0); }, 0);
-    var open = !!S.seshExOpen;
-    return '<button type="button" class="tr-seshex-tog" data-t="seshex" aria-expanded="' + open + '">' +
-        '<span>' + (open ? 'Hide ' : 'Preview ') + p.x.length + ' planned exercise' + (p.x.length === 1 ? '' : 's') + ' \u00b7 ' + tot + ' working set' + (tot === 1 ? '' : 's') + '</span>' +
-        '<span class="tr-seshex-arr" aria-hidden="true">' + (open ? '\u25b4' : '\u25be') + '</span>' +
-      '</button>' +
-      '<ol class="tr-snames' + (open ? '' : ' is-collapsed') + '">' + p.x.map(function (x) {
-      return '<li><span>' + esc(lib(x.e).n) + '</span><i>' + (x.st ? 'main lift' : x.sets + ' set' + (x.sets === 1 ? '' : 's')) + '</i></li>';
+    return '<ol class="tr-snames">' + p.x.map(function (x) {
+      var ex = lib(x.e);
+      return '<li><span>' + esc(ex.n) + '</span><i>' + (x.st ? 'main lift' : x.sets + ' × ' + (fin(x.tr) ? x.tr : ex.rr[0] + '–' + ex.rr[1]) +
+        (x.tw > 0 ? ' · ' + fmtN(x.tw) + ' ' + T.pr.u : '')) + '</i></li>';
     }).join('') + '</ol>';
   }
 
@@ -6488,46 +6594,39 @@
     return p.mc ? '<div class="tr-mcp"><span class="tr-ql">Then the circuit</span><div>' + esc(mcSay(p.mc)) + '</div></div>' : '';
   }
 
-  /* The block, open: which week, how far through, and the grid of every
-     session with the days you lift. */
-  function blockCard(ms, nx, sel) {
-    var rir = nx ? rirFor(ms, nx.w) : null;
-    var wk = nx ? 'Week ' + (nx.w + 1) + ' of ' + weeksOf(ms) : '';
-    var sk = Array.isArray(ms.sk) ? ms.sk : [];
-    var tot = weeksOf(ms) * ms.days.length, done = 0, gone = 0, thisWk = 0;
+  /* The block: how far through and what is left of it in a sentence, and every
+     session of it as a box, all its weeks open. It had opened on this week
+     alone, with the rest behind a button, because the boxes led the screen and
+     pushed Start down it (the review of 2026-11-07); today's session leads
+     now, and the boxes are the progress Blake asked to see. Tap one and its
+     session opens under them. */
+  function blockCard(ms, nx) {
+    var sk = Array.isArray(ms.sk) ? ms.sk : [], sel = selAt(ms, 'blk');
+    var tot = weeksOf(ms) * ms.days.length, done = 0, gone = 0;
     for (var w = 0; w < weeksOf(ms); w++) {
       for (var d = 0; d < ms.days.length; d++) {
-        if (slotDone(ms, w, d)) { done++; if (nx && w === nx.w) thisWk++; } else if (sk.indexOf(w + ':' + d) >= 0) gone++;
+        if (slotDone(ms, w, d)) done++; else if (sk.indexOf(w + ':' + d) >= 0) gone++;
       }
     }
-    // skipped sessions are behind you too, so a block finished with a skip is finished
-    var pct = tot ? Math.round((done + gone) / tot * 100) : 0;
-    var html = '<div class="tr-card tr-blk">' +
-      '<div class="tr-blk-h"><div class="tr-eyebrow">Your block</div>' +
-        '<button class="tr-lnk" data-t="hbopen" data-id="' + esc(ms.id) + '">Details &amp; notes</button></div>' +
-      '<div class="tr-title">' + esc(ms.n) + '</div>';
-    if (nx) {
-      html += '<div class="tr-sub">' + wk + ' · ' +
-        (rir === null ? 'deload week' : ms.goal === 'str' ? (ms.w531 ? PHASE_531[Math.min(nx.w, 2)] : (ms.wave || 10) + 's wave, ' + PHASE[Math.min(nx.w, 2)]) : rirSay(rir)) + '</div>';
-    } else {
-      html += '<div class="tr-sub">Every session of this block is done.</div>';
-    }
-    html += '<div class="tr-cprog"><span class="tr-cbar" role="progressbar" aria-label="Through the block" aria-valuemin="0" aria-valuemax="100" ' +
-        'aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></span><span class="tr-cpct">' + pct + '%</span></div>' +
-      '<div class="tr-cstat"><span><b>' + done + ' of ' + tot + '</b> sessions' + (gone ? ', ' + gone + ' skipped' : '') + '</span>' +
-        (nx ? '<span><b>' + thisWk + ' of ' + ms.days.length + '</b> this week</span>' : '') + '</div>';
-    /* This week first (redesign 3): the four sessions you are in, with the
-       whole block one tap away. Twenty-four boxes led the screen, five rows
-       of them empty for weeks; the review (2026-11-07) asked for this week
-       as the first view and the grid behind it. Picking a session in
-       another week, from History or the plan, opens the whole block, since
-       that box is the one being looked at. */
-    var allWks = !nx || !!S.gridAll || !!(sel && sel.w !== nx.w);
-    var gridTog = nx && weeksOf(ms) > 1 ? '<button type="button" class="tr-lnk tr-gall" data-t="gridall" aria-expanded="' + allWks + '">' +
-      (allWks ? 'This week only' : 'Whole block (' + weeksOf(ms) + ' weeks)') + '</button>' : '';
-    return html + phaseLine(ms, nx) + weekGrid(ms, nx, sel, null, allWks ? -1 : nx.w) + gridTog +
-      (S.gridTapped ? '' : '<div class="tr-ghint">Tap a box to see that session</div>') +
-      ldHTML(ms, nx) + '</div>';
+    return '<div class="tr-card tr-blk">' +
+      '<div class="tr-shead"><div><h2 class="tr-title">Your block</h2><p class="tr-sub">' + esc(ms.n) + ': ' + done + ' of ' + tot + ' workouts done' +
+        (gone ? ', ' + gone + ' skipped' : '') + '. ' + weeksLeftSay(ms, nx) + '</p></div>' +
+        '<button type="button" class="tr-expop-b tr-dots" data-t="blkpop" aria-haspopup="true" aria-label="More for this block">\u22ef</button></div>' +
+      phaseLine(ms, nx) + ldHTML(ms, nx) + weekGrid(ms, nx, sel) +
+      // said to somebody new to the boxes, and gone once one has been tapped
+      (S.gridTapped || ix().list.length > 3 ? '' : '<div class="tr-ghint">Tap a box to see that session</div>') +
+      (sel ? seshHTML(ms, nx, sel, 'blk') : '') + litStripHTML(ms, nx) + '</div>';
+  }
+  /* What is left, counted from where you are: in a week begun, the ones after
+     it; before a week's first session, that week too. */
+  function weeksLeftSay(ms, nx) {
+    if (!nx) return 'That is every session.';
+    var keep = steady(ms), hard = keep ? '' : 'hard ', then = keep ? '.' : ', then an easy one.';
+    var begun = ms.days.some(function (d, i) { return slotDone(ms, nx.w, i); });
+    var n = (keep ? weeksOf(ms) : accOf(ms)) - nx.w - (begun ? 1 : 0);
+    if (!keep && nx.w >= accOf(ms)) return begun ? 'This easy week ends it.' : 'Only the easy week is left.';
+    if (begun) return (n ? (n === 1 ? 'One more ' + hard + 'week' : n + ' more ' + hard + 'weeks') + ' after this one' : 'This is the last ' + hard + 'week') + then;
+    return (n === 1 ? 'One ' + hard + 'week' : n + ' ' + hard + 'weeks') + ' to go' + then;
   }
 
   /* No lifting, and not nothing: something you could talk through, long
@@ -6629,11 +6728,14 @@
     if (!liftCols(ms).length) return '';
     var n = liftCols(ms).length, cd = colDays(ms, nx), picked = ldDays().length === n;
     var moved = Object.keys(cd).some(function (k) { return cd[k].moved; });
-    var html = '<div class="tr-ldrow"><span class="tr-ldsay' + (picked ? '' : ' ask') + '">' +
+    /* A line only when there is something to do or to explain: days still to
+       pick, or sessions that have slid to other days than the usual. "Nourish
+       plans your carbs on these days · Change days" stood here every day of
+       every week, for a thing set once; changing them is in the block's ⋯. */
+    var html = picked && !moved ? '' : '<div class="tr-ldrow"><span class="tr-ldsay' + (picked ? '' : ' ask') + '">' +
       (!picked ? 'Pick ' + n + ' training days so Nourish can plan your carbs'
-        : moved ? 'This week, moved to your next training days'
-        : 'Nourish plans your carbs on these days') + '</span>' +
-      (S.ldOpen ? '' : '<button class="tr-ldgo" data-t="ldopen">Change days</button>') + '</div>';
+        : 'This week, moved to your next training days') + '</span>' +
+      (S.ldOpen || picked ? '' : '<button class="tr-ldgo" data-t="ldopen">Pick days</button>') + '</div>';
     if (!S.ldOpen) return html;
     var dr = S.ldDraft || [], sd = dr.slice().sort(), ok = sd.length === n;
     var cols = liftCols(ms);
@@ -6656,9 +6758,7 @@
   }
   var LD_S = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-  /* `only`, a week's index, draws that week's row alone (the Train home's
-     first view since redesign 3); -1 or nothing draws them all. */
-  function weekGrid(ms, nx, sel, act, only) {
+  function weekGrid(ms, nx, sel, act) {
     /* History draws a block's grid too, where a tap chooses in History and
        the weekday under each column (this week's, from your lifting days)
        means nothing for a block gone by. */
@@ -6677,7 +6777,6 @@
         }).join('');
       })() + '</div>';
     for (var w = 0; w < weeksOf(ms); w++) {
-      if (only >= 0 && w !== only) continue;
       html += '<div class="tr-grow" role="row"><span class="tr-gw" role="rowheader">' +
         (w >= accOf(ms) ? 'Deload' : 'Wk ' + (w + 1)) + '</span>';
       for (var d = 0; d < ms.days.length; d++) {
@@ -6695,7 +6794,7 @@
         var wd = wo ? new Date(wo.st) : null;
         var lab = wo ? (ms.days.length >= 5 ? '' : MON[wd.getMonth()] + ' ') + wd.getDate() : isNext ? 'Next' : skipped ? 'Skipped' : '';
         html += '<button class="tr-gc ' + cls + '" role="cell" data-t="' + act + '" data-w="' + w + '" data-d="' + d + '" ' +
-          'aria-controls="trSesh"' + (sel && sel.w === w && sel.d === d ? ' aria-current="true"' : '') + ' ' +
+          'aria-controls="' + (hist ? 'trSesh' : 'trPeek') + '"' + (sel && sel.w === w && sel.d === d ? ' aria-current="true"' : '') + ' ' +
           'aria-label="Week ' + (w + 1) + ', ' + esc(dayName(ms.days[d])) + (lab ? ': ' + (wo ? shortDate(wo.st) : lab) : '') + '">' +
           (wo ? '✓ ' : '') + (wo && ms.days.length === 4 ? esc(lab).replace(/^(\S+ )/, '<span class="tr-gmo">$1</span>') : esc(lab)) + '</button>';
       }
@@ -8901,14 +9000,14 @@
     var wk = wkName(ms, c.w);
     if (isEz(ms, c.d)) {
       var ez = ezFor(ms, c.w, c.d);
-      if (nx && !ez) return seshHTML(ms, nx, c, true);
+      if (nx && !ez) return seshHTML(ms, nx, c, 'hist');
       return '<div id="trSesh" class="tr-card tr-sesh tr-ez"><div class="tr-eyebrow">' + (ez ? 'Done' : 'Not done') + ' · ' + wk + '</div>' +
         '<div class="tr-title">Easy day</div>' +
         '<div class="tr-sub">' + (ez ? esc(axName(ez)) + ', ' + dur(ez.min * 60000) + ', ' + when(ez.st) + '.' : 'Nothing was logged for it.') + '</div></div>';
     }
     var wo = woFor(ms, c.w, c.d);
-    if (wo) return seshDoneHTML(ms, c, wo, '');
-    if (nx) return seshHTML(ms, nx, c, true);
+    if (wo) return seshDoneHTML(ms, c, wo, '', 'hist');
+    if (nx) return seshHTML(ms, nx, c, 'hist');
     var p = plan(ms, c.w, c.d);
     var skipped = (Array.isArray(ms.sk) ? ms.sk : []).indexOf(c.w + ':' + c.d) >= 0;
     return '<div id="trSesh" class="tr-card tr-sesh tr-sesh-skip"><div class="tr-eyebrow">' + (skipped ? 'Skipped' : 'Not done') + ' · ' + wk + '</div>' +
@@ -10173,7 +10272,9 @@
   }
 
   /* The week's lit body, small, on the Workout tab: the motivator stays in
-     sight where you start a session, and a tap is the whole map on Progress. */
+     sight where you start a session, and a tap is the whole map on Progress.
+     The last line of the block's card: it was a card of its own between today
+     and everything else, one more box on a screen of five. */
   function litStripHTML(ms, nx) {
     if (!ms) return '';
     var w = nx ? nx.w : weeksOf(ms) - 1, prevLast = 0, started = false;
@@ -10186,11 +10287,11 @@
     var wl = weekLit(ms, w);
     if (!wl.n) return '';
     var figs = anatMapSVG(wl.cls), st = litStreak(ms, w);
-    return '<button class="tr-card tr-litstrip' + (wl.all ? ' all-lit' : '') + '" data-t="sub" data-v="progress" aria-label="' + wl.hit + ' of ' + wl.n + ' muscles lit this week' + (!wl.all && wl.part ? ', ' + wl.part + ' more under way' : '') + '. See your progress">' +
+    return '<button class="tr-litstrip' + (wl.all ? ' all-lit' : '') + '" data-t="sub" data-v="progress" aria-label="' + wl.hit + ' of ' + wl.n + ' muscles lit this week' + (!wl.all && wl.part ? ', ' + wl.part + ' more under way' : '') + '. See your progress">' +
       '<span class="tr-litstrip-f" aria-hidden="true">' + figs.front.replace('tr-hm-svg', 'tr-hm-mini') + figs.back.replace('tr-hm-svg', 'tr-hm-mini') + '</span>' +
       '<span class="tr-litstrip-t"><b>' + (wl.all ? 'Whole body lit' : wl.hit + ' of ' + wl.n + ' muscles lit') + '</b>' +
       '<span>' + litSub(wl, st.now) + '</span></span>' +
-      '<span class="tr-litstrip-go" aria-hidden="true">Progress \u203a</span></button>';
+      '<span class="tr-mrow-c" aria-hidden="true">\u203a</span></button>';
   }
   /* The line under "N of M muscles lit". Lit means a muscle got all its
      planned sets for the week, and most are trained twice a week, so after a
@@ -11907,10 +12008,10 @@
   /* After a box is tapped: it keeps the focus, for a keyboard, and the card
      it opened is brought up when it starts below the fold, the box staying
      on screen above it where there is room. */
-  function selInView(w, d) {
-    var gc = document.querySelector('.tr-gc[data-w="' + w + '"][data-d="' + d + '"]');
+  function selInView(at, w, d) {
+    var gc = document.querySelector((at === 'wk' ? '.tr-wkd' : '.tr-gc') + '[data-w="' + w + '"][data-d="' + d + '"]');
     if (gc) gc.focus({ preventScroll: true });
-    var sc = $('trSesh');
+    var sc = at === 'blk' ? $('trPeek') : $('trSesh');
     if (!sc) return;
     var top = sc.getBoundingClientRect().top;
     if (top > window.innerHeight - 140) {
@@ -11947,7 +12048,7 @@
     stamp('ms', ms.id);
     stamp('act');
     S.draft = null; S.opt = null; S.browse = false; S.lib = false;
-    S.sel = null; S.planOpen = false; S.peekNext = false; S.revWk = null;
+    S.sel = null; S.planOpen = false; S.seshExOpen = false; S.revWk = null;
     draw();
     scrollTop();
   }
@@ -12895,6 +12996,8 @@
 
     if (t !== 'save') S.justSaved = '';
     if (t !== 'sggo') S.sgDone = 0;
+    // the front's two menus go at a choice, wherever in here that choice is handled
+    if (S.pop && (S.pop.k === 'wk' || S.pop.k === 'blk') && t !== 'wkpop' && t !== 'blkpop' && t !== 'popclose') { S.pop = null; drawPop(); }
     if (t === 'close') { closeSheet(); return; }
     if (t === 'sub') { setSub(v); return; }
     if (t === 'minim') { S.minim = 1; draw(); return; }
@@ -13004,7 +13107,7 @@
     if (t === 'hbsel') {
       if (!S.hb || !T.ms[S.hb]) return;
       S.hbSel = { ms: S.hb, w: num('data-w'), d: num('data-d') }; S.planOpen = false;
-      draw(); selInView(S.hbSel.w, S.hbSel.d); return;
+      draw(); selInView('hist', S.hbSel.w, S.hbSel.d); return;
     }
     if (t === 'hbren') {
       S.hbRen = el.getAttribute('data-id') || '';
@@ -13030,7 +13133,7 @@
         if (!T.ms[did] || (LIVE && LIVE.ms === did)) return;
         delete T.ms[did];
         stamp('ms', did);
-        if (T.act === did) { T.act = ''; stamp('act'); S.sel = null; S.planOpen = false; S.peekNext = false; S.revWk = null; }
+        if (T.act === did) { T.act = ''; stamp('act'); S.sel = null; S.planOpen = false; S.seshExOpen = false; S.revWk = null; }
         S.hb = ''; S.hbSel = null; S.hbRen = '';
         draw(); scrollTop();
       };
@@ -13059,11 +13162,34 @@
     if (t === 'gridsel') {
       ms = active();
       if (!ms) return;
-      var gw = num('data-w'), gd = num('data-d');
-      S.sel = { ms: ms.id, w: gw, d: gd }; S.gridTapped = true; S.planOpen = false;
+      var gw = num('data-w'), gd = num('data-d'), gat = el.getAttribute('data-at') === 'wk' ? 'wk' : 'blk', gnx = nextSlot(ms);
+      var was = S.sel && S.sel.ms === ms.id ? S.sel : null;
+      S.planOpen = false; S.gridTapped = true;
+      if (gat === 'wk' && gnx && gw === gnx.w && gd === gnx.d) {
+        // the next workout's card is already there: its box opens the exercises on it
+        S.seshExOpen = was && was.at === 'wk' ? true : !S.seshExOpen;
+        S.sel = null;
+      } else {
+        // the same box again puts it away
+        S.sel = was && was.at === gat && was.w === gw && was.d === gd ? null : { ms: ms.id, w: gw, d: gd, at: gat };
+      }
       draw();
-      selInView(gw, gd);
+      selInView(gat, gw, gd);
       return;
+    }
+    if (t === 'gridback') {
+      var gone = S.sel;
+      S.sel = null; S.planOpen = false;
+      draw();
+      // the button that was pressed went with the session it closed
+      if (gone) selInView(gone.at, gone.w, gone.d);
+      return;
+    }
+    if (t === 'phopen') { S.phOpen = !S.phOpen; draw(); return; }
+    if (t === 'wkpop' || t === 'blkpop') {
+      var hk = t === 'wkpop' ? 'wk' : 'blk';
+      S.pop = S.pop && S.pop.k === hk ? null : { k: hk };
+      drawPop(); return;
     }
     if (t === 'info') { S.info = S.info === v ? '' : v; drawSheet(); return; }
 
@@ -13083,7 +13209,7 @@
       draw(); return;
     }
     var keepPopArm = t === 'rmex' && LIVE && LIVE.x[num('data-x')] && LIVE.x[num('data-x')].s.some(function (z) { return z.t; }) && S.arm !== 'rm:' + num('data-x');
-    if (t !== 'expop' && t !== 'fmpop' && t !== 'popclose' && !keepPopArm && S.pop) { S.pop = null; drawPop(); }
+    if (t !== 'expop' && t !== 'fmpop' && t !== 'wkpop' && t !== 'blkpop' && t !== 'popclose' && !keepPopArm && S.pop) { S.pop = null; drawPop(); }
     if (t === 'popclose') { S.pop = null; drawPop(); return; }
     if (t === 'exinfotog') {
       T.pr.inf = infoOn() ? 0 : 1;
@@ -13091,8 +13217,9 @@
       draw();
       return;
     }
-    if (t === 'seshex') { S.seshExOpen = !S.seshExOpen; draw(); return; }
-    if (t === 'moretog') { S.moreOpen = S.moreOpen === false; draw(); return; }
+    // the full plan, opened from the menu, is in the same fold: one tap shuts either
+    if (t === 'seshex') { if (S.planOpen === 'wk') S.planOpen = S.seshExOpen = false; else S.seshExOpen = !S.seshExOpen; draw(); return; }
+    if (t === 'moretog') { S.moreOpen = !S.moreOpen; draw(); return; }
     if (t === 'pair' && LIVE) {
       var prx = num('data-x'), curPartner = partner(prx);
       if (curPartner >= 0) {
@@ -13111,7 +13238,6 @@
       }
       saveLive(); draw(); return;
     }
-    if (t === 'gridall') { S.gridAll = !S.gridAll; draw(); return; }
     if (t === 'expop' && LIVE) {
       var pxi = num('data-x');
       S.pop = S.pop && S.pop.k === 'expop' && S.pop.x === pxi ? null : { k: 'expop', x: pxi };
@@ -13134,8 +13260,7 @@
       S.pop = null;
       draw(); return;
     }
-    if (t === 'planopen') { S.planOpen = !S.planOpen; draw(); return; }
-    if (t === 'peeknext') { S.peekNext = !S.peekNext; if (!S.peekNext) S.planOpen = false; draw(); return; }
+    if (t === 'planopen') { S.planOpen = S.planOpen === v ? false : v; draw(); return; }
     if (t === 'revwk') { S.revWk = num('data-w'); draw(); return; }
     // the map by sets this week, recovery, or strength delta
     if (t === 'hmmode') { S.hmMode = v === 'rec' ? 'rec' : v === 'str' ? 'str' : 'sets'; draw(); return; }
@@ -13268,7 +13393,7 @@
       }
       T.act = '';
       stamp('act');
-      S.sel = null; S.planOpen = false; S.peekNext = false; S.revWk = null;
+      S.sel = null; S.planOpen = false; S.seshExOpen = false; S.revWk = null;
       draw(); scrollTop(); return;
     }
 
@@ -13397,7 +13522,7 @@
         } else {
           T.act = '';
           stamp('act');
-          S.sel = null; S.planOpen = false; S.peekNext = false; S.revWk = null;
+          S.sel = null; S.planOpen = false; S.seshExOpen = false; S.revWk = null;
         }
         draw();
       };

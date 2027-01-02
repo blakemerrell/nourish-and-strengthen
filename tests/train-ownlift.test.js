@@ -5,6 +5,7 @@
  * any lift of your own, every list of exercises threw while it drew: Pick a
  * ready workout, Add an exercise, and so starting a workout at all. Blake,
  * 2026-10-15: "I tried to add exercises and nothing is opening." */
+const { homeAct } = require('./fixtures/trainhome.js');
 module.exports = {
   name: 'Train: your own lift with a back setting',
   async run(t) {
@@ -24,7 +25,7 @@ module.exports = {
     await p.click('.tab[data-view="train"]');
     await p.waitForTimeout(150);
 
-    await p.click('.tr-more [data-t="ready"]');
+    await homeAct(p, 'ready');
     t.ok('Pick a ready workout opens', await p.isVisible('#trainRoot .sheet .tr-rdb[data-v="fba"]'));
     await p.click('.tr-rdb[data-v="fba"]');
     await p.click('[data-t="rdgo"][data-v="fba"][data-e="1"]');

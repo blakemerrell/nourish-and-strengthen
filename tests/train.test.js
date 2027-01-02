@@ -6,6 +6,7 @@
  * through window.Train._. The rest drive the screen the way a thumb would. */
 
 const { liftAct, liftHas, openLift } = require('./fixtures/liftmenu.js');
+const { homeAct, logActivity } = require('./fixtures/trainhome.js');
 const DAY = 864e5;
 
 /* A workout as the logger saves one, dated days ago. */
@@ -127,22 +128,22 @@ module.exports = {
 
     await p.click('[data-t="begin"]');
     await p.waitForTimeout(100);
-    // the block's calendar comes first, open; the next session is the card under it
+    // this week's boxes and the next session first, the whole block under them
     d = await p.evaluate(() => {
       const cards = [...document.querySelectorAll('#trBody .tr-card')];
       return {
         first: (cards[0] || {}).className || '', second: (cards[1] || {}).className || '',
         start: !!document.querySelector('.tr-next [data-t="start"]'),
+        say: (document.querySelector('#trSesh .tr-sub') || {}).textContent || '',
         sub: (document.querySelector('.tr-blk .tr-sub') || {}).textContent || '',
-        prog: (document.querySelector('.tr-cstat') || {}).textContent || '',
-        bar: (document.querySelector('.tr-cbar') || { getAttribute: () => '' }).getAttribute('aria-valuenow'),
-        sel: [...document.querySelectorAll('.tr-gc.sel')].map((c) => c.dataset.w + ':' + c.dataset.d).join(),
+        week: [...document.querySelectorAll('.tr-wkd')].map((c) => (c.classList.contains('next') ? '>' : '') + c.dataset.w + ':' + c.dataset.d).join(),
       };
     });
-    t.ok('the screen opens on the block, weeks open, with the next session under it and Start',
-      /tr-blk/.test(d.first) && /tr-next/.test(d.second) && d.start && /^Week 1 of 5/.test(d.sub), JSON.stringify(d));
-    t.ok('with how far through: none of twenty, none this week, 0%', /0 of 20 sessions/.test(d.prog) && /0 of 4 this week/.test(d.prog) && d.bar === '0', JSON.stringify(d));
-    t.ok('and the next box chosen', d.sel === '0:0', d.sel);
+    t.ok('the screen opens on this week, with the next session and Start, and the block under it',
+      /tr-wkc/.test(d.first) && /tr-blk/.test(d.second) && d.start && /^Week 1 of 5\. /.test(d.say), JSON.stringify(d));
+    t.ok('the block says how far through and what is left: none of twenty, four hard weeks and an easy one',
+      /0 of 20 workouts done\. 4 hard weeks to go, then an easy one\.$/.test(d.sub), d.sub);
+    t.ok('and the week is four boxes with the first one next', d.week === '>0:0,0:1,0:2,0:3', d.week);
     d = await p.evaluate(() => ({
       act: !!window.Train._.state().T.act,
       cells: document.querySelectorAll('.tr-gc').length,
@@ -150,15 +151,9 @@ module.exports = {
       stored: !!JSON.parse(localStorage.getItem('bsc.train')).act,
     }));
     t.ok('starting it keeps it', d.act && d.stored);
-    /* This week's row first since redesign 3 (2026-11-20); the whole block
-       is one tap away. */
-    t.ok('this week\u2019s four sessions on the grid first', d.cells === 4, d.cells);
-    await p.click('[data-t="gridall"]');
-    await p.waitForTimeout(100);
-    d.cells = await p.evaluate(() => document.querySelectorAll('.tr-gc').length);
-    t.ok('and Whole block opens five weeks of four days, four hard and a deload', d.cells === 20, d.cells);
-    await p.click('[data-t="gridall"]');
-    await p.waitForTimeout(100);
+    /* Every week of it, with nothing to open, since today's session leads
+       the screen (9b, 2027-01). It had opened on this week's row alone. */
+    t.ok('the block\u2019s boxes are all there: five weeks of four days, four hard and a deload', d.cells === 20, d.cells);
     t.ok('with the first session marked next', d.next === '0:0', d.next);
 
     // ---- every split, every kit -----------------------------------------
@@ -440,7 +435,10 @@ module.exports = {
     await phaseSays(p, { kcal: 600, rate: 0.008, src: 'ate', days: 12 });
     await p.click('.tab[data-view="train"]');
     r = await p.evaluate(() => (document.querySelector('.tr-blk .tr-ph') || {}).textContent || '');
-    t.ok('the block card says what it read and what it does',
+    t.ok('the block card says it in a line, with the numbers behind Why?', r === 'Sets climb slowly while you eat less. Why?', r);
+    await p.click('.tr-blk [data-t="phopen"]');
+    r = await p.evaluate(() => (document.querySelector('.tr-blk .tr-ph') || {}).textContent || '');
+    t.ok('opened, it says what it read and what it does',
       /You’ve eaten about 600 kcal a day under maintenance these two weeks \(0\.8% of your weight a week\), so sets climb one at a time, to 70% of the usual ceiling/.test(r) && /Undo for this week/.test(r), r);
     await p.click('.tr-blk [data-t="phoff"]');
     r = await p.evaluate(() => { const _ = window.Train._, st = _.state(), ms = st.T.ms.blk;
@@ -856,7 +854,7 @@ module.exports = {
 
       // a skip on A, a note on B a moment later
       await both();
-      await A.click('[data-t="skip"]');
+      await homeAct(A, 'skip');
       const skipped = await A.evaluate(() => { const s = window.Train._.state(), k = JSON.parse(localStorage.getItem('bsc.trainStamps')).msk;
         return { sk: (s.T.ms.x.sk || []).join(), kept: !!(k && k.x && k.x.sk > 1000 && k.x.n === 1000), sent: !!s.TS.msk && (window.Train._.payload(true).ms.x.k || {}).sk === s.TS.msk.x.sk }; });
       await note(B, 'B: knees fine.');
@@ -1126,13 +1124,13 @@ module.exports = {
     r = await p.evaluate(() => Object.values(window.Train._.state().T.wo)[0].bk);
     t.ok('the back check is saved with the workout', r === 2, r);
 
-    await p.click('[data-t="axnew"][data-v="golfw"]');
+    await logActivity(p, 'golfw');
     await p.click('#trainRoot [data-t="axmin"][data-v="240"]');
     await p.click('#trainRoot [data-t="axsave"]');
     await p.waitForTimeout(100);
     r = await p.evaluate(() => ({ ax: Object.values(window.Train._.state().T.ax),
-      strip: document.querySelector('.tr-actv-n').textContent }));
-    t.ok('a round of golf is one tap and a length', r.ax.length === 1 && r.ax[0].k === 'golfw' && r.ax[0].min === 240, JSON.stringify(r.ax));
+      strip: document.querySelector('.tr-more [data-t="axnew"]').textContent }));
+    t.ok('a round of golf is a few taps: what, and how long', r.ax.length === 1 && r.ax[0].k === 'golfw' && r.ax[0].min === 240, JSON.stringify(r.ax));
     t.ok('and the block shows the week’s minutes outside the gym', /4 h/.test(r.strip), r.strip);
     await openWorkouts(p);
     t.ok('it is in History beside the workouts', await p.isVisible('.tr-hax'));
@@ -1454,7 +1452,7 @@ module.exports = {
     r = await p.evaluate(() => document.querySelector('.tr-card').textContent);
     t.ok('and a home block says what an exercise needs', /Needs a pull-up bar/.test(r) || /Needs /.test(r), r.slice(0, 200));
     await p.click('[data-t="begin"]');
-    await p.click('[data-t="browse"]');
+    await homeAct(p, 'browse');
     r = await p.evaluate(() => ({ picks: !!document.querySelector('.tr-prog'), back: !!document.querySelector('[data-t="unbrowse"]') }));
     t.ok('with a block running, the other programs are a tap away, and so is the way back', r.picks && r.back, JSON.stringify(r));
     await p.click('[data-t="unbrowse"]');
@@ -1549,8 +1547,8 @@ module.exports = {
       _.reload();
     });
     await p.click('.tab[data-view="train"]');
-    r = await p.evaluate(() => document.querySelector('.tr-blk .tr-sub').textContent);
-    t.ok('the block says which wave and which week it is', /10s wave, realization/.test(r), r);
+    r = await p.evaluate(() => document.querySelector('#trSesh .tr-sub').textContent);
+    t.ok('the week\u2019s card says which wave and which week it is', /^Week 3 of 4\. 10s wave, realization:/.test(r), r);
     await p.click('[data-t="start"]');
     r = await p.evaluate(() => [...[...document.querySelectorAll('.tr-ex')][0].querySelectorAll('.tr-set:not(.tr-set-h) .tr-sn')].map((e) => e.textContent).join(','));
     t.ok('ramp sets are lettered W, as warm-ups, and the all-out set is marked', r === 'W,W,1+', r);
@@ -2201,9 +2199,6 @@ module.exports = {
     t.ok('logging it starts from your own activity', r.k === 'axnew' && r.h === 'golfw' && r.ez && r.ez.d === 2, JSON.stringify(r));
     await p.click('[data-t="axk"][data-v="walk"]');
     await p.click('[data-t="axsave"]');
-    await p.evaluate(() => { const b = document.querySelector('[data-t="gridopen"][aria-expanded="false"]'); if (b) b.click(); });
-    // week one is done now, so the home's first view is week two (3): open the whole block to read week one's box
-    await p.evaluate(() => { const b = document.querySelector('[data-t="gridall"][aria-expanded="false"]'); if (b) b.click(); });
     r = await p.evaluate((id) => {
       const _ = window.Train._, s = _.state(), a = Object.values(s.T.ax)[0], ms = s.T.ms[id];
       return { a, nx: _.nextSlot(ms), cell: (document.querySelector('.tr-gc[data-w="0"][data-d="2"]') || {}).textContent || '' };
@@ -2912,7 +2907,7 @@ module.exports = {
     });
     await p.click('.tab[data-view="train"]');
     r = await p.evaluate(() => { const f = document.querySelector('.tr-more'); return f ? f.textContent : ''; });
-    t.ok('with a block running, it sits beside logging a workout outside the block', /Pick a ready workout/.test(r) && /outside the block/.test(r), r);
+    t.ok('with a block running, it sits beside an empty workout, which moves nothing in the block', /Pick a ready workout/.test(r) && /Start an empty workout/.test(r) && /moves nothing in your block/.test(r), r);
     r = await p.evaluate(() => {
       const _ = window.Train._, T = _.state().T;
       const d = _.readyDay('fba', false, 1), e = _.readyDay('fba', false, 0), h = _.readyDay('fba', false, 2), x = _.readyDay('fba', true, 1);
@@ -2926,7 +2921,7 @@ module.exports = {
     t.ok('it picks the lift you already do for a slot, so the weights are yours', r.squat === 'bb-squat', r.squat);
     t.ok('the half-hour version: big lifts first, two sets each, and it fits', r.xp === 'Full Body A · 30 min' && r.xp2 && r.xpt <= 30 && r.xpBig === 'c', JSON.stringify(r));
     t.ok('and it keeps to your kit: bodyweight only means bodyweight lifts', r.bw, JSON.stringify(r));
-    await p.click('.tr-more [data-t="ready"]');
+    await homeAct(p, 'ready');
     r = await p.evaluate(() => ({ g: [...document.querySelectorAll('.tr-rdg')].map((e) => e.textContent).join('|'),
       rows: [...document.querySelectorAll('.tr-rdb .tr-rdn')].map((e) => e.textContent).join('|'),
       mins: [...document.querySelectorAll('.tr-rdb .tr-rdt')].every((e) => /^~\d+ min$/.test(e.textContent)) }));
@@ -2963,7 +2958,7 @@ module.exports = {
     t.ok('the routine keeps its lifts in order with the sets you did, and is synced', r.n === 'Tuesday quickie' && r.x === '2,1' && r.ok && /Tuesday quickie/.test(r.sync), JSON.stringify(r));
     t.ok('and says where to find it', /Your routines/.test(r.said), r.said);
     await p.click('#trainRoot .sheet [data-t="close"]');
-    await p.click('.tr-more [data-t="ready"]');
+    await homeAct(p, 'ready');
     r = await p.evaluate(() => { const g = [...document.querySelectorAll('.tr-rdg')].map((e) => e.textContent); const nx = document.querySelector('.tr-rdb[data-v^="nx:"] .tr-rdn');
       return { g: g.join('|'), nx: nx ? nx.textContent : '', mine: (document.querySelector('.tr-rdb[data-v^="r"] .tr-rdn') || {}).textContent || '' }; });
     t.ok('next time: Full Body B is next up, after the A you did', /^Next up\|Your routines\|Full body/.test(r.g) && r.nx === 'Full Body B', JSON.stringify(r));
@@ -2975,7 +2970,7 @@ module.exports = {
     r = await p.evaluate(() => { const _ = window.Train._, T = _.state().T, w = Object.values(T.wo).sort((a, b) => b.st - a.st)[0]; return _.saveRoutine(w.id, 'Spare'); });
     const spare = r;
     await p.click('.sheet-x');
-    await p.click('.tr-more [data-t="ready"]');
+    await homeAct(p, 'ready');
     await p.click(`.tr-rdb[data-v="${spare}"]`);
     await p.click(`[data-t="rtdel"][data-v="${spare}"]`);
     r = await p.evaluate((k) => !!window.Train._.state().T.rt[k], spare);
@@ -3007,7 +3002,7 @@ module.exports = {
       _.reload();
       _.draw();
     });
-    await p.click('.tr-more [data-t="ready"]');
+    await homeAct(p, 'ready');
     r = await p.evaluate(() => !!document.querySelector('#trainRoot .tr-rtseed [data-t="rtseed"]'));
     t.ok('repeated custom workouts in history are offered in one tap when Your routines is empty', r);
     await p.click('#trainRoot [data-t="rtseed"]');
@@ -3833,7 +3828,7 @@ module.exports = {
     await p.click('[data-t="begin"]');
     r = await p.evaluate(() => ({ busy: window.Train.busy() }));
     t.ok('Strengthen says it is not mid-way through anything on a plain screen', r.busy === false, JSON.stringify(r));
-    await p.click('[data-t="skip"]');
+    await homeAct(p, 'skip');
     r = await p.evaluate(() => { const s = window.Train._.state(); return { sk: (s.T.ms[s.T.act].sk || []).join(), undo: (document.querySelector('.tr-undo') || {}).textContent || '' }; });
     t.ok('Skip skips at once and offers Undo', r.sk === '0:0' && /^Skipped .*Undo$/.test(r.undo), JSON.stringify(r));
     await p.click('[data-t="unskip"]');
@@ -3889,8 +3884,7 @@ module.exports = {
     t.ok('the half hour is two rounds, easy two, and at home with dumbbells there is no machine circuit',
       r.half === '2:Machine circuit · 30 min' && r.easy === 2 && r.home === null && r.mins >= 40 && r.mins <= 45 && r.halfMins <= 30, JSON.stringify(r));
     await p.click('.tab[data-view="train"]');
-    await p.click('.tr-more [data-t="ready"]').catch(() => {});
-    await p.evaluate(() => { if (!document.querySelector('.tr-rdb[data-v="circ"]')) document.querySelector('[data-t="ready"]').click(); });
+    await p.evaluate(() => document.querySelector('[data-t="ready"]').click());
     await p.click('.tr-rdb[data-v="circ"]');
     r = await p.evaluate(() => ({ go: [...document.querySelectorAll('.tr-rdr.on .tr-rdgo small')].map((e) => e.textContent).join('|'), hint: (document.querySelector('.tr-rdr.on .tr-hint') || {}).textContent || '' }));
     t.ok('opened, it says rounds, and how it goes', /^2 rounds.*\|3 rounds.*\|4 rounds/.test(r.go) && /One set at each machine/.test(r.hint), JSON.stringify(r));
@@ -4476,7 +4470,7 @@ module.exports = {
     t.ok('a range with fewer than two sessions says so', /Fewer than two sessions/.test(r), r);
     await p.close();
 
-    // ---- the block's calendar: tap a box, that session is the card under it ----
+    // ---- the boxes: tap one, and its session opens under the boxes it is in ----
     p = await t.fresh();
     await p.evaluate(() => {
       const _ = window.Train._; const ms = _.build({ goal: 'grow', dpw: 4, kit: 'gym', lvl: 1, acc: 4, pri: [] }); ms.id = 'cal'; ms.n = 'Calendar';
@@ -4487,52 +4481,87 @@ module.exports = {
         wo['c' + i] = { id: 'c' + i, st, en: st + 3600e3, u: 'lb', ms: 'cal', w, d, n: pl.n,
           x: pl.x.map((x, k) => ({ e: x.e, s: Array.from({ length: x.sets }, (_, j) => ({ w: 50 + 10 * k + (i === 4 && k === 0 ? 60 : 0), r: 10, t: st + 60e3 * (k * 5 + j + 1) })) })), sr: {}, fb: {} };
       });
-      localStorage.setItem('bsc.train', JSON.stringify({ pr: { u: 'lb', qz: 1, lvl: 1, ld: [0, 1, 3, 4] }, act: 'cal', ms: { cal: ms }, cx: {}, ax: {}, wo }));
+      // today is a lifting day, whatever day this runs: on the others the card says Rest day
+      const ti = (new Date().getDay() + 6) % 7, ld = [0, 1, 3, 4].map((x) => (x + ti) % 7).sort();
+      localStorage.setItem('bsc.train', JSON.stringify({ pr: { u: 'lb', qz: 1, lvl: 1, ld }, act: 'cal', ms: { cal: ms }, cx: {}, ax: {}, wo }));
       localStorage.removeItem('bsc.trainStamps'); _.reload();
     });
     await p.click('.tab[data-view="train"]');
     await p.waitForTimeout(150);
-    const cal = () => p.evaluate(() => {
-      const c = document.getElementById('trSesh');
-      return { cls: c ? c.className : '', eb: c ? c.querySelector('.tr-eyebrow').textContent : '', title: c ? c.querySelector('.tr-title').textContent : '',
-        chips: c ? [...c.querySelectorAll('.tr-schip')].map((x) => x.textContent) : [], names: c ? c.querySelectorAll('.tr-snames li').length : 0,
+    const cal = (id) => p.evaluate((cid) => {
+      const c = document.getElementById(cid), tx = (s) => ((c && c.querySelector(s)) || {}).textContent || '';
+      return { cls: c ? c.className : '', eb: tx('.tr-eyebrow'), title: tx('.tr-title'), say: tx('.tr-sub'), names: c ? c.querySelectorAll('.tr-snames li').length : 0,
+        nums: [...(c ? c.querySelectorAll('.tr-snames i') : [])].map((x) => x.textContent), fold: (c && c.querySelector('.tr-fold') || { getAttribute: () => '' }).getAttribute('aria-expanded'),
         btns: c ? [...c.querySelectorAll('button')].map((b) => b.textContent) : [],
         sel: [...document.querySelectorAll('.tr-gc.sel')].map((x) => x.dataset.w + ':' + x.dataset.d).join(),
         cur: [...document.querySelectorAll('.tr-gc[aria-current="true"]')].map((x) => x.dataset.w + ':' + x.dataset.d).join(),
-        prog: (document.querySelector('.tr-cstat') || {}).textContent || '', pct: (document.querySelector('.tr-cpct') || {}).textContent || '',
-        hint: !!document.querySelector('.tr-ghint') };
-    });
-    r = await cal();
-    t.ok('five done and one skipped of twenty: 30% through, the skip counted as behind you', /5 of 20 sessions, 1 skipped/.test(r.prog) && /1 of 4 this week/.test(r.prog) && r.pct === '30%', JSON.stringify(r));
-    t.ok('nothing tapped: the next session is chosen, and it is the card with Start', r.sel === '1:2' && r.cur === '1:2' && /tr-next/.test(r.cls) && r.btns.some((b) => /Start/.test(b)) && r.hint, JSON.stringify(r));
-    t.ok('the card says the session in a few numbers and each exercise by name', r.chips.some((c) => /min$/.test(c)) && r.chips.some((c) => /exercises/.test(c)) && r.names >= 4, JSON.stringify(r));
+        wk: [...document.querySelectorAll('.tr-wkd')].map((x) => x.className.replace('tr-wkd', '').trim() || '-').join(),
+        blk: document.querySelector('.tr-blk .tr-sub').textContent, hint: !!document.querySelector('.tr-ghint') };
+    }, id || 'trPeek');
+    r = await cal('trSesh');
+    t.ok('five done and one skipped of twenty, said in words, with what is left', /: 5 of 20 workouts done, 1 skipped\. 2 more hard weeks after this one, then an easy one\.$/.test(r.blk), r.blk);
+    t.ok('the week’s four boxes: one done, one skipped, the next one and one to come', r.wk === 'done,skip,next,-', r.wk);
+    t.ok('nothing tapped: the next session is the card, with Start, and no box of the block is open under it',
+      r.sel === '' && /tr-next/.test(r.cls) && r.btns.includes('Start workout') && !(await p.$('#trPeek')), JSON.stringify(r));
+    t.ok('its exercises are a line: how many, the sets, and about how long', r.fold === 'false' && r.btns.some((b) => /^\d+ exercises · \d+ sets · about (\d+ min|an hour|\d h)/.test(b)), JSON.stringify(r.btns));
+    await p.click('#trSesh [data-t="seshex"]');
+    r = await cal('trSesh');
+    t.ok('which opens to each by name, with its sets, reps and weight', r.fold === 'true' && r.names >= 4 && r.nums.every((n) => /^\d+ × \d+/.test(n)) && r.nums.some((n) => / lb$/.test(n)), JSON.stringify(r.nums));
+    await p.click('#trSesh [data-t="seshex"]');
+    // the week's own boxes: the session under them, on the same card
+    await p.click('.tr-wkd[data-d="0"]');
+    r = await cal('trSesh');
+    t.ok('a done box of the week: what was lifted, and the record in it', r.wk === 'done sel,skip,next,-' && /^Done · .*Week 2 of 5$/.test(r.eb) && /tr-sesh-done/.test(r.cls) &&
+      /lb moved\./.test(r.say) && /🥇 1 record$/.test(r.say) && r.btns.includes('See what you did'), JSON.stringify(r));
+    t.ok('the box keeps the focus, for a keyboard', await p.evaluate(() => document.activeElement && document.activeElement.matches('.tr-wkd[data-d="0"]')));
+    await p.click('.tr-wkd[data-d="0"]');
+    r = await cal('trSesh');
+    t.ok('the same box again puts it away', r.wk === 'done,skip,next,-' && /tr-next/.test(r.cls), JSON.stringify(r));
+    await p.click('.tr-wkd[data-d="2"]');
+    r = await cal('trSesh');
+    t.ok('the next one’s box opens the exercises on its card', /tr-next/.test(r.cls) && r.fold === 'true', JSON.stringify(r));
+    await p.click('.tr-wkd[data-d="2"]');
+    // the block's boxes: under them, and today's Start stays where it is
     await p.click('.tr-gc[data-w="1"][data-d="0"]');
     r = await cal();
-    t.ok('a done box: what was lifted, and the record in it', r.sel === '1:0' && /^Done · /.test(r.eb) && /tr-sesh-done/.test(r.cls) &&
-      r.chips.some((c) => /lb moved/.test(c)) && r.chips.some((c) => /1 record/.test(c)) && r.btns.includes('See what you did'), JSON.stringify(r));
-    t.ok('and the hint to tap goes once a box has been', !r.hint);
-    t.ok('the box keeps the focus, for a keyboard', await p.evaluate(() => document.activeElement && document.activeElement.matches('.tr-gc[data-w="1"][data-d="0"]')));
-    await p.click('#trSesh [data-t="wosheet"]');
+    t.ok('a done box of the block opens under the block', r.sel === '1:0' && r.cur === '1:0' && /^Done · /.test(r.eb) && /tr-peek/.test(r.cls), JSON.stringify(r));
+    t.ok('and today’s Start is still on the first card', await p.isVisible('#trSesh.tr-next [data-t="start"]'));
+    await p.click('#trPeek [data-t="wosheet"]');
     t.ok('and it opens the workout itself', await p.evaluate(() => !!document.querySelector('.tr-sheet')));
     await p.evaluate(() => { const b = document.querySelector('.tr-sheet [data-t="close"]'); if (b) b.click(); });
     await p.waitForTimeout(100);
-    await p.click('[data-t="gridall"]');   // the whole block, since the first view is this week (3)
-    await p.waitForTimeout(100);
     await p.click('.tr-gc[data-w="2"][data-d="1"]');
     r = await cal();
-    t.ok('a box to come: planned, with its effort and how many sets it has gained on week one', /^Planned · Week 3 of 5/.test(r.eb) &&
-      r.chips.some((c) => /sets on week 1$/.test(c)) && r.chips.some((c) => /to spare/.test(c)) && r.btns.includes('Start it early'), JSON.stringify(r));
-    await p.click('#trSesh [data-t="planopen"]');
-    r = await p.evaluate(() => ({ plan: !!document.querySelector('#trSesh .tr-plan'), sel: document.querySelector('.tr-gc.sel').dataset.w }));
-    t.ok('its full plan opens in place, on the box still chosen', r.plan && r.sel === '2', JSON.stringify(r));
+    t.ok('a box to come: planned, how much it is and its effort, with each exercise', /^Planned · Week 3 of 5/.test(r.eb) &&
+      /^\d+ exercises, \d+ sets, about .*to spare\.$/.test(r.say) && r.names >= 4 && r.btns.includes('Start it early'), JSON.stringify(r));
+    await p.click('#trPeek [data-t="planopen"]');
+    r = await p.evaluate(() => ({ plan: !!document.querySelector('#trPeek .tr-plan'), up: (document.querySelector('#trPeek .tr-sub ~ .tr-sub, #trPeek > .tr-sub') || {}).textContent || '', sel: document.querySelector('.tr-gc.sel').dataset.w, top: !!document.querySelector('#trSesh .tr-plan') }));
+    t.ok('its full plan opens in place, with what it has gained on week 1, and only there', r.plan && r.sel === '2' && /more sets? than in week 1/.test(r.up) && !r.top, JSON.stringify(r));
     await p.click('.tr-gc[data-w="1"][data-d="1"]');
     r = await cal();
     t.ok('a skipped box says so, and can be done after all', /^Skipped/.test(r.eb) && r.btns.includes('Do it after all') && r.names > 0, JSON.stringify(r));
-    await p.click('#trSesh [data-t="gridsel"]');
-    r = await cal();
-    t.ok('Back to the next one goes back to it', r.sel === '1:2' && /tr-next/.test(r.cls), JSON.stringify(r));
+    await p.click('#trPeek [data-t="gridback"]');
+    t.ok('Close puts it away, and the focus back on its box', !(await p.$('#trPeek')) && await p.evaluate(() => document.activeElement.matches('.tr-gc[data-w="1"][data-d="1"]')));
+    // the two menus
+    await p.click('#trSesh [data-t="wkpop"]');
+    r = await p.evaluate(() => [...document.querySelectorAll('#trPop .tr-pop-it b')].map((b) => b.textContent).join('|'));
+    t.ok('the week’s ⋯: why, skip, and an easy week now', r === 'See why the plan chose this|Skip this workout|Make this an easy week now', r);
+    await p.click('#trPop [data-t="planopen"]');
+    r = await p.evaluate(() => ({ plan: !!document.querySelector('#trSesh .tr-plan'), pop: !!document.querySelector('#trPop .tr-pop-card') }));
+    t.ok('why opens the full plan on the card, and the menu goes', r.plan && !r.pop, JSON.stringify(r));
+    await p.click('#trSesh [data-t="seshex"]');
+    t.ok('and its line folds it away again', await p.evaluate(() => !document.querySelector('#trSesh .tr-plan') && document.querySelector('#trSesh .tr-fold').getAttribute('aria-expanded') === 'false'));
+    await p.click('.tr-blk [data-t="blkpop"]');
+    r = await p.evaluate(() => [...document.querySelectorAll('#trPop .tr-pop-it b')].map((b) => b.textContent).join('|'));
+    t.ok('the block’s ⋯: details, days, and the end of it', r === 'Details and notes|Change training days|End this block', r);
+    await p.keyboard.press('Escape');
+    t.ok('Escape shuts it', await p.evaluate(() => !document.querySelector('#trPop .tr-pop-card')));
+    await homeAct(p, 'ldopen');
+    r = await p.evaluate(() => ({ panel: !!document.querySelector('.tr-blk .tr-ldpanel'), pop: !!document.querySelector('#trPop .tr-pop-card') }));
+    t.ok('Change training days opens the picker on the block, and the menu goes', r.panel && !r.pop, JSON.stringify(r));
+    await p.click('[data-t="ldcancel"]');
     await p.click('.tr-gc[data-w="3"][data-d="3"]');
-    await p.click('#trSesh [data-t="start"]');
+    await p.click('#trPeek [data-t="start"]');
     r = await p.evaluate(() => { const L = window.Train._.state().LIVE; return L ? L.w + ':' + L.d : ''; });
     t.ok('and Start it early starts that one', r === '3:3', r);
     await p.close();
@@ -4685,10 +4714,10 @@ module.exports = {
     await p.click('[data-t="begin"]');
     r = await p.evaluate(() => { const st = window.Train._.state(), a = st.T.ms[st.T.act]; return { name: a && a.n, old: !!st.T.ms.old, cur: !!st.T.ms.cur }; });
     t.ok('the name typed before it starts is the block’s, and the blocks before it are all still kept', r.name === 'Winter bulk, again' && r.old && r.cur, JSON.stringify(r));
-    // the Block card goes to its own page
-    await p.click('[data-t="hbopen"]');
+    // the block's card goes to its own page
+    await homeAct(p, 'hbopen');
     r = await p.evaluate(() => ({ sub: window.Train._.state().S.sub, eb: (document.querySelector('.tr-hblk .tr-eyebrow') || {}).textContent || '' }));
-    t.ok('the Block card’s Details opens this block in History', r.sub === 'history' && /^Current/.test(r.eb), JSON.stringify(r));
+    t.ok('Details and notes, in the block’s \u22ef, opens this block in History', r.sub === 'history' && /^Current/.test(r.eb), JSON.stringify(r));
     await p.click('[data-t="hview"][data-v="wo"]');
     r = await p.evaluate(() => document.querySelectorAll('.tr-hrow').length);
     t.ok('and Workouts is every workout in a row, as it always was', r >= 21, String(r));
@@ -4882,24 +4911,23 @@ module.exports = {
       const c = document.getElementById('trSesh');
       return {
         doneCard: !!c && c.classList.contains('tr-done-card'),
-        open: !!c && c.classList.contains('is-open'),
         title: (c && c.querySelector('.tr-title') || {}).textContent || '',
-        badge: (c && c.querySelector('.tr-dc-badge') || {}).textContent || '',
-        names: c ? c.querySelectorAll('.tr-snames li').length : -1,
-        peekBtn: !!c && !!c.querySelector('[data-t="peeknext"]')
+        say: (c && c.querySelector('.tr-sub') || {}).textContent || '',
+        names: c ? [...c.querySelectorAll('.tr-snames li')].filter((x) => x.offsetHeight).length : -1,
+        start: !!c && !!c.querySelector('[data-t="start"]') && c.querySelector('[data-t="start"]').offsetHeight > 0
       };
     });
-    t.ok('Done for today card is collapsed by default when a workout was logged today',
-      r.doneCard && !r.open && r.title === 'Done for today ✓' && /Workout logged/.test(r.badge) && r.names === 0 && r.peekBtn, JSON.stringify(r));
-    await p.click('#trSesh [data-t="peeknext"]');
+    t.ok('with today’s workout logged, the card says done, and what is next, in two lines',
+      r.doneCard && r.title === 'Done for today ✓' && /^Up next: .+\.$/.test(r.say) && r.names === 0 && !r.start, JSON.stringify(r));
+    await p.click('#trSesh [data-t="seshex"]');
     r = await p.evaluate(() => {
       const c = document.getElementById('trSesh');
-      return { open: !!c && c.classList.contains('is-open'), names: c ? c.querySelectorAll('.tr-snames li').length : 0, start: !!c.querySelector('[data-t="start"]') };
+      return { names: [...c.querySelectorAll('.tr-snames li')].filter((x) => x.offsetHeight).length, start: c.querySelector('[data-t="start"]').textContent };
     });
-    t.ok('tapping Preview expands tomorrow’s exercises and Start it anyway', r.open && r.names >= 4 && r.start, JSON.stringify(r));
-    await p.click('#trSesh [data-t="peeknext"]');
-    r = await p.evaluate(() => !!document.querySelector('#trSesh.is-open'));
-    t.ok('tapping Hide preview collapses the card back down', !r);
+    t.ok('its line opens the next one’s exercises, with Start it anyway', r.names >= 4 && r.start === 'Start it anyway', JSON.stringify(r));
+    await p.click('#trSesh [data-t="seshex"]');
+    r = await p.evaluate(() => document.querySelector('#trSesh .tr-snames li').offsetHeight);
+    t.ok('and folds them again', r === 0, r);
 
     // Switch to Block tab and verify 2x2 KPI grid, 5-week block strip, and Front/Back Muscle Heatmap
     await p.click('[data-t="sub"][data-v="progress"]');

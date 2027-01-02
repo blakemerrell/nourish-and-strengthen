@@ -7539,13 +7539,14 @@
      *
        It does not ask. Blake's call, and the same bargain the meal dot and
        the tick beside it already make: this bar acts, it does not negotiate.
-       Worth knowing that there is no undo anywhere in this app, so a mis-tap
-       here costs the un-eaten half of a day. */
+       On the cards there is no undo, so a mis-tap here costs the un-eaten
+       half of a day. On the Timeline it has one. */
     $('macroSweep').addEventListener('click', function () {
       mMenu(false, true);
       /* Pinned plates stay too: a pin is your routine for that meal, and
-         Blake expected the sweep to leave "locked or pinned items". The Plan
-         screen's Clear is this one, with an Undo. */
+         Blake expected the sweep to leave "locked or pinned items". With
+         the Timeline on it is the Plan screen's, with its Undo. */
+      if (mTlOn()) { PLANDAY.sweepLine(mViewKey()); return; }
       PLANDAY.sweep(mViewKey());
       renderMacros();
     });

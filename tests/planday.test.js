@@ -205,9 +205,26 @@ module.exports = {
     await tap(p, '[data-pd="clear"]');
     await wait(p, 250);
     const cl = await day(p);
-    t.ok('Clear takes off the plan, and keeps what is eaten, locked or pinned', !(cl.l || []).length && cl.b.length === 2 && cl.s.length === 1 && cl.d.length === 1 && cl.d[0].id === 'f:milk', JSON.stringify(cl));
+    t.ok('Sweep takes off the plan, and keeps what is eaten, locked or pinned', !(cl.l || []).length && cl.b.length === 2 && cl.s.length === 1 && cl.d.length === 1 && cl.d[0].id === 'f:milk', JSON.stringify(cl));
     await tap(p, '#mToast [data-tlundo]');
     t.ok('with an Undo, which Sweep never had', (await day(p)).l.length === 2 && (await day(p)).d.length === 2, JSON.stringify(await day(p)));
+    /* Blake, 2027-01: "What happened to my sweep button to clear away a day
+       when I want to reset?" It was only at the foot of the plan. */
+    await tap(p, '#macroMore');
+    t.ok('Sweep is in the menu by name', /^Sweep$/.test((await words(p, '#macroSweep'))[0]) && await q(p, () => { const b = document.getElementById('macroSweep').getBoundingClientRect(); return b.height >= 44 && b.bottom <= innerHeight; }), JSON.stringify(await words(p, '#macroSweep')));
+    await tap(p, '#macroSweep');
+    await wait(p, 200);
+    t.ok('and does the same from there, without opening the plan', JSON.stringify(await day(p)) === JSON.stringify(cl) && !(await q(p, () => !!document.querySelector('.pd-sheet'))), JSON.stringify(await day(p)));
+    t.ok('saying what is still there', /Swept/.test(await toast(p)) && /locked or pinned/.test(await toast(p)), await toast(p));
+    await tap(p, '#macroMore');
+    t.ok('with nothing left to sweep it is off', await q(p, () => document.getElementById('macroSweep').disabled));
+    await p.keyboard.press('Escape');
+    await tap(p, '#mToast [data-tlundo]');
+    t.ok('and the same Undo', (await day(p)).l.length === 2 && (await day(p)).d.length === 2, JSON.stringify(await day(p)));
+    await seed(p, { goals: null, day: { b: [it('f:egg', 3, 1)], l: [it('f:apple', 1)] } });
+    await tap(p, '#macroMore');
+    await tap(p, '#macroSweep');
+    t.ok('it needs no goals, which the plan does', !((await day(p)).l || []).length && (await day(p)).b.length === 1, JSON.stringify(await day(p)));
 
     /* ------------------------------------------------------- other days */
     await seed(p, { day: ATE });
@@ -221,7 +238,7 @@ module.exports = {
     await seed(p, { day: ATE });
     await tap(p, '#macroMore');
     const menu = () => q(p, () => ['macroPlan', 'macroRebal', 'macroSweep'].map((id) => +(document.getElementById(id).offsetParent !== null)).join(''));
-    t.ok('with the Timeline on, one line in the menu does both', (await menu()) === '100', await menu());
+    t.ok('with the Timeline on, one line in the menu plans and rebalances, and Sweep is its own', (await menu()) === '101', await menu());
     await seed(p, { day: ATE, cards: true });
     await tap(p, '#macroMore');
     t.ok('the cards keep Rebalance and Sweep', (await menu()) === '011', await menu());

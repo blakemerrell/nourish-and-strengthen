@@ -26,6 +26,12 @@
  *     worked out, and the meals either side of the day's workout have more of
  *     its carbs (src/coach.js, step 7d).
  *
+ * Sweep is in the menu as well, by its own name. It was only at the foot of
+ * this sheet for a day, as "Clear what's planned", under every meal of the
+ * plan: two taps and a long scroll to be rid of a plan you did not want to
+ * look at. Blake, 2027-01: "What happened to my sweep button to clear away a
+ * day when I want to reset?"
+ *
  * Only with the Timeline on (mTlOn): the cards keep Fill, Rebalance and Sweep
  * exactly as they were.
  *
@@ -539,7 +545,7 @@
       '<div class="dp-list">' + (rows ? '<p class="pd-say" role="status">' + (n ? '' : 'Nothing to change. ') + saying(k, st, tot, T) + '</p>' + rows
           : '<p class="dp-none">' + (k < todayKey() ? 'This day has gone by, so there is nothing to plan.' : 'Nothing left to plan.') + '</p>') +
         (own.length || sweepable(k) ? '<div class="dp-more">' + (own.some(function (s) { return !z.size[s.k]; }) ? '<button type="button" data-pd="size">Rebalance what\u2019s planned</button>' : '') +
-          (sweepable(k) ? '<button type="button" data-pd="clear">Clear what\u2019s planned</button>' : '') + '</div>' : '') + '</div>' +
+          (sweepable(k) ? '<button type="button" data-pd="clear">Sweep what\u2019s planned</button>' : '') + '</div>' : '') + '</div>' +
       '<div class="dp-foot"><button type="button" class="dp-back" data-pd="no">Cancel</button><button type="button" class="btn-primary dp-done" data-pd="put"' + (n ? '' : ' disabled') + '>Put it on my day</button></div></div></div>';
   }
   function draw(root) {
@@ -591,8 +597,8 @@
     done(fresh ? '<b>Planned ' + (fresh === 1 ? esc(one ? one.n : names[ks[0]] || 'a meal') : fresh + ' meals') + '.</b> ' + (k > todayKey() ? 'It\u2019s on ' + (yest(k) === todayKey() ? 'tomorrow' : 'that day') + '.' : 'Tap a food once you have eaten it.')
       : '<b>Sized to fit.</b> ' + (ks.length === 1 && one ? esc(one.n) + ' changed.' : ks.length + ' meals changed.'), u);
   }
-  /* What a clear would take: everything not eaten, locked or pinned (a pin
-     is your routine for that meal). Sweep on the cards asks this too. */
+  /* What a sweep would take: everything not eaten, locked or pinned (a pin
+     is your routine for that meal). The cards' Sweep asks this too. */
   function swept(k, day) {
     var pins = {}, out = {};
     mReadSlots().list.forEach(function (s) { pins[s.k] = (s.pins || []).map(function (p) { return String(p.id); }); });
@@ -603,7 +609,7 @@
   }
   function sweepable(k) { var day = mDay(k), left = swept(k, day); return Object.keys(left).some(function (sk) { return live(day[sk]).length > live(left[sk]).length; }); }
   function mSweep(k) { mEditDay(k, function (day) { var left = swept(k, day); Object.keys(left).forEach(function (sk) { day[sk] = left[sk]; }); }); }
-  /* A dish of the week's that Clear takes off is off for the day, as one
+  /* A dish of the week's that a sweep takes off is off for the day, as one
      removed by hand is: the meal, empty again, showed the same dinner the
      moment it had been cleared (mWeekOff, src/weekmeals.js). One the week
      has and that was never put on the day is not touched. Not Sweep on the
@@ -612,21 +618,25 @@
   // the week's dishes on that day, and then a no for each that has left it
   function weekOn(k) { return mWeekHas(k).map(function (w) { return w.id; }).filter(function (id) { return mOnDay(mDay(k), id); }); }
   function weekGone(k, had) { had.forEach(function (id) { if (!mOnDay(mDay(k), id)) mWeekOff(k, id); }); }
+  /* Sweep with the Timeline on, the same from the menu (app.js) and from the
+     foot of this sheet. `after` shuts the sheet when there is one to shut. */
+  function sweepLine(k, after) {
+    var u = mTlSnap(k, allMeals(k)), had = weekOn(k), words = '<b>Swept.</b> What you ate, locked or pinned is still there.';
+    mSweep(k);
+    weekGone(k, had);
+    if (after) { after(words, u); return; }
+    S.mAmt = ''; S.mType = null; S.tlOpen = '';
+    renderMacros();
+    mTlSaid(words, u);
+  }
 
   document.addEventListener('click', function (e) {
     var b = S.pd && e.target.closest ? e.target.closest('[data-pd], [data-pdfrom], [data-pdre], [data-pdsize]') : null;
     if (!b || b.disabled) return;
-    var d = b.dataset, z = S.pd, u;
+    var d = b.dataset, z = S.pd;
     if (d.pd === 'no') { close(); return; }
     if (d.pd === 'put') { putIt(); return; }
-    if (d.pd === 'clear') {
-      u = mTlSnap(z.k, allMeals(z.k));
-      var had = weekOn(z.k);
-      mSweep(z.k);
-      weekGone(z.k, had);
-      done('<b>Plan cleared.</b> What you ate or locked is still there.', u);
-      return;
-    }
+    if (d.pd === 'clear') { sweepLine(z.k, done); return; }
     if (d.pdfrom) { z.top = z.from !== d.pdfrom; z.from = d.pdfrom; }
     if (d.pdre) replan(d.pdre);
     if (d.pdsize) size([d.pdsize], !z.size[d.pdsize]);
@@ -634,5 +644,5 @@
     keepingFocus(renderModal);
   });
 
-  return { open: open, draw: draw, shut: shut, sweep: mSweep };
+  return { open: open, draw: draw, shut: shut, sweep: mSweep, sweepLine: sweepLine };
 };

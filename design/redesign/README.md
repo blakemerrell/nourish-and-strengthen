@@ -276,7 +276,7 @@ Split ownership by file so agents work in parallel without merge collisions:
 | 9a Train: the numbers say what happened | Done | Claude | #255 |
 | 9b Train: a calmer workout, part one: the workout in progress | Done | Claude | #256 |
 | 9b part two: the front of the Workout tab | Done | Claude | #257 |
-| 9c Train: Progress opens on your goal | In review | Claude | |
+| 9c Train: Progress opens on your goal | Done | Claude | #258 |
 | 9d Train: an easy mode for somebody new to lifting | Needs a mockup first | | |
 
 ## Decisions from Blake, 2026-11-20 (these override the 2026-11-19 list where they differ)
